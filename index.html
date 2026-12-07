@@ -2142,6 +2142,7 @@ function isPairCls(c) { return Math.floor(c / 13) === c % 13; }
 /* replay the record, collecting every bot decision node and every hero decision state */
 function collect(rec, cfg) {
   const env = PK.envOfRec(rec), hero = rec.heroSeat, n = rec.stacks.length;
+  if (rec.hud === false) env.stats = null;                     // the panel was off: neither the stand-in nor the simulated opponents may read the counters (2026-12-07)
   // whoever actually sat in the hero seat (a person, or a bot in calibration runs), the later streets of every
   // rollout are played by the same stand-in
   env.prof[hero] = PK.effProfile(PK.AN.cont || 'proxy', 0); env.rank[hero] = PK.ORD[env.prof[hero].ord];
@@ -2769,10 +2770,16 @@ const REF = [
   { k: 'afq', zh: '翻后进攻频率', num: 'ag', den: '_post', lo: 35, hi: 58, hiMsg: '翻后下注加注过多', loMsg: '翻后太被动：跟得多、打得少' }
 ];
 
+/* does this decision count as a mistake? The report, the accuracy and the key spots all use this one rule: tier 'mix' is a line the regular plays too,
+ * 'read' needs a read on the opponent, and po_miss_bluff rests on the least certain part of the opponent model */
+PK.countedLoss = function (D) {
+  return D.loss > 0 && D.tier !== 'noinfo' && D.tier !== 'mix' && !(D.tier === 'read' && !PK.SCORE.readW) && D.cat !== 'po_miss_bluff';
+};
+
 PK.buildReport = function (recs, ans, cfg) {
   // the test mode's drills (phase 'spot' / 'fc') never count: results, frequencies, score and leaks come from ordinary hands only
   recs = recs.filter(function (r) { return !r.phase || r.phase === 'reg'; });
-  const L = PK.LEAKS, S = PK.SCORE, hero = recs.length ? recs[0].heroSeat : 0, bb = cfg.bb;
+  const L = PK.LEAKS, S = PK.SCORE, bb = cfg.bb;
   // hands may come from different stakes (the history page): rec.bb is the big blind of the table a hand was played at
   let netBBsum = 0;
   const R = { hands: recs.length, net: 0, fees: 0, tips: 0, bought: 0, nDec: 0, nFlag: 0, analyzed: 0 };
@@ -2783,7 +2790,7 @@ PK.buildReport = function (recs, ans, cfg) {
   const accs = [], dimN = { pre: 0, val: 0, def: 0, agg: 0 };
   const dev = { n: 0, nUp: 0, nDown: 0, up: 0, down: 0 }, gains = [];       // the exploitation ledger: decisions where the hero left the regular's line
   for (let q = 0; q < recs.length; q++) {
-    const rec = recs[q], an = ans[rec.no], res = rec.result, fl = PK.handFlags(rec), rb = rec.bb || bb, sc = bb / rb;
+    const rec = recs[q], hero = rec.heroSeat, an0 = ans[rec.no], an = an0 && !an0.error ? an0 : null, res = rec.result, fl = PK.handFlags(rec), rb = rec.bb || bb, sc = bb / rb;
     for (let i = 0; i < fl.length; i++) fl[i].net *= sc;       // everything below is counted in chips of the report's own big blind
     if (!rec.phase || rec.phase === 'reg') PK.addStat(st, fl[hero]);       // the test mode's scripted drills stay out of the frequency table
     netBBsum += res.net[hero] / rb;
@@ -2818,8 +2825,7 @@ PK.buildReport = function (recs, ans, cfg) {
           if (!trivial) {
             let mx = -1e18, mn = 1e18; for (let c = 0; c < D.cands.length; c++) { mx = Math.max(mx, D.cands[c].ev); mn = Math.min(mn, D.cands[c].ev); }
             const stake = (D.pot + (D.toCall || 0)) / rb, ref = Math.max(stake, 4);
-            const counted = D.loss > 0 && D.tier !== 'noinfo' && D.tier !== 'mix' && !(D.tier === 'read' && !S.readW) && D.cat !== 'po_miss_bluff';
-            accs.push({ a: PK.decAcc(counted ? D.loss / rb : 0, stake), r: (mx - mn) / rb / ref });
+            accs.push({ a: PK.decAcc(PK.countedLoss(D) ? D.loss / rb : 0, stake), r: (mx - mn) / rb / ref });
             if (D.st === 0) dimN.pre++; else { dimN.val++; dimN.agg++; if (D.toCall > 0) dimN.def++; }
           }
         }
@@ -2842,9 +2848,10 @@ PK.buildReport = function (recs, ans, cfg) {
       }
     }
     rows.push(Object.assign(PK.handRow(rec), { an: an ? 1 : 0, lp: handPre, lq: handLoss - handPre }));
-    perHand.push({ no: rec.no, net: res.net[hero] / rb, loss: handLoss, gap: handGap, vpip: fl[hero].vpip, pfr: fl[hero].pfr });
+    perHand.push({ no: rec.no, an: an ? 1 : 0, net: res.net[hero] / rb, loss: handLoss, gap: handGap, vpip: fl[hero].vpip, pfr: fl[hero].pfr });
   }
-  const H = Math.max(1, R.hands), per100 = 100 / H;
+  // everything that comes from the analysis is per 100 ANALYSED hands: a hand whose analysis failed must not count as a flawless one
+  const H = Math.max(1, R.analyzed), per100 = 100 / H;
   R.netBB = netBBsum; R.lossBB = dim.pre + dim.val + dim.def + dim.agg; R.loss100 = R.lossBB * per100;
   R.capped100 = (dimC.pre + dimC.val + dimC.def + dimC.agg) * per100;
   // headline score: EV gap to a solid regular (positive = you earn less than he would), fair to tight and loose styles alike
@@ -2860,8 +2867,8 @@ PK.buildReport = function (recs, ans, cfg) {
   // scale. A 100-hand session is wide on purpose; grades and verdicts need S.minHands analysed hands.
   // 2026-11-19: plus the deal-to-deal spread (per-hand gaps resampled), which the Monte Carlo SE alone missed: the old band held the true score only
   // 25-75% of the time and told the stand-in it was below itself in a quarter of 300-hand reports.
-  { let m = 0; for (const p of perHand) m += p.gap; m /= H;
-    let vv = 0; for (const p of perHand) vv += (p.gap - m) * (p.gap - m); vv /= Math.max(1, H - 1);
+  { let m = 0; for (const p of perHand) if (p.an) m += p.gap; m /= H;
+    let vv = 0; for (const p of perHand) if (p.an) vv += (p.gap - m) * (p.gap - m); vv /= Math.max(1, H - 1);
     R.dealSE100 = Math.sqrt(vv / H) * 100; }
   { const se = Math.max(R.dealSE100, R.gapSE100), w = Math.sqrt(4 * se * se + S.biasBB * S.biasBB);
     R.lo = PK.headline(R.gap100 + w, R.loss100).score; R.hi = PK.headline(R.gap100 - w, R.loss100).score; R.bandBB = w; }
@@ -3767,7 +3774,7 @@ PK.drillReport = function (recs, ans) {
     let x = -1, scripted = 0; for (let q = 0; q < rec.acts.length; q++) { const a = rec.acts[q]; if (a.s === rec.heroSeat) { if (a.sc) scripted++; else { x = q; break; } } }
     const d = an.decisions.filter(function (D2) { return D2.x === x; })[0];
     if (!d) return;
-    const bb = rec.bb || 2, loss = Math.max(0, d.loss || 0) / bb, wrongNow = d.loss > 0 && d.tier !== 'noinfo';
+    const bb = rec.bb || 2, loss = Math.max(0, d.loss || 0) / bb, wrongNow = PK.countedLoss(d);
     o.loss += wrongNow ? loss : 0; if (wrongNow) o.wrong++;
     if (d.actual.t === 'f') { o.folds++; if (!wrongNow) o.foldOk++; } else if (d.actual.t === 'c') { o.calls++; if (!wrongNow) o.callOk++; }
     o.items.push({ no: rec.no, rec: rec, d: d, loss: wrongNow ? loss : 0 });
@@ -3809,23 +3816,44 @@ PK.luckHand = function (rec) {
   for (let b = 0; b < nb; b++) used[board[b]] = 1;
   const pool = []; for (let c = 0; c < 52; c++) if (!used[c]) pool.push(c);
   const rnd = PK.rng((rec.no * 2654435761) >>> 0), need = 5 - nb, hi = live.indexOf(hero), cs = new Array(7);
-  let share = 0;
+  // pot by pot: the hero can only be lucky about the pots he can win. What each seat put in follows from the stored result
+  // (net = won - tips - put in, any uncalled bet already returned), so old records work too.
+  const put = R.net.map(function (x, i) { return R.won[i] - R.tips[i] - x; });
+  const lv = live.map(function (i) { return put[i]; }).sort(function (a, b) { return a - b; }).filter(function (v, i, a) { return v > 0 && v !== a[i - 1]; });
+  const pots = []; let prev = 0, sum = 0;
+  lv.forEach(function (L) {
+    let amt = 0; put.forEach(function (t) { amt += Math.min(t, L) - Math.min(t, prev); });
+    pots.push({ amt: amt, el: live.map(function (i) { return put[i] >= L; }) }); sum += amt; prev = L;
+  });
+  if (!pots.length) return null;
+  pots[pots.length - 1].amt += R.total - sum;
+  let fee = R.rake + R.jack; pots.forEach(function (p) { const d = Math.min(fee, p.amt); p.amt -= d; fee -= d; });
+  let sole = 0; const mine = pots.filter(function (p) {
+    if (!p.el[hi]) return false;
+    if (p.el.filter(Boolean).length < 2) { sole += p.amt; return false; }     // nobody else can win it: not luck
+    return true;
+  });
+  const pot = mine.reduce(function (a, p) { return a + p.amt; }, 0);
+  if (!(pot > 0)) return null;
+  let s1 = 0, s2 = 0; const val = new Array(live.length);
   for (let t = 0; t < EQ_SAMPLES; t++) {
     for (let i = 0; i < need; i++) { const j = i + Math.floor(rnd() * (pool.length - i)); const x = pool[i]; pool[i] = pool[j]; pool[j] = x; }
-    let best = -1, ties = 0, heroV = -1;
     for (let p = 0; p < live.length; p++) {
       cs[0] = holes[p][0]; cs[1] = holes[p][1];
       for (let b = 0; b < nb; b++) cs[2 + b] = board[b];
       for (let i = 0; i < need; i++) cs[2 + nb + i] = pool[i];
-      const v = PK.evalCards(cs, 7);
-      if (p === hi) heroV = v;
-      if (v > best) { best = v; ties = 1; } else if (v === best) ties++;
+      val[p] = PK.evalCards(cs, 7);
     }
-    if (heroV === best) share += 1 / ties;
+    let got = 0;
+    for (let k = 0; k < mine.length; k++) {
+      const el = mine[k].el; let best = -1, ties = 0;
+      for (let p = 0; p < live.length; p++) if (el[p]) { if (val[p] > best) { best = val[p]; ties = 1; } else if (val[p] === best) ties++; }
+      if (val[hi] === best) got += mine[k].amt / ties;
+    }
+    s1 += got; s2 += got * got;
   }
-  const eq = share / EQ_SAMPLES, bb = rec.bb || 2, pot = R.total - R.rake - R.jack;
-  const actual = pot > 0 ? Math.min(1, R.won[hero] / pot) : 0;
-  return { no: rec.no, eq: eq, actual: actual, luckBB: (actual - eq) * pot / bb, potBB: pot / bb, st: st, sd: Math.sqrt(eq * (1 - eq)) * pot / bb };
+  const bb = rec.bb || 2, exp = s1 / EQ_SAMPLES, won = R.won[hero] - sole;
+  return { no: rec.no, net: R.net[hero], eq: exp / pot, actual: Math.max(0, Math.min(1, won / pot)), luckBB: (won - exp) / bb, potBB: pot / bb, st: st, sd: Math.sqrt(Math.max(0, s2 / EQ_SAMPLES - exp * exp)) / bb };
 };
 
 /* a stretch of hands -> totals, a z-score, a tier, and the two stories worth telling */
@@ -3834,11 +3862,10 @@ PK.luckSummary = function (recs) {
   let luck = 0, v = 0, wins = 0, exp = 0; const bad = [], suck = [];
   items.forEach(function (x) {
     luck += x.luckBB; v += x.sd * x.sd; exp += x.eq; wins += x.actual;
-    if (x.eq >= 0.75 && x.actual < 0.5) bad.push(x); if (x.eq <= 0.3 && x.actual > 0.5) suck.push(x);
+    if (x.eq >= 0.75 && x.actual < 0.5 && x.net < 0) bad.push(x); if (x.eq <= 0.3 && x.actual > 0.5 && x.net > 0) suck.push(x);
   });
-  // the textbook variance is too wide for multiway pots and partly covered stacks: across simulated sessions the plain z-score
-  // spread was about 0.55, so the spread is scaled by 0.6 to keep the tiers meaningful (a fun scale, not statistics)
-  const sd = Math.sqrt(v) * 0.6, z = sd > 0 ? luck / sd : 0;
+  // each hand's spread is measured pot by pot, so the z-score needs no correction: over 200 simulated sessions its spread is 0.97 (tools/money_check.js)
+  const sd = Math.sqrt(v), z = sd > 0 ? luck / sd : 0;
   bad.sort(function (a, b) { return a.luckBB - b.luckBB; }); suck.sort(function (a, b) { return b.luckBB - a.luckBB; });
   const tier = items.length < 3 ? null : z >= 1.5 ? '欧皇' : z >= 0.5 ? '小幸运' : z > -0.5 ? '运气平常' : z > -1.5 ? '有点倒霉' : '非酋';
   return { n: items.length, luck: luck, sd: sd, z: z, tier: tier, exp: exp, wins: wins, bad: bad, suck: suck, items: items };
@@ -3984,6 +4011,11 @@ function handOf(no, D, rec, lossBB, cfg) {
 }
 function localDate(t) { const d = new Date(t || Date.now()); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 
+/* key spots on the same scale as the other abilities: the computer regular gets 83% of them right = 60 (14 x 30 spots per type, 2026-12-07:
+ * rec 84, maniac 81, nit 78, station 77, always call 74, always fold 50) */
+PRO.SPOT_REG = 0.83;
+PRO.spotScore = function (ok, n) { return n < 8 ? null : Math.round(20 + 80 / (1 + Math.exp((PRO.SPOT_REG - ok / n) / 0.1))); };
+
 PRO.build = function (sess, analyses) {
   const cfg = sess.cfg, recs = sess.recs, reg = recs.filter(function (r) { return !r.phase || r.phase === 'reg'; });
   const R = PK.buildReport(recs, analyses, cfg);
@@ -4017,10 +4049,10 @@ PRO.build = function (sess, analyses) {
   D.drill = { ok: okN, n: allN, played: dRecs.filter(function (r) { return r.drill; }).length, pct: allN ? Math.round(100 * okN / allN) : null, kinds: kinds,
               worst: worst ? Object.assign(handOf(worst.x.no, worst.x.d, worst.x.rec, worst.x.loss, cfg), { kindZh: (PRO.SPOT_ZH[worst.kind] || {}).zh }) : null };
   D.dims = ['pre', 'val', 'def', 'agg'].map(function (k) { const d = R.dims[k]; return { k: k, zh: { pre: '翻前', val: '价值', def: '防守', agg: '进攻' }[k], full: d.zh, score: d.score2, n: d.n2, loss100: Math.round(d.loss100) }; });
-  D.dims.push({ k: 'spot', zh: '关键局面', full: '关键局面的判断', score: D.drill.pct == null ? null : D.drill.pct, loss100: null });
+  D.dims.push({ k: 'spot', zh: '关键局面', full: '关键局面的判断', score: PRO.spotScore(okN, allN), loss100: null });
 
   // the three biggest leaks, each with its worst hand
-  const per100 = R.hands ? 100 / R.hands : 0;
+  const per100 = R.analyzed ? 100 / R.analyzed : 0;
   D.leaks = R.leaks.filter(function (l) { return !l.soft && l.lossBB > 0.5 && Math.round(l.lossBB * per100) >= 1; }).slice(0, 3).map(function (l) {
     const ex = l.examples[0];
     return { cat: l.cat, zh: l.zh, tip: PRO.TIP[l.cat] || l.fix, fix: l.fix, n: l.n, lossBB: Math.round(l.lossBB * 10) / 10, per100: Math.round(l.lossBB * per100), dim: l.dim,
@@ -4037,7 +4069,7 @@ PRO.build = function (sess, analyses) {
 
   // money: the cumulative line of the ordinary hands, luck
   let c = 0; D.curve = R.perHand.map(function (p) { c += p.net; return Math.round(c * 10) / 10; });
-  D.netBB = Math.round(R.netBB);
+  D.netBB = Math.round(R.netBB * 10) / 10;       // always a multiple of half a bb: shown exactly, so it matches the dollars in the top bar
   const L = PK.luckSummary(reg);
   const lk = function (x) { if (!x) return null; const r = reg.filter(function (q) { return q.no === x.no; })[0]; if (!r) return null; const h = r.heroSeat;
     return { no: x.no, eq: Math.round(100 * x.eq), pot: Math.round(x.potBB), st: ST[x.st], hole: [r.deck[2 * h], r.deck[2 * h + 1]] }; };
@@ -4148,7 +4180,7 @@ function handMini(x, label) {
 function spots(D) {
   const d = D.drill; if (!d.kinds.length) return '';
   let h = '<section class="cardx"><h2>关键局面<small>' + d.played + ' 手专门布置的难题</small></h2>' +
-    '<div class="big2"><b class="num">' + d.ok + '<span style="font-size:28px;color:var(--mut)"> / ' + d.n + '</span></b><span>手做对' + (d.pct != null ? '，正确率 ' + d.pct + '%' : '') + '</span></div><p class="mut" style="font-size:12.5px;margin:6px 0 0">✓ 做对　✗ 做错　· 这一手没轮到你选择</p><div class="kinds">';
+    '<div class="big2"><b class="num">' + d.ok + '<span style="font-size:28px;color:var(--mut)"> / ' + d.n + '</span></b><span>手做对' + (d.pct != null ? '，正确率 ' + d.pct + '%（电脑常客约 ' + Math.round(100 * PRO.SPOT_REG) + '%）' : '') + '</span></div><p class="mut" style="font-size:12.5px;margin:6px 0 0">✓ 做对　✗ 做错　· 这一手没轮到你选择</p><div class="kinds">';
   d.kinds.forEach(function (k) {
     h += '<div class="kind"><div class="k">' + esc(k.zh) + '<small>' + esc(k.tip) + '</small></div><div class="pills">' +
       k.marks.map(function (m) { return m === 1 ? '<i class="y">✓</i>' : m === 0 ? '<i class="n">✗</i>' : '<i class="q" title="这一手没轮到你做选择">·</i>'; }).join('') + '</div></div>';
@@ -4208,7 +4240,7 @@ function drawCurve(D) {
   const draw = function () {
     const W = s.clientWidth, H = s.clientHeight; if (!W || !H) return;
     const ys = [0].concat(D.curve), n = ys.length, mn = Math.min.apply(null, ys), mx = Math.max.apply(null, ys);
-    const pl = 34, pr = 40, pt = 12, pb = 24, span = (mx - mn) || 1;
+    const pl = 34, pr = 58, pt = 12, pb = 24, span = (mx - mn) || 1;
     const X = function (i) { return pl + (W - pl - pr) * i / Math.max(1, n - 1); }, Y = function (v) { return pt + (H - pt - pb) * (mx - v) / span; };
     const step = span > 300 ? 100 : span > 120 ? 50 : span > 50 ? 20 : 10;
     let g = '';
@@ -4217,7 +4249,7 @@ function drawCurve(D) {
     const last = ys[n - 1], col = last >= 0 ? '#3cbf8c' : '#e5483d';
     const area = d + 'L' + X(n - 1).toFixed(1) + ' ' + Y(0).toFixed(1) + 'L' + X(0).toFixed(1) + ' ' + Y(0).toFixed(1) + 'Z';
     s.innerHTML = g + '<path d="' + area + '" fill="' + col + '" opacity=".12"/><path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="2.2" stroke-linejoin="round"/>' +
-      '<circle cx="' + X(n - 1) + '" cy="' + Y(last) + '" r="4" fill="' + col + '"/><text x="' + (X(n - 1) + 8) + '" y="' + (Y(last) + 4) + '" style="fill:' + col + ';font-weight:700">' + signed(Math.round(last)) + '</text>' +
+      '<circle cx="' + X(n - 1) + '" cy="' + Y(last) + '" r="4" fill="' + col + '"/><text x="' + (X(n - 1) + 8) + '" y="' + (Y(last) + 4) + '" style="fill:' + col + ';font-weight:700">' + signed(Math.round(last * 10) / 10) + '</text>' +
       '<text x="' + pl + '" y="' + (H - 6) + '">开始</text><text x="' + (W - pr) + '" y="' + (H - 6) + '" text-anchor="end">' + (n - 1) + ' 手普通牌</text>';
   };
   if (PRO._curveRO) PRO._curveRO.disconnect();
@@ -4234,7 +4266,7 @@ PRO.renderReport = function (el, D, opts) {
     const bits = []; if (opts.fresh.animal) bits.push(D.animal.icon + ' ' + D.animal.zh); if (opts.fresh.pro && D.pro) bits.push(D.pro.zh);
     h += '<div class="cardx" style="border-color:var(--brass);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span>图鉴新收录：<b>' + esc(bits.join('、')) + '</b></span><button id="rGal2" class="ghost" style="min-height:36px">去看看</button></div>';
   }
-  if (D.failed) h += '<p class="mut" style="font-size:13px;margin:0 0 10px">有 ' + D.failed + ' 手没分析出来，没算进报告。</p>';
+  if (D.failed) h += '<p class="mut" style="font-size:13px;margin:0 0 10px">有 ' + D.failed + ' 手没分析出来，不参与打分，输赢照算。</p>';
   h += playerCard(D) + proSection(D) + abilities(D) + spots(D) + fixes(D) + stats(D) + money(D) + method(D);
   h += '<div class="ract"><button class="pri" id="rPoster">生成海报</button><button id="rGal">我的图鉴</button><button id="rAgain">再测一次</button></div>';
   el.innerHTML = h;
@@ -4586,7 +4618,7 @@ function endHand() {
   const h = cur.h, hero = sess.heroSeat;
   const rec = PK.finishHand(sess, cur), res = rec.result;
   say = {};
-  for (let i = 0; i < h.n; i++) if (res.won[i] > 0) say[i] = { text: '赢 $' + res.won[i], agg: true };
+  for (let i = 0; i < h.n; i++) if (res.won[i] > 0) say[i] = { text: '收池 $' + res.won[i], agg: true };
   state = 'over';
   queue.push(rec); pump();
   snapshot(); save(); render();
@@ -4625,7 +4657,7 @@ function render() {
   let rs = '';
   if (over && R) {
     const ws = [];
-    for (let i = 0; i < n; i++) if (R.won[i] > 0) ws.push((i === hero ? '你' : esc(rec.names[i])) + ' 赢 $' + R.won[i] + (R.showdown ? '（' + esc(PK.handLabel(h.seats[i].h1, h.seats[i].h2, h.board, 5)) + '）' : ''));
+    for (let i = 0; i < n; i++) if (R.won[i] > 0) ws.push((i === hero ? '你' : esc(rec.names[i])) + ' 收池 $' + R.won[i] + (R.showdown ? '（' + esc(PK.handLabel(h.seats[i].h1, h.seats[i].h2, h.board, 5)) + '）' : ''));
     rs = ws.join('，');
   }
   $('#result').innerHTML = rs;
@@ -4678,7 +4710,7 @@ function renderBar() {
   if (!mine) {
     sizing(false);
     const ta = h.toAct;
-    $('#info').innerHTML = state === 'over' ? (last ? '150 手打完了。' : TOUCH ? '马上发下一手，点「下一手」可以不等。' : '马上发下一手，按空格或点按钮跳过等待。')
+    $('#info').innerHTML = state === 'over' ? handNet() + (last ? '150 手打完了。' : TOUCH ? '马上发下一手，点「下一手」可以不等。' : '马上发下一手，按空格或点按钮跳过等待。')
       : ta >= 0 && ta !== hero && !h.done ? '等 ' + esc(cur.rec.names[ta]) + '（' + PK.posName(h, ta) + '）行动…' : '等其他人行动…';
     barKey = ''; return;
   }
@@ -4702,6 +4734,12 @@ function renderBar() {
     }
     setRaiseLabel();
   }
+}
+/* the hero's own result of the hand just played: the pot he collects includes his own chips, so it never matches the top bar */
+function handNet() {
+  const r = cur.h.result; if (!r) return '';
+  const v = r.net[sess.heroSeat], t = v > 0 ? '净赢 $' + v : v < 0 ? '净输 $' + (-v) : '不输不赢';
+  return '<b class="' + (v > 0 ? 'pos' : v < 0 ? 'neg' : '') + '">这手你' + t + '</b>' + (cur.rec.phase && cur.rec.phase !== 'reg' ? '（关键局面，不计入总输赢）' : '') + '　';
 }
 function setRaiseLabel() {
   if (!cur || cur.h.done) return;
@@ -4866,6 +4904,12 @@ function tickWait() {
   if (b) b.style.width = (100 * done / sess.recs.length) + '%';
   if (pend) return;
   waiting = false; clearInterval(watch);
+  // with most hands unanalysed there is no honest score: keep the hands and let the player try again
+  if (sess.recs.filter(function (r) { return analyses[r.no]; }).length < 0.7 * sess.recs.length) {
+    failed = {}; save();
+    $('#reportBody').innerHTML = '<div class="waitbox"><h2>分析没跑完</h2><p class="mut">牌都存着，点「再试一次」接着算。</p><button class="pri paybtn" id="wRetry" style="margin:14px 0">再试一次</button>' + waitExits() + '</div>';
+    bindWaitExits(); $('#wRetry').onclick = openWait; return;
+  }
   let D;
   try { D = PRO.build(sess, analyses); } catch (e) { $('#reportBody').innerHTML = '<div class="waitbox"><h2>报告没出来</h2><p class="mut">' + esc(String(e && e.message || e)) + '</p>' + waitExits() + '</div>'; bindWaitExits(); return; }
   D.failed = sess.recs.filter(function (r) { return failed[r.no] === 2; }).length;
