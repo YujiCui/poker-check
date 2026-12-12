@@ -423,6 +423,135 @@ body:not(.huon) #bEndHU { display: none; }
 .husum .ph { width: 92px; height: 92px; border-radius: 50%; overflow: hidden; background: var(--panel2); display: grid; place-items: center; font-size: 34px; font-weight: 800; color: var(--brass); }
 .husum .ph img { width: 100%; height: 100%; object-fit: cover; }
 .postimg { width: 100%; max-height: calc(100vh - 160px); max-height: calc(100dvh - 160px); object-fit: contain; border-radius: 14px; display: block; }
+
+/* ---------- finish pass 2026-12-12: one type scale, quieter surfaces, nothing overlaps
+   type scale 12 / 13.5 / 15 / 17 / 20 / 28; CJK headings at 600-700 with no negative tracking; numbers stay condensed */
+body { font-family: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif; font-feature-settings: "palt" 0; }
+p, li, .ln1, .kn, .quote, .do, .steps span { text-wrap: pretty; }
+h1, h2, h3, .nm, .zh, .tt { text-wrap: balance; }
+button { border-color: #263c33; background: #16261f; }
+button.pri { background: linear-gradient(#e9524a, #d53f35); border-color: #d53f35; box-shadow: 0 1px 0 rgba(255,255,255,.18) inset, 0 6px 18px rgba(213,63,53,.28); font-weight: 600; letter-spacing: .02em; }
+.wrap { padding-top: 18px; }
+.sech { margin: 26px 2px 10px; font-size: 12.5px; font-weight: 600; color: var(--mut); letter-spacing: .12em; }
+
+/* start: hero */
+.shero { background: radial-gradient(120% 90% at 50% 0%, #1d4a3b 0%, #11291f 55%, #0c1d17 100%); border-color: #234338; box-shadow: inset 0 1px 0 rgba(255,255,255,.05); }
+.shero h1 { font-weight: 700; letter-spacing: .02em; font-size: clamp(32px, 8.4vw, 48px); }
+.shero p { font-size: 14.5px; line-height: 1.7; color: #c3d4ca; }
+.shero .fan span { --gap: 74px; left: 50%; width: 78px; height: 110px; margin-left: -39px; border-radius: 9px; background: linear-gradient(#fbf9f3, #ece7da); box-shadow: 0 1px 0 #fff inset, 0 10px 22px rgba(0,0,0,.42); transform: translateX(calc(var(--i) * var(--gap))) translateY(calc(var(--a) * 9px)) rotate(calc(var(--i) * 7deg)); font-size: 0; gap: 6px; }
+.shero .fan span u { text-decoration: none; font-size: 38px; line-height: 1; }
+.shero .fan span em { font: 600 12.5px/1 "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Microsoft YaHei UI", sans-serif; color: #2b3a33; margin: 0; letter-spacing: .04em; white-space: nowrap; }
+.shero .fan span::before { content: ""; position: absolute; inset: 4px; border: 1px solid rgba(160,130,70,.28); border-radius: 6px; pointer-events: none; }
+@media (max-width: 600px) {
+  .shero .fan { height: 158px; }
+  .shero .fan span { --gap: 56px; width: 60px; height: 86px; margin-left: -30px; bottom: 26px; }
+  .shero .fan span u { font-size: 28px; }
+  .shero .fan span em { font-size: 11px; letter-spacing: 0; }
+}
+@media (max-width: 400px) { .shero .fan span { --gap: 52px; width: 56px; height: 80px; margin-left: -28px; } .shero .fan span u { font-size: 26px; } .shero .fan span em { font-size: 10.5px; } }
+@media (max-width: 340px) { .shero .fan span { --gap: 46px; width: 50px; height: 72px; margin-left: -25px; } .shero .fan span u { font-size: 23px; } .shero .fan span em { font-size: 10px; } }
+
+/* start: action rows */
+.paid { border: 0; padding: 0; margin: 0 2px 2px; font-size: 12.5px; color: #8fcfb2; letter-spacing: .06em; }
+.go { gap: 8px; }
+.go button { min-height: 58px; border-radius: 14px; padding: 10px 16px; font-size: 16px; font-weight: 600; }
+.go button small { font-size: 12.5px; text-align: right; line-height: 1.35; }
+.go button:not(.pri)::after { content: ""; flex: none; width: 7px; height: 7px; margin-left: 2px; border-right: 1.5px solid var(--mut); border-bottom: 1.5px solid var(--mut); transform: rotate(-45deg); }
+.go button.pri { min-height: 60px; font-size: 17px; }
+.go button.hubtn { background: linear-gradient(90deg, #241f10, #16211b 70%); border-color: #4d4120; }
+.go button.hubtn small { color: #c9b27a; }
+
+/* start: what's in the report, how it works */
+.feat { display: block; list-style: none; margin: 0; padding: 0 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; counter-reset: f; }
+.feat li { display: grid; grid-template-columns: 30px minmax(0, 1fr); column-gap: 10px; padding: 12px 0; border-top: 1px solid #1f322a; counter-increment: f; }
+.feat li:first-child { border-top: 0; }
+.feat li::before { content: counter(f, decimal-leading-zero); grid-row: 1 / 3; font: 600 17px/1.35 var(--num); color: var(--brass); }
+.feat b { font-size: 15px; font-weight: 600; } .feat span { color: var(--mut); font-size: 13px; line-height: 1.5; }
+.steps { gap: 12px; margin-top: 0; }
+.steps div { grid-template-columns: 26px minmax(0, 1fr); font-size: 13.5px; line-height: 1.65; color: #c3d0c9; }
+.steps i { width: 26px; height: 26px; font: 600 14px/24px var(--num); background: transparent; border: 1px solid #3a5248; color: var(--brass); }
+
+/* report: player card */
+.pcard { background: radial-gradient(140% 100% at 15% 0%, #1f4c3d 0%, #132f26 50%, #0e221b 100%); border-color: #2a4d40; box-shadow: inset 0 1px 0 rgba(255,255,255,.05); }
+.pcard .emo { width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; font-size: 48px; background: radial-gradient(circle at 50% 35%, rgba(255,255,255,.12), rgba(0,0,0,.18)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); filter: none; }
+.pcard .nm { font-weight: 700; letter-spacing: .02em; }
+.pcard .chip { font-size: 12.5px; padding: 1px 10px; }
+.pcard .ln1 { font-size: 14.5px; line-height: 1.7; color: #d7e3dc; }
+.dialw { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.dial .s { font-size: 64px; }
+.dial .rk { font-size: 14px; font-weight: 600; letter-spacing: .08em; margin-top: 6px; }
+.iv { font-size: 12.5px; color: #b9cbbf; text-align: center; }
+.iv b { font-size: 15px; color: var(--ink); font-weight: 600; margin-left: 2px; }
+.ladder .tk { font-size: 11px; color: #a9bcb2; }
+.ladder .me { width: 30px; height: 30px; top: 18px; font-size: 12px; font-weight: 700; box-shadow: 0 0 0 3px #10271f; }
+
+/* report: locked */
+.lockcard { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+.lockcard .you { color: #b9cbbf; font-size: 13px; }
+.lockcard .nm { font-size: 24px; line-height: 1.3; margin: 6px 0 4px; }
+.lockcard .mut { font-size: 13px; }
+.lkring { position: relative; width: 108px; height: 108px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 8px rgba(0,0,0,.3), inset 0 0 0 9px rgba(216,180,105,.25); }
+.lkring .emo.shadow { position: absolute; font-size: 46px; filter: brightness(0) opacity(.28); line-height: 1; }
+.lkring b { position: relative; font-size: 40px; font-weight: 700; color: var(--brass); letter-spacing: .06em; }
+.lockgrid { display: block; list-style: none; margin: 0 0 14px; padding: 0 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+.lockgrid li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 0; border-top: 1px solid #1f322a; }
+.lockgrid li:first-child { border-top: 0; }
+.lockgrid b { font-size: 14.5px; font-weight: 600; white-space: nowrap; } .lockgrid span { color: var(--mut); font-size: 12.5px; text-align: right; }
+.lockgrid b::before { content: ""; display: inline-block; width: 12px; height: 14px; margin: 0 9px 0 0; vertical-align: -1px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 14' fill='none' stroke='%23d8b469' stroke-width='1.4'%3E%3Crect x='1.2' y='6' width='9.6' height='7' rx='1.6'/%3E%3Cpath d='M3.4 6V4.2a2.6 2.6 0 0 1 5.2 0V6'/%3E%3C/svg%3E") no-repeat center / contain; }
+.price { border-color: #4a2a25; background: #15241e; }
+.price .p { font-weight: 600; }
+.price .t { font-size: 13px; } .price .t b { font-weight: 600; }
+@media (max-width: 560px) { .lkring { width: 92px; height: 92px; } .lkring b { font-size: 34px; } .lkring .emo.shadow { font-size: 40px; } .lockcard .nm { font-size: 21px; } }
+
+/* report: sections */
+.cardx { border-radius: 16px; padding: 18px 16px; border-color: #213730; }
+.cardx h2 { font-size: 17px; font-weight: 600; letter-spacing: .02em; }
+.cardx h2 small { font-size: 12.5px; }
+.pro .zh { font-weight: 700; } .pro .ph { font-weight: 700; }
+.quote { line-height: 1.7; border-left: 2px solid #3a5248; border-radius: 4px 12px 12px 4px; }
+.dlist div { font-size: 13.5px; } .dlist div b { font-size: 21px; }
+.verdict { font-size: 14px; line-height: 1.7; }
+.big2 b { font-weight: 600; }
+.legend { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; margin: 8px 0 0; font-size: 12px; color: var(--mut); }
+.legend i { margin-left: 6px; } .legend i:first-child { margin-left: 0; }
+.kind { padding: 10px 12px; }
+.kind .k { font-size: 14px; font-weight: 600; line-height: 1.4; } .kind .k small { font-weight: 400; margin-top: 2px; line-height: 1.45; }
+.pills i { width: 20px; height: 20px; border-radius: 5px; font-weight: 600; }
+.pills i svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.legend.pills i { width: 18px; height: 18px; }
+.fixc { padding: 14px 14px 6px; }
+.fixc .h { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; align-items: baseline; }
+.fixc .no { font-weight: 600; font-size: 24px; }
+.fixc .tt { font-size: 16px; font-weight: 600; line-height: 1.4; }
+.fixc .lb { grid-column: 2; font-size: 12.5px; }
+.fixc .do { font-size: 14px; line-height: 1.7; }
+.fixc .do b { font-weight: 600; }
+.st .l { font-size: 12.5px; }
+.st .v b { font-weight: 600; }
+.st .v em { font-weight: 600; font-size: 11.5px; padding: 1px 7px; white-space: nowrap; }
+.st .ref { display: grid; line-height: 1.5; }
+.st .ref span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .st .ref span + span { opacity: .8; }
+.luck .lt { font-weight: 700; }
+.ract button { font-weight: 600; }
+.method summary { font-weight: 600; }
+
+/* play: info bar reads as two fixed lines */
+#info { display: grid; gap: 1px; }
+#info .l1 { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+#info .l1 .lab { color: var(--ink); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#info .l1 .stk { margin-left: auto; white-space: nowrap; }
+#info .l2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#info .l2 i { font-style: normal; margin: 0 6px; color: #4d6158; }
+#info .turn { color: var(--brass); font-weight: 600; white-space: nowrap; }
+@media (max-width: 760px) { #info { display: grid; -webkit-line-clamp: unset; line-height: 19px; } }
+.seat .nm { font-weight: 600; }
+
+/* heads-up lobby + gallery */
+.huhead h1 { font-weight: 700; letter-spacing: .02em; }
+.huhead p { font-size: 14px; line-height: 1.7; }
+.hunote { display: block; border-radius: 10px; padding: 7px 12px; line-height: 1.55; background: rgba(0,0,0,.18); }
+.hucard .hn { font-weight: 600; } .hph, .hucard .hph, .husum .ph, .gi .mono { font-weight: 700; }
+.gi b { font-weight: 600; }
 </style>
 </head>
 <body>
@@ -4367,7 +4496,7 @@ function dial(D) {
   const r = 78, C = 2 * Math.PI * r, f = Math.max(0, Math.min(1, D.score / 100));
   return '<div class="dial"><svg viewBox="0 0 180 180" aria-hidden="true"><circle cx="90" cy="90" r="' + r + '" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="12"/>' +
     '<circle cx="90" cy="90" r="' + r + '" fill="none" stroke="' + D.rank.c + '" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (C * f).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 90 90)"/></svg>' +
-    '<div class="c"><div class="s">' + D.score + '</div><div class="rk" style="color:' + D.rank.c + '">' + esc(D.rank.zh) + '</div>' + (D.hi > D.lo ? '<div class="iv">真实水平八成在 ' + D.lo + '–' + D.hi + '</div>' : '') + '</div></div>';
+    '<div class="c"><div class="s">' + D.score + '</div><div class="rk" style="color:' + D.rank.c + '">' + esc(D.rank.zh) + '</div></div></div>' + (D.hi > D.lo ? '<div class="iv">真实水平八成在 <b class="num">' + D.lo + '–' + D.hi + '</b></div>' : '');
 }
 function ladder(D) {
   let h = '<div class="ladder" aria-label="分数刻度"><div class="tr"></div>';
@@ -4445,10 +4574,10 @@ function handMini(x, label) {
 function spots(D) {
   const d = D.drill; if (!d.kinds.length) return '';
   let h = '<section class="cardx"><h2>关键局面<small>' + d.played + ' 手专门布置的难题</small></h2>' +
-    '<div class="big2"><b class="num">' + d.ok + '<span style="font-size:28px;color:var(--mut)"> / ' + d.n + '</span></b><span>手做对' + (d.pct != null ? '，正确率 ' + d.pct + '%（电脑常客约 ' + Math.round(100 * PRO.SPOT_REG) + '%）' : '') + '</span></div><p class="mut" style="font-size:12.5px;margin:6px 0 0">关键局面单独计分，不计入总分和输赢。</p><p class="mut" style="font-size:12.5px;margin:6px 0 0">✓ 做对　✗ 做错　· 这一手没轮到你选择</p><div class="kinds">';
+    '<div class="big2"><b class="num">' + d.ok + '<span style="font-size:28px;color:var(--mut)"> / ' + d.n + '</span></b><span>手做对' + (d.pct != null ? '，正确率 ' + d.pct + '%（电脑常客约 ' + Math.round(100 * PRO.SPOT_REG) + '%）' : '') + '</span></div><p class="mut" style="font-size:12.5px;margin:6px 0 0">关键局面单独计分，不计入总分和输赢。</p><p class="legend pills"><i class="y"><svg viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3 4.7-5"/></svg></i>做对<i class="n"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg></i>做错<i class="q">·</i>没轮到你选择</p><div class="kinds">';
   d.kinds.forEach(function (k) {
     h += '<div class="kind"><div class="k">' + esc(k.zh) + '<small>' + esc(k.tip) + '</small></div><div class="pills">' +
-      k.marks.map(function (m) { return m === 1 ? '<i class="y">✓</i>' : m === 0 ? '<i class="n">✗</i>' : '<i class="q" title="这一手没轮到你做选择">·</i>'; }).join('') + '</div></div>';
+      k.marks.map(function (m) { return m === 1 ? '<i class="y" aria-label="做对"><svg viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3 4.7-5"/></svg></i>' : m === 0 ? '<i class="n" aria-label="做错"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg></i>' : '<i class="q" title="这一手没轮到你做选择">·</i>'; }).join('') + '</div></div>';
   });
   h += '</div>';
   // the headline score reads the ordinary hands only: when it and the key spots point opposite ways, say why
@@ -4479,7 +4608,7 @@ function stats(D) {
     const top = Math.max(100, s.hi + 10), x = function (v) { return Math.max(0, Math.min(100, 100 * v / top)); };
     h += '<div class="st"><div class="l">' + esc(s.zh) + '</div><div class="v"><b>' + (s.v == null ? '—' : s.v + '%') + '</b><em class="' + s.side + '">' + word[s.side] + '</em></div>' +
       '<div class="gauge"><span class="band" style="left:' + x(s.lo) + '%;width:' + (x(s.hi) - x(s.lo)) + '%"></span>' + (s.v == null ? '' : '<span class="dot" style="left:' + x(s.v) + '%"></span>') + '</div>' +
-      '<div class="ref">常客 ' + s.lo + '–' + s.hi + '% · ' + s.n + ' 次机会</div>' + (s.msg ? '<div class="msg">' + esc(s.msg) + '</div>' : '') + '</div>';
+      '<div class="ref"><span>常客 ' + s.lo + '–' + s.hi + '%</span><span>' + s.n + ' 次机会</span></div>' + (s.msg ? '<div class="msg">' + esc(s.msg) + '</div>' : '') + '</div>';
   });
   return h + '</div></section>';
 }
@@ -4798,9 +4927,9 @@ const PRO = window.PRO;
 PRO.SAMPLE = /*SAMPLE-DATA-BEGIN*/{"v":2,"date":"2026-12-01","hands":150,"reg":120,"bb":2,"score":53,"lo":46,"hi":61,"rank":{"zh":"接近常客","c":"#8fc7e0"},"gap":15,"acc":87,"animal":{"key":"croc","zh":"鳄鱼","icon":"🐊","line":"强牌慢打，潜伏到后面的街再咬。","cat":"trap","catZh":"陷阱型"},"band":{"loose":"松","aggr":"弱","post":"均衡"},"pro":{"id":"chiu","zh":"邱芳全","name":"David Chiu","sub":"耐心诱敌","known":"2008 WPT 世界冠军（夺冠后举国旗绕场），5 条 WSOP 金手链","style":"强调纪律和耐心，名声是紧；单挑时拿强牌平跟，让对手去下注。","sig":"单挑格斯·汉森时用强牌平跟诱敌。","cat":"trap","catZh":"陷阱型","catLine":"强牌慢打，平跟诱敌，后面街再发力。","diffs":["入池率比他高 11 个百分点","加注占入池比他低 19 个百分点"],"alts":[{"id":"chan","zh":"陈强尼","name":"Johnny Chan"}]},"drill":{"ok":24,"n":29,"played":29,"pct":83,"kinds":[{"k":"vs3","zh":"加注后被 3-bet","tip":"你开池加注，后面有人再加","n":6,"ok":6,"graded":6,"marks":[1,1,1,1,1,1]},{"k":"cr","zh":"持续下注被过牌加注","tip":"翻牌你下注，对手先过牌再加注","n":3,"ok":1,"graded":3,"marks":[0,0,1]},{"k":"donk","zh":"转牌被抢先下注","tip":"翻牌双方过牌，转牌对手先下注","n":4,"ok":3,"graded":4,"marks":[1,0,1,1]},{"k":"short3","zh":"短码 3-bet","tip":"你开池后，后面 40 bb 的短码再加注或全下","n":4,"ok":4,"graded":4,"marks":[1,1,1,1]},{"k":"pot3","zh":"3-bet 底池先说话","tip":"你在盲注位 3-bet 被跟，翻牌你先行动","n":2,"ok":2,"graded":2,"marks":[1,1]},{"k":"fcPre","zh":"翻前跟还是弃","tip":"边缘牌面对一次加注，跟还是弃","n":5,"ok":4,"graded":5,"marks":[1,1,0,1,1]},{"k":"fcPost","zh":"翻后跟还是弃","tip":"翻前跟了加注，翻牌对手持续下注，你的牌不上不下","n":5,"ok":4,"graded":5,"marks":[1,1,1,0,1]}],"worst":{"no":46,"pos":"BTN","st":"翻牌","hole":[51,43],"board":[50,35,31],"made":"顶对 Q 踢脚 + 同花听牌","sit":"底池 $49，要跟 $12","you":"跟注 $12","better":"加注到 $70","lossBB":3.6,"lines":[{"k":"head","t":"第 46 手　你在 BTN，手牌 A♣ Q♣，筹码 $194","m":0},{"k":"street","t":"翻前","m":0},{"k":"act","t":"Eddie（UTG，鲸鱼（普通娱乐玩家）） 弃牌","m":0},{"k":"act","t":"Cal（UTG+1，石头鱼（陷阱型）） 弃牌","m":0},{"k":"act","t":"Cody（UTG+2，蛇（剥削型高手）） 弃牌","m":0},{"k":"act","t":"Ned（LJ，石头鱼（紧弱老头）） 弃牌","m":0},{"k":"act","t":"Evan（HJ，石头鱼（陷阱型）） 弃牌","m":0},{"k":"act","t":"Russ（CO，石头鱼（紧弱老头）） 弃牌","m":0},{"k":"hero","t":"你（BTN） 加注到 $10（场景设定，不评分）","m":0},{"k":"act","t":"Otis（SB，狮子（正规常客）） 弃牌","m":0},{"k":"act","t":"Dom（BB，狮子（正规常客）） 跟注 $8","m":0},{"k":"street","t":"翻牌 [A♦ T♣ 9♣]　底池 $21","m":0},{"k":"act","t":"Dom（BB，狮子（正规常客）） 过牌","m":0},{"k":"hero","t":"你（BTN） 下注 $8（场景设定，不评分）","m":0},{"k":"act","t":"Dom（BB，狮子（正规常客）） 加注到 $20","m":0},{"k":"hero","t":"你（BTN） 跟注 $12","m":1},{"k":"street","t":"转牌 [A♦ T♣ 9♣ 6♣]　底池 $61","m":0},{"k":"act","t":"Dom（BB，狮子（正规常客）） 下注 $45","m":0},{"k":"hero","t":"你（BTN） 跟注 $45","m":0},{"k":"street","t":"河牌 [A♦ T♣ 9♣ 6♣ 3♣]　底池 $151","m":0},{"k":"act","t":"Dom（BB，狮子（正规常客）） 下注 $70","m":0},{"k":"hero","t":"你（BTN） 跟注 $70","m":0},{"k":"show","t":"你（BTN） 亮牌 A♣ Q♣：同花","m":0},{"k":"show","t":"Dom（BB，狮子（正规常客）） 亮牌 7♣ 8♣：同花顺","m":0},{"k":"result","t":"Dom 赢 $285　（底池 $291，抽水 $6）","m":0}],"kindZh":"持续下注被过牌加注"}},"dims":[{"k":"pre","zh":"翻前","full":"翻前选牌与加注","score":24,"n":58,"loss100":31},{"k":"val","zh":"价值","full":"价值下注","score":57,"n":75,"loss100":18},{"k":"def","zh":"防守","full":"跟注与弃牌","score":56,"n":25,"loss100":0},{"k":"agg","zh":"进攻","full":"诈唬与进攻","score":65,"n":18,"loss100":4},{"k":"spot","zh":"关键局面","full":"关键局面的判断","score":60,"loss100":null}],"leaks":[{"cat":"pf_flat","zh":"该反加的牌只是平跟","tip":"牌比加注者的范围强很多时，3-bet，别平跟。","fix":"对手的范围比你的牌弱很多时用反加拿价值，尤其是对松的加注者。平跟会让后面的人便宜进池。","n":2,"lossBB":19.8,"per100":16,"dim":"pre","hand":{"no":143,"pos":"UTG+2","st":"翻前","hole":[33,35],"board":[],"made":"","sit":"底池 $66，要跟 $14","you":"跟注 $14","better":"全下 $275","lossBB":18.2,"lines":[{"k":"head","t":"第 143 手　你在 UTG+2，手牌 T♥ T♣，筹码 $275","m":0},{"k":"street","t":"翻前","m":0},{"k":"act","t":"Tariq（UTG，狮子（正规常客）） 弃牌","m":0},{"k":"act","t":"Russ（UTG+1，石头鱼（紧弱老头）） 弃牌","m":0},{"k":"hero","t":"你（UTG+2） 加注到 $10","m":0},{"k":"act","t":"Xavi（LJ，鲸鱼（普通娱乐玩家）） 弃牌","m":0},{"k":"act","t":"Fitz（HJ，鲸鱼（短码娱乐玩家）） 跟注 $10","m":0},{"k":"act","t":"Vic（CO，鲸鱼（普通娱乐玩家）） 跟注 $10","m":0},{"k":"act","t":"Bo（BTN，石头鱼（陷阱型）） 跟注 $10","m":0},{"k":"act","t":"Omar（SB，鲸鱼（跟注站）） 全下 $24","m":0},{"k":"act","t":"Hugo（BB，上头玩家） 弃牌","m":0},{"k":"hero","t":"你（UTG+2） 跟注 $14","m":1},{"k":"act","t":"Fitz（HJ，鲸鱼（短码娱乐玩家）） 跟注 $14","m":0},{"k":"act","t":"Vic（CO，鲸鱼（普通娱乐玩家）） 跟注 $14","m":0},{"k":"act","t":"Bo（BTN，石头鱼（陷阱型）） 跟注 $14","m":0},{"k":"street","t":"翻牌 [4♣ 8♥ 6♦]　底池 $122","m":0},{"k":"hero","t":"你（UTG+2） 下注 $40","m":0},{"k":"act","t":"Fitz（HJ，鲸鱼（短码娱乐玩家）） 弃牌","m":0},{"k":"act","t":"Vic（CO，鲸鱼（普通娱乐玩家）） 跟注 $40","m":0},{"k":"act","t":"Bo（BTN，石头鱼（陷阱型）） 跟注 $40","m":0},{"k":"street","t":"转牌 [4♣ 8♥ 6♦ 2♠]　底池 $242","m":0},{"k":"hero","t":"你（UTG+2） 下注 $175","m":0},{"k":"act","t":"Vic（CO，鲸鱼（普通娱乐玩家）） 跟注 $12（全下）","m":0},{"k":"act","t":"Bo（BTN，石头鱼（陷阱型）） 弃牌","m":0},{"k":"street","t":"发完公共牌 [4♣ 8♥ 6♦ 2♠ 9♣]","m":0},{"k":"show","t":"你（UTG+2） 亮牌 T♥ T♣：超对","m":0},{"k":"show","t":"Vic（CO，鲸鱼（普通娱乐玩家）） 亮牌 9♠ 9♥：暗三条","m":0},{"k":"show","t":"Omar（SB，鲸鱼（跟注站）） 亮牌 Q♠ K♦：没中","m":0},{"k":"result","t":"Vic 赢 $260　（底池 $266，抽水 $6）","m":0},{"k":"event","t":"Omar 输光，重新买入 $180","m":0}]}},{"cat":"po_miss_value","zh":"漏掉价值下注","tip":"有强牌就下注拿价值，别过牌放过对手。","fix":"有强牌时下注拿价值通常更好；位置外或多人底池时过牌也常见。","n":2,"lossBB":16.4,"per100":14,"dim":"val","hand":{"no":101,"pos":"HJ","st":"转牌","hole":[49,34],"board":[25,51,29,37],"made":"顶对 T 踢脚 + 同花顺子双听","sit":"底池 $32，没人下注","you":"过牌","better":"下注 $48","lossBB":9.4,"lines":[{"k":"head","t":"第 101 手　你在 HJ，手牌 A♥ T♦，筹码 $83","m":0},{"k":"street","t":"翻前","m":0},{"k":"act","t":"Omar（UTG，鲸鱼（跟注站）） 弃牌","m":0},{"k":"act","t":"Hugo（UTG+1，上头玩家） 弃牌","m":0},{"k":"act","t":"Lou（UTG+2，鲸鱼（短码娱乐玩家）） limp $2","m":0},{"k":"act","t":"Russ（LJ，石头鱼（紧弱老头）） 弃牌","m":0},{"k":"hero","t":"你（HJ） limp $2","m":0},{"k":"act","t":"Otis（CO，狮子（正规常客）） limp $2","m":0},{"k":"act","t":"Hal（BTN，鲸鱼（短码娱乐玩家）） limp $2","m":0},{"k":"act","t":"Joel（SB，大猩猩（疯子）） 补齐 $2","m":0},{"k":"act","t":"Pete（BB，石头鱼（陷阱型）） 过牌","m":0},{"k":"street","t":"翻牌 [8♥ A♣ 9♥]　底池 $12","m":0},{"k":"act","t":"Joel（SB，大猩猩（疯子）） 过牌","m":0},{"k":"act","t":"Pete（BB，石头鱼（陷阱型）） 过牌","m":0},{"k":"act","t":"Lou（UTG+2，鲸鱼（短码娱乐玩家）） 过牌","m":0},{"k":"hero","t":"你（HJ） 下注 $4","m":0},{"k":"act","t":"Otis（CO，狮子（正规常客）） 弃牌","m":0},{"k":"act","t":"Hal（BTN，鲸鱼（短码娱乐玩家）） 跟注 $4","m":0},{"k":"act","t":"Joel（SB，大猩猩（疯子）） 跟注 $4","m":0},{"k":"act","t":"Pete（BB，石头鱼（陷阱型）） 跟注 $4","m":0},{"k":"act","t":"Lou（UTG+2，鲸鱼（短码娱乐玩家）） 跟注 $4","m":0},{"k":"street","t":"转牌 [8♥ A♣ 9♥ J♥]　底池 $32","m":0},{"k":"act","t":"Joel（SB，大猩猩（疯子）） 过牌","m":0},{"k":"act","t":"Pete（BB，石头鱼（陷阱型）） 过牌","m":0},{"k":"act","t":"Lou（UTG+2，鲸鱼（短码娱乐玩家）） 过牌","m":0},{"k":"hero","t":"你（HJ） 过牌","m":1},{"k":"act","t":"Hal（BTN，鲸鱼（短码娱乐玩家）） 过牌","m":0},{"k":"street","t":"河牌 [8♥ A♣ 9♥ J♥ 6♣]　底池 $32","m":0},{"k":"act","t":"Joel（SB，大猩猩（疯子）） 过牌","m":0},{"k":"act","t":"Pete（BB，石头鱼（陷阱型）） 过牌","m":0},{"k":"act","t":"Lou（UTG+2，鲸鱼（短码娱乐玩家）） 过牌","m":0},{"k":"hero","t":"你（HJ） 过牌","m":0},{"k":"act","t":"Hal（BTN，鲸鱼（短码娱乐玩家）） 过牌","m":0},{"k":"show","t":"你（HJ） 亮牌 A♥ T♦：顶对 T 踢脚","m":0},{"k":"show","t":"Hal（BTN，鲸鱼（短码娱乐玩家）） 亮牌 6♦ 7♠：底对 7 踢脚","m":0},{"k":"show","t":"Joel（SB，大猩猩（疯子）） 亮牌 9♦ Q♥：中对 Q 踢脚","m":0},{"k":"show","t":"Pete（BB，石头鱼（陷阱型）） 亮牌 A♠ 3♠：顶对 3 踢脚","m":0},{"k":"show","t":"Lou（UTG+2，鲸鱼（短码娱乐玩家）） 亮牌 6♠ K♠：底对 K 踢脚","m":0},{"k":"result","t":"你 赢 $28　（底池 $32，抽水 $4）","m":0}]}},{"cat":"pf3_call_loose","zh":"面对 3-bet/4-bet 跟得太宽","tip":"面对 3-bet 或 4-bet，没位置又被压制的牌直接弃。","fix":"再加注后对手范围很紧，位置外、被压制的牌跟进去实现不了胜率。这里判弃牌更好，取决于模型里这个对手的再加注范围，看每手的范围宽度。","n":1,"lossBB":10.5,"per100":9,"dim":"pre","hand":{"no":21,"pos":"LJ","st":"翻前","hole":[31,30],"board":[],"made":"","sit":"底池 $46，要跟 $25","you":"跟注 $25","better":"弃牌","lossBB":10.5,"lines":[{"k":"head","t":"第 21 手　你在 LJ，手牌 9♣ 9♦，筹码 $152","m":0},{"k":"street","t":"翻前","m":0},{"k":"act","t":"Ned（UTG，石头鱼（紧弱老头）） 弃牌","m":0},{"k":"act","t":"Andy（UTG+1，鲸鱼（短码娱乐玩家）） 弃牌","m":0},{"k":"act","t":"Russ（UTG+2，石头鱼（紧弱老头）） 弃牌","m":0},{"k":"hero","t":"你（LJ） 加注到 $10","m":0},{"k":"act","t":"Marco（HJ，鲸鱼（短码娱乐玩家）） 弃牌","m":0},{"k":"act","t":"Dino（CO，狮子（正规常客）） 弃牌","m":0},{"k":"act","t":"Eddie（BTN，鲸鱼（普通娱乐玩家）） 弃牌","m":0},{"k":"act","t":"Cal（SB，石头鱼（陷阱型）） 弃牌","m":0},{"k":"act","t":"Cody（BB，蛇（剥削型高手）） 反加（3-bet）到 $35","m":0},{"k":"hero","t":"你（LJ） 跟注 $25","m":1},{"k":"street","t":"翻牌 [7♥ 7♦ A♠]　底池 $71","m":0},{"k":"act","t":"Cody（BB，蛇（剥削型高手）） 下注 $45","m":0},{"k":"hero","t":"你（LJ） 跟注 $45","m":0},{"k":"street","t":"转牌 [7♥ 7♦ A♠ A♥]　底池 $161","m":0},{"k":"act","t":"Cody（BB，蛇（剥削型高手）） 全下 $126","m":0},{"k":"hero","t":"你（LJ） 弃牌","m":0},{"k":"result","t":"Cody 赢 $155　（底池 $161，抽水 $6）","m":0}]}}],"leakTotal":53,"stats":[{"k":"vpip","zh":"入池率","v":29,"n":120,"lo":17,"hi":27,"side":"hi2","msg":""},{"k":"pfr","zh":"翻前加注率","v":9,"n":120,"lo":11,"hi":20,"side":"lo2","msg":""},{"k":"limp","zh":"率先 limp","v":18,"n":120,"lo":0,"hi":6,"side":"hi","msg":"limp 太多：没人加注时要么加注要么弃"},{"k":"tb","zh":"反加 3-bet","v":0,"n":42,"lo":3,"hi":9,"side":"lo2","msg":""},{"k":"cb","zh":"翻牌持续下注","v":50,"n":8,"lo":45,"hi":80,"side":"ok","msg":""},{"k":"fc","zh":"面对持续下注弃牌","v":0,"n":4,"lo":35,"hi":60,"side":"na","msg":""},{"k":"wtsd","zh":"看到翻牌后去摊牌","v":42,"n":31,"lo":24,"hi":38,"side":"hi2","msg":""},{"k":"wsd","zh":"摊牌胜率","v":62,"n":13,"lo":46,"hi":62,"side":"ok","msg":""},{"k":"afq","zh":"翻后进攻频率","v":41,"n":44,"lo":35,"hi":58,"side":"ok","msg":""}],"curve":[0,0,0,0,0,-2,-3,-3.5,-4.5,-30,-30.5,-30.5,-24,-24,-24,-24,-24,-64,-65,-87.5,-87.5,-87.5,-87.5,-88,-88,-88,-88,-100,-100,-101,-101,-101,-102,-102,-102,-102,-103,-104,-105,-105,-100.5,-100.5,-100.5,-100.5,-100.5,-100.5,-101.5,-101.5,-101.5,-101.5,-101.5,-100,-100,-100,-100,-100,-100,-100,-117.5,-117.5,-117.5,-117.5,-118.5,-118.5,-124,-124,-124,-124,-129,-129,-129,-129,-134,-135,-135.5,-145.5,-125.5,-125.5,-125.5,-158.5,-148,-148.5,-150.5,-150.5,-150.5,-150.5,-150.5,-150.5,-146,-146,-151,-151,-173.5,-173.5,-200,-193.5,-194,-172.5,-172.5,-172.5,-172.5,-172.5,-172.5,-172.5,-173.5,-174,-174,-174,-169.5,-170.5,-166.5,-166.5,-162.5,-200.5,-195.5,-201.5,-202,-202,-202,-206.5],"netBB":-206.5,"luck":{"tier":"非酋","z":-2.9,"n":4,"exp":2.1,"wins":1,"bad":{"no":143,"eq":89,"pot":130,"st":"转牌","hole":[33,35]},"suck":null},"opps":{"best":{"name":"Hal","zh":"鲸鱼（短码娱乐玩家）","net":30,"hands":22},"worst":{"name":"Cody","zh":"蛇（剥削型高手）","net":-62,"hands":75}}}/*SAMPLE-DATA-END*/;
 
 const CSS =
-  '.samplecard { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; min-height: 64px; margin-top: 10px; padding: 10px 14px; text-align: left; border: 1px dashed #3c5a4d; border-radius: 14px; background: var(--panel); }' +
-  '.samplecard .se { font-size: 34px; line-height: 1; }' +
-  '.samplecard .sx b { display: block; font-size: 15.5px; }' +
+  '.samplecard { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; min-height: 64px; margin-top: 10px; padding: 10px 14px; text-align: left; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }' +
+  '.samplecard .se { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; line-height: 1; background: var(--bg2); box-shadow: inset 0 0 0 1px var(--line); }' +
+  '.samplecard .sx b { display: block; font-size: 15px; font-weight: 600; }' +
   '.samplecard .sx small { display: block; margin-top: 2px; color: var(--mut); font-size: 12.5px; line-height: 1.35; }' +
   '.samplecard .sc { text-align: center; padding-left: 12px; border-left: 1px solid var(--line); }' +
   '.samplecard .sc b { display: block; font: 700 30px/1 var(--num); color: var(--brass); }' +
@@ -5404,9 +5533,8 @@ function renderBar() {
   }
   const L = PK.legal(h), s = h.seats[hero], nb = h.board.length;
   const lab = nb >= 3 ? PK.handLabel(s.h1, s.h2, h.board, nb) : PK.clsName(PK.cls(s.h1, s.h2));
-  let info = '<span class="turn">轮到你</span>　底池 <b>$' + h.pot + '</b>';
-  if (L.toCall > 0) info += '　要跟 <b>$' + L.toCall + '</b>（跟注需要 ' + pc(L.toCall / (h.pot + L.toCall)) + ' 胜率）';
-  info += '　筹码 <b>$' + s.stack + '</b>　<b>' + esc(lab) + '</b>';
+  let info = '<span class="l1"><span class="turn">轮到你</span><b class="lab">' + esc(lab) + '</b><span class="stk">筹码 <b>$' + s.stack + '</b></span></span>' +
+    '<span class="l2">底池 <b>$' + h.pot + '</b>' + (L.toCall > 0 ? '<i>·</i>要跟 <b>$' + L.toCall + '</b><i>·</i>需要 ' + pc(L.toCall / (h.pot + L.toCall)) + ' 胜率' : '') + '</span>';
   $('#info').innerHTML = info;
   vis('#bFold', L.toCall > 0);
   $('#bCall').innerHTML = (L.toCall > 0 ? '跟注 $' + L.toCall : '过牌') + '<kbd>C</kbd>';
@@ -5515,7 +5643,7 @@ function markSpeed() { $('#speedSeg').querySelectorAll('button').forEach(functio
 const FAN = [['🦅', '老鹰'], ['🦊', '狐狸'], ['🐍', '眼镜蛇'], ['🦍', '大猩猩'], ['🐋', '鲸鱼']];
 function heroBlock() {
   return '<div class="shero"><div><h1>德扑终极检测</h1><p>打 150 手 1/2 现场桌，测出你的分数、牌手动物、最像的职业牌手，和最该改的三件事。</p></div>' +
-    '<div class="fan" aria-hidden="true">' + FAN.map(function (f, i) { return '<span style="transform:translateX(' + ((i - 2) * 58) + '%) rotate(' + ((i - 2) * 11) + 'deg) translateY(' + (Math.abs(i - 2) * 10) + 'px);z-index:' + (5 - Math.abs(i - 2)) + '">' + f[0] + '<em>' + f[1] + '</em></span>'; }).join('') + '</div></div>';
+    '<div class="fan" aria-hidden="true">' + FAN.map(function (f, i) { return '<span style="--i:' + (i - 2) + ';--a:' + Math.abs(i - 2) + ';z-index:' + (5 - Math.abs(i - 2)) + '"><u>' + f[0] + '</u><em>' + f[1] + '</em></span>'; }).join('') + '</div></div>';
 }
 function showStart() {
   stopTimer(); show('start');
@@ -5529,15 +5657,15 @@ function showStart() {
   h += '<button id="sHU" class="hubtn">单挑职业牌手<small>' + (PK.HU_PROS || []).length + (all ? ' 位 · 已全部解锁' : ' 位 · 每位 ¥' + PRO.HU.PRICE + ' · 全部 ¥' + PRICE.all) + '</small></button>';
   if (pd || Object.keys(col.animals).length) h += '<button id="sGal">我的图鉴<small>' + Object.keys(col.animals).length + ' / ' + Object.keys(PK.FINE).length + ' 种动物 · ' + Object.keys(col.pros).length + ' / ' + PK.PROS.length + ' 位牌手</small></button>';
   h += '</div>' + (PRO.sampleCard ? PRO.sampleCard() : '');
-  if (!pd) h += '<div class="feat">' +
-      '<div><span class="ic">🎯</span><b>水平分数</b><span>100 分制，电脑常客 60 分</span></div>' +
-      '<div><span class="ic">🐾</span><b>牌手动物</b><span>15 种风格，你是哪一种</span></div>' +
-      '<div><span class="ic">🃏</span><b>最像的职业牌手</b><span>从 54 位职业牌手里找</span></div>' +
-      '<div><span class="ic">🧩</span><b>30 个关键局面</b><span>被 3-bet、被过牌加注、短码 3-bet</span></div>' +
-      '<div><span class="ic">🔧</span><b>最该改的三件事</b><span>每件都配一手你打过的牌</span></div>' +
-      '<div><span class="ic">🖼️</span><b>海报和图鉴</b><span>一键出分享图，动物和牌手收进图鉴</span></div></div>';
-  h += '<div class="steps"><div><i>1</i><span>1/2 现场桌，九人，买入 100 个大盲。对手是各种类型的电脑牌手。' + (pd ? '' : '打牌不收费。') + '</span></div><div><i>2</i><span>标着「关键局面」的手，前面的动作已经替你打好，从轮到你开始算分，这手不计输赢。</span></div><div><i>3</i><span>' + (TOUCH ? '点底部按钮行动；加注先点「加注…」选尺度，再点确认。' : 'F 弃牌、C 跟注或过牌、R 加注，1–6 选下注尺度，空格发下一手。') + '</span></div>' +
-    (pd ? '' : '<div><i>4</i><span style="font-size:12.5px;line-height:1.5">150 手打完生成报告：¥' + PRICE.one + ' 解锁这一份，¥' + PRICE.all + ' 永久解锁全部功能。不想付也能看到这一场的输赢。</span></div>') + '</div>';
+  if (!pd) h += '<h3 class="sech">报告里有什么</h3><ol class="feat">' +
+      '<li><b>水平分数</b><span>100 分制，电脑常客约 60 分</span></li>' +
+      '<li><b>牌手动物</b><span>15 种打法风格，你属于哪一种</span></li>' +
+      '<li><b>最像的职业牌手</b><span>从 54 位职业牌手里匹配</span></li>' +
+      '<li><b>30 个关键局面</b><span>被 3-bet、被过牌加注、短码 3-bet 等</span></li>' +
+      '<li><b>最该改的三件事</b><span>每件配一手你打过的牌</span></li>' +
+      '<li><b>海报和图鉴</b><span>一键出分享图，动物和牌手收进图鉴</span></li></ol>';
+  h += '<h3 class="sech">怎么测</h3><div class="steps"><div><i>1</i><span>1/2 现场桌，九人，买入 100 个大盲。对手是各种类型的电脑牌手。' + (pd ? '' : '打牌不收费。') + '</span></div><div><i>2</i><span>标着「关键局面」的手，前面的动作已经替你打好，从轮到你开始算分，这手不计输赢。</span></div><div><i>3</i><span>' + (TOUCH ? '点底部按钮行动；加注先点「加注…」选尺度，再点确认。' : 'F 弃牌、C 跟注或过牌、R 加注，1–6 选下注尺度，空格发下一手。') + '</span></div>' +
+    (pd ? '' : '<div><i>4</i><span style="font-size:12.5px">150 手打完生成报告：¥' + PRICE.one + ' 解锁这一份，¥' + PRICE.all + ' 永久解锁全部功能。不想付也能看到这一场的输赢。</span></div>') + '</div>';
   el.innerHTML = h;
   const c = $('#sCont'); if (c) c.onclick = resume;
   const n = $('#sNew'); if (n) n.onclick = function () {
@@ -5556,14 +5684,15 @@ function showReport(D) {
   const nl = D.leaks ? D.leaks.length : 0, net = D.netBB;
   $('#reportBody').innerHTML = '<div class="lock">' +
     '<div class="r-top"><span class="t">检测报告 · ' + esc(D.date) + ' · ' + D.hands + ' 手</span><button id="rHome" class="ghost">回首页</button></div>' +
-    '<section class="pcard lockcard"><div class="emo shadow" aria-hidden="true">' + D.animal.icon + '</div><div><div class="you">' + D.hands + ' 手打完了，报告已经出来</div><div class="nm">你的分数和牌手动物</div><div class="mut">解锁后揭晓</div></div><div class="q num">??</div></section>' +
-    '<div class="lockgrid">' +
-    '<div><b>🐾 牌手动物</b><span>已从 15 种里认出你是哪一种</span></div>' +
-    '<div><b>🃏 最像的职业牌手</b><span>' + (D.pro ? '已从 54 位里找到' : '样本不够，这次没匹配') + '</span></div>' +
-    '<div><b>🔧 最该改的问题</b><span>' + (nl ? '找到 ' + nl + ' 个，每个配一手你打过的牌' : '没有明显漏洞') + '</span></div>' +
-    '<div><b>🧩 关键局面</b><span>' + (D.drill && D.drill.n ? D.drill.n + ' 手已逐一判对错' : '已判分') + '</span></div>' +
-    '<div><b>📊 五项能力</b><span>翻前、价值、防守、进攻、关键局面</span></div>' +
-    '<div><b>🖼️ 海报</b><span>一键出分享图</span></div></div>' +
+    '<section class="pcard lockcard"><div class="lk"><div class="you">' + D.hands + ' 手打完了，报告已经出来</div><div class="nm">你的分数<br>和牌手动物</div><div class="mut">解锁后揭晓</div></div>' +
+    '<div class="lkring"><span class="emo shadow" aria-hidden="true">' + D.animal.icon + '</span><b class="num">??</b></div></section>' +
+    '<h3 class="sech">完整报告里有</h3><ul class="lockgrid">' +
+    '<li><b>牌手动物</b><span>已从 15 种里认出你是哪一种</span></li>' +
+    '<li><b>最像的职业牌手</b><span>' + (D.pro ? '已从 54 位里找到' : '样本不够，这次没匹配') + '</span></li>' +
+    '<li><b>最该改的问题</b><span>' + (nl ? '找到 ' + nl + ' 个，每个配一手你打过的牌' : '没有明显漏洞') + '</span></li>' +
+    '<li><b>关键局面</b><span>' + (D.drill && D.drill.n ? D.drill.n + ' 手已逐一判对错' : '已判分') + '</span></li>' +
+    '<li><b>五项能力</b><span>翻前、价值、防守、进攻、关键局面</span></li>' +
+    '<li><b>分享海报</b><span>一键生成</span></li></ul>' +
     '<section class="cardx"><h2>这一场的输赢<small>免费看 · 只算 ' + D.reg + ' 手普通牌</small></h2><div class="big2"><b class="num" style="color:' + (net >= 0 ? 'var(--jade)' : 'var(--red)') + '">' + (net > 0 ? '+' : net < 0 ? '−' : '') + Math.abs(net) + '</b><span>bb</span></div>' +
     '<p class="mut" style="margin:6px 0 0;font-size:13px">输赢有运气成分，分数只看每一步打得对不对。</p></section>' +
     '<div class="plans">' + planPair(null) + '</div></div>';
