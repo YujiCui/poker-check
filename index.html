@@ -5493,8 +5493,7 @@ function showStart() {
   h += '<button id="sHU" class="hubtn">单挑职业牌手<small>' + (PK.HU_PROS || []).length + ' 位 · 每位 ¥' + PRO.HU.PRICE + ' 永久解锁</small></button>';
   if (pd || Object.keys(col.animals).length) h += '<button id="sGal">我的图鉴<small>' + Object.keys(col.animals).length + ' / ' + Object.keys(PK.FINE).length + ' 种动物 · ' + Object.keys(col.pros).length + ' / ' + PK.PROS.length + ' 位牌手</small></button>';
   h += '</div>' + (PRO.sampleCard ? PRO.sampleCard() : '');
-  if (!pd) h += '<div class="price"><div class="p"><small>¥</small>9.9</div><div class="t"><b>打完 150 手再付费</b>付一次，以后每次检测都能看完整报告</div></div>' +
-      '<div class="feat">' +
+  if (!pd) h += '<div class="feat">' +
       '<div><span class="ic">🎯</span><b>水平分数</b><span>100 分制，电脑常客 60 分</span></div>' +
       '<div><span class="ic">🐾</span><b>牌手动物</b><span>15 种风格，你是哪一种</span></div>' +
       '<div><span class="ic">🃏</span><b>最像的职业牌手</b><span>从 54 位职业牌手里找</span></div>' +
@@ -5502,7 +5501,7 @@ function showStart() {
       '<div><span class="ic">🔧</span><b>最该改的三件事</b><span>每件都配一手你打过的牌</span></div>' +
       '<div><span class="ic">🖼️</span><b>海报和图鉴</b><span>一键出分享图，动物和牌手收进图鉴</span></div></div>';
   h += '<div class="steps"><div><i>1</i><span>1/2 现场桌，九人，买入 100 个大盲。对手是各种类型的电脑牌手。' + (pd ? '' : '打牌不收费。') + '</span></div><div><i>2</i><span>标着「关键局面」的手，前面的动作已经替你打好，从轮到你开始算分，这手不计输赢。</span></div><div><i>3</i><span>' + (TOUCH ? '点底部按钮行动；加注先点「加注…」选尺度，再点确认。' : 'F 弃牌、C 跟注或过牌、R 加注，1–6 选下注尺度，空格发下一手。') + '</span></div>' +
-    (pd ? '' : '<div><i>4</i><span>150 手打完生成报告，¥9.9 解锁完整内容；不想付也能看到这一场的输赢。</span></div>') + '</div>';
+    (pd ? '' : '<div><i>4</i><span style="font-size:12.5px;line-height:1.5">150 手打完生成报告，¥9.9 解锁完整内容；不想付也能看到这一场的输赢。</span></div>') + '</div>';
   el.innerHTML = h;
   const c = $('#sCont'); if (c) c.onclick = resume;
   const n = $('#sNew'); if (n) n.onclick = function () {
