@@ -209,6 +209,15 @@ button.ghost { background: transparent; }
 @media (max-width: 600px) { .price .t { min-width: 0; } .price button { flex: 1 1 100%; } .shero .fan { height: 150px; } }
 .price .t b { color: var(--ink); display: block; font-size: 15px; }
 .price button { min-height: 52px; padding: 10px 26px; font-size: 17px; flex: none; }
+/* the two plans (pro/app.js PRO.planBtn): on the locked report, in the pay sheets and in the heads-up lobby */
+.plans { display: grid; gap: 8px; margin: 14px 0 0; }
+.plan { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; min-height: 60px; padding: 10px 14px; border-radius: 12px; }
+.plan .pt { flex: 1; } .plan .pt b { display: block; font-size: 15.5px; } .plan .pt small { display: block; color: var(--mut); font-size: 12.5px; font-weight: 400; line-height: 1.4; }
+.plan .pp { flex: none; text-align: right; } .plan .pp b { display: block; font: 700 24px/1.1 var(--num); } .plan .pp s { display: block; color: var(--mut); font-size: 12px; }
+.plan[data-plan="all"] { border-color: #6b5a2a; background: linear-gradient(90deg, #2a2412, var(--panel2)); } .plan[data-plan="all"] .pp b { color: var(--brass); }
+.plan.on { border-color: var(--jade); box-shadow: inset 0 0 0 1px var(--jade); }
+.lock .plans { position: sticky; bottom: 8px; z-index: 5; margin-top: 16px; padding: 8px; background: var(--bg2); border: 1px solid #5b2a24; border-radius: 16px; box-shadow: 0 8px 30px rgba(0,0,0,.45); }
+.plans.huplans { margin: 0 0 12px; }
 .steps { display: grid; gap: 8px; margin-top: 14px; }
 .steps div { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: start; color: #cfd8d2; font-size: 14px; }
 .steps i { font: 700 20px/34px var(--num); font-style: normal; width: 34px; height: 34px; text-align: center; border-radius: 50%; background: var(--panel2); color: var(--brass); }
@@ -4873,7 +4882,8 @@ const MEM = {};
 function get(k) { let v = null; try { v = localStorage.getItem(k); } catch (e) {} if (v == null) v = MEM[k]; try { return v ? JSON.parse(v) : null; } catch (e) { return null; } }
 function set(k, v) { const s = JSON.stringify(v); MEM[k] = s; try { localStorage.setItem(k, s); } catch (e) {} }
 HU.byId = function (id) { return (PK.HU_PROS || []).filter(function (p) { return p.id === id; })[0] || null; };
-HU.unlocked = function (id) { const u = get(LS_UN) || {}; return !!u[id]; };
+HU.all = function () { return !!(PRO.planAll && PRO.planAll()); };          // the all-in plan of pro/app.js opens every pro
+HU.unlocked = function (id) { if (HU.all()) return true; const u = get(LS_UN) || {}; return !!u[id]; };
 HU.unlock = function (id, m) { const u = get(LS_UN) || {}; u[id] = { at: Date.now(), m: m }; set(LS_UN, u); };
 /* per pro: free hands used, matches, wins, net bb, replays seen */
 HU.log = function (id) { const L = get(LS_LOG) || {}; return L[id] || { used: 0, m: 0, w: 0, net: 0, rp: {} }; };
@@ -4889,10 +4899,11 @@ function signBB(v) { const r = Math.round(v * 10) / 10; return (r > 0 ? '+' : r 
 
 /* ---------------------------------------------------------------- lobby */
 HU.lobby = function (el, go) {
-  const P = PK.HU_PROS || [];
+  const P = PK.HU_PROS || [], all = HU.all();
   let h = '<div class="r-top"><span class="t">单挑职业牌手</span><button id="huHome" class="ghost">回首页</button></div>' +
     '<section class="huhead"><h1>和职业牌手单挑</h1><p>每位牌手的 AI 按他公开记录的真实数据和真实手牌调参：翻前范围对准统计数，翻后倾向用他有记录的牌局校准。另有「名局重演」，坐进他真实牌局里对手的位置，原样复盘。</p>' +
-    '<div class="hunote">每位 ¥' + HU.PRICE + '，永久解锁；单挑前 ' + HU.TRIAL + ' 手免费，名局重演第一手免费。</div></section><div class="hulist">';
+    '<div class="hunote">' + (all ? '已解锁全部功能：' + P.length + ' 位都不限局数，名局全部可玩' : '每位 ¥' + HU.PRICE + '，永久解锁；单挑前 ' + HU.TRIAL + ' 手免费，名局重演第一手免费。') + '</div></section>' +
+    (all ? '' : '<div class="plans huplans">' + PRO.planBtn('all', false, '永久解锁全部功能', P.length + ' 位职业牌手单挑 + 以后每次检测的报告', PRO.PRICE.all) + '</div>') + '<div class="hulist">';
   P.forEach(function (p) {
     const L = HU.log(p.id), un = HU.unlocked(p.id);
     h += '<button class="hucard" data-id="' + p.id + '">' + photo(p) +
@@ -4904,6 +4915,7 @@ HU.lobby = function (el, go) {
   h += '</div><p class="fine" style="text-align:left">AI 只学得到公开记录能说明的部分：统计数和有记录的手牌。它不会知道这些牌手在某一手里的真实想法，也不会读你的表情。</p>';
   el.innerHTML = h;
   el.querySelector('#huHome').onclick = go.home;
+  const pa = el.querySelector('[data-plan="all"]'); if (pa) pa.onclick = function () { HU.pay(null, function () { HU.lobby(el, go); }); };
   el.querySelectorAll('.hucard').forEach(function (b) { b.onclick = function () { go.pro(b.dataset.id); }; });
 };
 
@@ -4944,21 +4956,26 @@ HU.page = function (el, id, go) {
 };
 
 /* ---------------------------------------------------------------- the ¥5 unlock (a demonstration, nothing is charged) */
+/* id = one pro (the sheet then offers him alone or the all-in plan), or null for the all-in plan only */
 HU.pay = function (id, done) {
-  const p = HU.byId(id);
-  let method = 'wx';
+  const p = id ? HU.byId(id) : null, nAll = (PK.HU_PROS || []).length;
+  let method = 'wx', plan = p ? 'pro' : 'all';
   const draw = function () {
-    PRO.sheet('<h3>解锁 ' + esc(p.zh) + '<button data-close>关闭</button></h3>' +
-      '<div class="order"><span>单挑不限局数 + ' + p.hands.length + ' 手名局重演 · 永久</span><b class="num">¥' + HU.PRICE + '</b></div>' +
+    const amt = plan === 'all' ? PRO.PRICE.all : HU.PRICE;
+    PRO.sheet('<h3>' + (p ? '解锁 ' + esc(p.zh) : '解锁全部功能') + '<button data-close>关闭</button></h3>' +
+      '<div class="plans">' + (p ? PRO.planBtn('pro', plan === 'pro', '只解锁 ' + esc(p.zh), '单挑不限局数 + ' + p.hands.length + ' 手名局重演 · 永久', HU.PRICE) : '') +
+      PRO.planBtn('all', plan === 'all', '永久解锁全部功能', nAll + ' 位职业牌手单挑 + 以后每次检测的报告', PRO.PRICE.all) + '</div>' +
       '<div class="methods"><button data-m="wx" class="' + (method === 'wx' ? 'on' : '') + '"><span class="badge" style="background:#1aad19">微</span><span style="flex:1">微信支付</span><span class="dot"></span></button>' +
       '<button data-m="ali" class="' + (method === 'ali' ? 'on' : '') + '"><span class="badge" style="background:#1677ff">支</span><span style="flex:1">支付宝</span><span class="dot"></span></button></div>' +
-      '<button class="pri paybtn" id="huPayGo">确认支付 ¥' + HU.PRICE + '</button><p class="fine">演示版，不会真的扣款</p>');
+      '<button class="pri paybtn" id="huPayGo">确认支付 ¥' + amt + '</button><p class="fine">演示版，不会真的扣款</p>');
+    document.querySelectorAll('#sheetBox [data-plan]').forEach(function (b) { b.onclick = function () { plan = b.dataset.plan; draw(); }; });
     document.querySelectorAll('#sheetBox [data-m]').forEach(function (b) { b.onclick = function () { method = b.dataset.m; draw(); }; });
     document.getElementById('huPayGo').onclick = function () {
       document.getElementById('sheetBox').innerHTML = '<div class="spin"></div><p style="text-align:center;margin:0 0 20px">正在支付…</p>';
       setTimeout(function () {
-        HU.unlock(id, method);
-        PRO.sheet('<div class="okmark">✓</div><p style="text-align:center;font-size:18px;font-weight:700;margin:0">已解锁 ' + esc(p.zh) + '</p><p class="fine" style="margin:6px 0 18px">单挑和名局重演都不再限制</p><button class="pri paybtn" id="huPayOk">好</button>');
+        if (plan === 'all') PRO.buyAll(method); else HU.unlock(id, method);
+        PRO.sheet('<div class="okmark">✓</div><p style="text-align:center;font-size:18px;font-weight:700;margin:0">' + (plan === 'all' ? '全部功能已永久解锁' : '已解锁 ' + esc(p.zh)) + '</p><p class="fine" style="margin:6px 0 18px">' +
+          (plan === 'all' ? nAll + ' 位职业牌手单挑和以后每次检测的完整报告都不再收费' : '单挑和名局重演都不再限制') + '</p><button class="pri paybtn" id="huPayOk">好</button>');
         document.getElementById('huPayOk').onclick = function () { document.getElementById('sheet').classList.remove('on'); done(); };
       }, 1200);
     };
@@ -5075,7 +5092,26 @@ function vis(sel, on) { const el = $(sel); if (PHONE.matches) { el.style.display
 function sizing(on) { document.body.classList.toggle('sizing', !!on); if (cur) setRaiseLabel(); }
 function pc(v) { return Math.round(v * 100) + '%'; }
 const card = PRO.cardHTML;
-function paid() { return !!lsGet(LS_PAID); }
+/* What has been paid for (a demonstration, nothing is charged). LS_PAID holds { all: { at, m } } for the all-in plan (every later report and every
+ * heads-up pro, for good), { ids: { <report id>: { at, m } } } for single reports, or the old top-level { at, m } of the 9.9 days, which was sold as
+ * "every later report" and still gets exactly that. */
+const PRICE = PRO.PRICE = { one: 19.99, was: 39.99, all: 40 };
+function payState() { const v = lsGet(LS_PAID); return v && typeof v === 'object' ? v : {}; }
+function planAll() { return !!payState().all; }
+function reportsAll() { const p = payState(); return !!(p.all || p.at); }
+function repId(D) { return [D.date, D.hands, D.score, D.lo, D.hi, D.netBB].join('|'); }
+function repOpen(D) { const p = payState(); return !!(p.all || p.at || (p.ids && p.ids[repId(D)])); }
+function buy(plan, m, D) { const p = payState(); if (plan === 'all') p.all = { at: Date.now(), m: m }; else { p.ids = p.ids || {}; p.ids[repId(D)] = { at: Date.now(), m: m }; } lsSet(LS_PAID, p); }
+PRO.planAll = planAll; PRO.buyAll = function (m) { buy('all', m); };
+/* one plan as a button (title and sub are HTML): on the locked report it opens the pay sheet, inside a pay sheet it is the choice and "on" marks the chosen one */
+PRO.planBtn = function (key, on, title, sub, price, was) {
+  return '<button class="plan' + (on ? ' on' : '') + '" data-plan="' + key + '"><span class="pt"><b>' + title + '</b><small>' + sub + '</small></span>' +
+    '<span class="pp">' + (was ? '<s>原价 ¥' + was + '</s>' : '') + '<b class="num">¥' + price + '</b></span></button>';
+};
+function planPair(sel) {
+  return PRO.planBtn('one', sel === 'one', '解锁这一份报告', '这一场的完整报告', PRICE.one, PRICE.was) +
+    PRO.planBtn('all', sel === 'all', '永久解锁全部功能', '以后每次检测的报告 + ' + (PK.HU_PROS || []).length + ' 位职业牌手单挑', PRICE.all);
+}
 
 /* ---------------------------------------------------------------- overlays and the bottom sheet */
 function show(id) { ['start', 'report', 'gallery', 'hu'].forEach(function (k) { $('#' + k).classList.toggle('on', k === id); }); if (id) $('#' + id).scrollTop = 0; document.body.classList.toggle('playing', !id); document.body.classList.toggle('huon', !id && !!(sess && sess.hu && !sess.replay)); if (id) sizing(false); }
@@ -5483,14 +5519,14 @@ function heroBlock() {
 }
 function showStart() {
   stopTimer(); show('start');
-  const el = $('#startBody'), pd = paid();
+  const el = $('#startBody'), pd = reportsAll(), all = planAll();
   const sv = savedInfo(), last = lsGet(LS_LAST), col = PRO.colGet();
-  let h = heroBlock() + '<div class="go" style="margin-top:16px">' + (pd ? '<span class="paid">已解锁完整报告</span>' : '<span class="paid">先测后付 · 打完再决定</span>');
+  let h = heroBlock() + '<div class="go" style="margin-top:16px">' + '<span class="paid">' + (all ? '已解锁全部功能' : pd ? '已解锁完整报告' : '先测后付 · 打完再决定') + '</span>';
   if (sv && sv.n < PRO.TOTAL) h += '<button class="pri" id="sCont">继续检测<small>已打 ' + sv.n + ' / ' + PRO.TOTAL + ' 手</small></button><button id="sNew">重新开始<small>从第 1 手打起</small></button>';
   else if (sv) h += '<button class="pri" id="sCont">出报告<small>150 手已打完</small></button><button id="sNew">放弃这次，重新开始<small>从第 1 手打起</small></button>';
   else h += '<button class="pri" id="sNew">' + (pd ? '开始检测' : '免费开始检测') + '<small>150 手，约 30 分钟</small></button>';
-  if (last && last.D) h += '<button id="sLast">上次的报告<small>' + esc(last.D.date) + ' · ' + (pd ? last.D.animal.icon + ' ' + esc(last.D.animal.zh) + ' · ' + last.D.score + ' 分' : '待解锁') + '</small></button>';
-  h += '<button id="sHU" class="hubtn">单挑职业牌手<small>' + (PK.HU_PROS || []).length + ' 位 · 每位 ¥' + PRO.HU.PRICE + ' 永久解锁</small></button>';
+  if (last && last.D) h += '<button id="sLast">上次的报告<small>' + esc(last.D.date) + ' · ' + (repOpen(last.D) ? last.D.animal.icon + ' ' + esc(last.D.animal.zh) + ' · ' + last.D.score + ' 分' : '待解锁') + '</small></button>';
+  h += '<button id="sHU" class="hubtn">单挑职业牌手<small>' + (PK.HU_PROS || []).length + (all ? ' 位 · 已全部解锁' : ' 位 · 每位 ¥' + PRO.HU.PRICE + ' · 全部 ¥' + PRICE.all) + '</small></button>';
   if (pd || Object.keys(col.animals).length) h += '<button id="sGal">我的图鉴<small>' + Object.keys(col.animals).length + ' / ' + Object.keys(PK.FINE).length + ' 种动物 · ' + Object.keys(col.pros).length + ' / ' + PK.PROS.length + ' 位牌手</small></button>';
   h += '</div>' + (PRO.sampleCard ? PRO.sampleCard() : '');
   if (!pd) h += '<div class="feat">' +
@@ -5501,7 +5537,7 @@ function showStart() {
       '<div><span class="ic">🔧</span><b>最该改的三件事</b><span>每件都配一手你打过的牌</span></div>' +
       '<div><span class="ic">🖼️</span><b>海报和图鉴</b><span>一键出分享图，动物和牌手收进图鉴</span></div></div>';
   h += '<div class="steps"><div><i>1</i><span>1/2 现场桌，九人，买入 100 个大盲。对手是各种类型的电脑牌手。' + (pd ? '' : '打牌不收费。') + '</span></div><div><i>2</i><span>标着「关键局面」的手，前面的动作已经替你打好，从轮到你开始算分，这手不计输赢。</span></div><div><i>3</i><span>' + (TOUCH ? '点底部按钮行动；加注先点「加注…」选尺度，再点确认。' : 'F 弃牌、C 跟注或过牌、R 加注，1–6 选下注尺度，空格发下一手。') + '</span></div>' +
-    (pd ? '' : '<div><i>4</i><span style="font-size:12.5px;line-height:1.5">150 手打完生成报告，¥9.9 解锁完整内容；不想付也能看到这一场的输赢。</span></div>') + '</div>';
+    (pd ? '' : '<div><i>4</i><span style="font-size:12.5px;line-height:1.5">150 手打完生成报告：¥' + PRICE.one + ' 解锁这一份，¥' + PRICE.all + ' 永久解锁全部功能。不想付也能看到这一场的输赢。</span></div>') + '</div>';
   el.innerHTML = h;
   const c = $('#sCont'); if (c) c.onclick = resume;
   const n = $('#sNew'); if (n) n.onclick = function () {
@@ -5515,7 +5551,7 @@ function showStart() {
 }
 /* a finished report: the whole thing once paid, otherwise what it found and the price */
 function showReport(D) {
-  if (paid()) { openReport(D, PRO.colAdd(D)); return; }
+  if (repOpen(D)) { openReport(D, PRO.colAdd(D)); return; }
   show('report');
   const nl = D.leaks ? D.leaks.length : 0, net = D.netBB;
   $('#reportBody').innerHTML = '<div class="lock">' +
@@ -5530,24 +5566,28 @@ function showReport(D) {
     '<div><b>🖼️ 海报</b><span>一键出分享图</span></div></div>' +
     '<section class="cardx"><h2>这一场的输赢<small>免费看 · 只算 ' + D.reg + ' 手普通牌</small></h2><div class="big2"><b class="num" style="color:' + (net >= 0 ? 'var(--jade)' : 'var(--red)') + '">' + (net > 0 ? '+' : net < 0 ? '−' : '') + Math.abs(net) + '</b><span>bb</span></div>' +
     '<p class="mut" style="margin:6px 0 0;font-size:13px">输赢有运气成分，分数只看每一步打得对不对。</p></section>' +
-    '<div class="price"><div class="p"><small>¥</small>9.9</div><div class="t"><b>解锁完整报告</b>付一次，以后每次检测都能看</div><button class="pri" id="sPay">立即解锁</button></div></div>';
+    '<div class="plans">' + planPair(null) + '</div></div>';
   $('#rHome').onclick = showStart;
-  $('#sPay').onclick = function () { paySheet(function () { openReport(D, PRO.colAdd(D)); }); };
+  $('#reportBody').querySelectorAll('[data-plan]').forEach(function (b) { b.onclick = function () { paySheet(D, b.dataset.plan, function () { openReport(D, PRO.colAdd(D)); }); }; });
 }
-function paySheet(after) {
+/* the pay sheet: the two plans to choose between, the method, then the make-believe payment */
+function paySheet(D, plan, after) {
   let method = 'wx';
   const draw = function () {
-    PRO.sheet('<h3>解锁完整报告<button data-close>关闭</button></h3>' +
-      '<div class="order"><span>完整报告 · 以后检测都能看</span><b class="num">¥9.9</b></div>' +
+    const amt = plan === 'all' ? PRICE.all : PRICE.one;
+    PRO.sheet('<h3>选择解锁方式<button data-close>关闭</button></h3>' +
+      '<div class="plans">' + planPair(plan) + '</div>' +
       '<div class="methods"><button data-m="wx" class="' + (method === 'wx' ? 'on' : '') + '"><span class="badge" style="background:#1aad19">微</span><span style="flex:1">微信支付</span><span class="dot"></span></button>' +
       '<button data-m="ali" class="' + (method === 'ali' ? 'on' : '') + '"><span class="badge" style="background:#1677ff">支</span><span style="flex:1">支付宝</span><span class="dot"></span></button></div>' +
-      '<button class="pri paybtn" id="payGo">确认支付 ¥9.9</button><p class="fine">演示版，不会真的扣款</p>');
+      '<button class="pri paybtn" id="payGo">确认支付 ¥' + amt + '</button><p class="fine">演示版，不会真的扣款</p>');
+    $('#sheetBox').querySelectorAll('[data-plan]').forEach(function (b) { b.onclick = function () { plan = b.dataset.plan; draw(); }; });
     $('#sheetBox').querySelectorAll('[data-m]').forEach(function (b) { b.onclick = function () { method = b.dataset.m; draw(); }; });
     $('#payGo').onclick = function () {
       $('#sheetBox').innerHTML = '<div class="spin"></div><p style="text-align:center;margin:0 0 20px">正在支付…</p>';
       setTimeout(function () {
-        lsSet(LS_PAID, { at: Date.now(), m: method });
-        PRO.sheet('<div class="okmark">✓</div><p style="text-align:center;font-size:18px;font-weight:700;margin:0">支付成功</p><p class="fine" style="margin:6px 0 18px">完整报告已解锁，以后每次检测都能看</p><button class="pri paybtn" id="payStart">看报告</button>');
+        buy(plan, method, D);
+        PRO.sheet('<div class="okmark">✓</div><p style="text-align:center;font-size:18px;font-weight:700;margin:0">支付成功</p><p class="fine" style="margin:6px 0 18px">' +
+          (plan === 'all' ? '全部功能已永久解锁：以后每次检测的完整报告，和 ' + (PK.HU_PROS || []).length + ' 位职业牌手单挑' : '这一份报告已解锁') + '</p><button class="pri paybtn" id="payStart">看报告</button>');
         $('#payStart').onclick = function () { closeSheet(); if (after) after(); else showStart(); };
       }, 1400);
     };
