@@ -2736,7 +2736,7 @@ PK.sGap2 = function (gap100, loss100) {
 };
 PK.sAcc2 = function (A) { const S2 = PK.SCORE2; return Math.min(S2.top, S2.F + (100 - S2.F) / (1 + Math.exp((S2.Areg - A) / S2.tauA))); };
 /* The headline since 2026-12-12 (tools/objective.js + tools/fit_obj2.js): 43 strategies (13 bot types, 30 random blends of two types) played
- * 80k-200k hands each in the hero seat for their true win rate, and 6-10 paid tests each for their measurements. The score is
+ * 80k-200k hands each in the hero seat for their true win rate, and 5-10 paid tests each for their measurements. The score is
  * the win-rate curve 20 + 80/(1 + e^(d/36.1)) on an estimate d of how many bb/100 the player gives up against the computer
  * regular: d = 0.5 x gap + 0.2 x counted losses - 5.86 (both per 100 hands, capped at 400). The regular averages 60.
  * The accuracy part (25% until then) dropped out: with it every fit predicted win rates worse on strategies it had not
@@ -4249,7 +4249,7 @@ function money(D) {
 function method(D) {
   return '<details class="cardx method"><summary>分数怎么算</summary><ul>' +
     '<li>你的每个决定，都和电脑常客拿同一手牌时的打法比，算出你每百手比他少赚多少，明显的失误再单独记一笔。两项合起来折算成分数：和他打得一样记 60 分，差得越多越接近 20 分，最高 96 分。' + (D.gap != null ? '这一场你比他每百手' + (D.gap >= 0 ? '少赚 ' + D.gap : '多赚 ' + (-D.gap)) + ' bb。' : '') + '</li>' +
-    '<li>折算公式按真实胜率校准：43 种打法各打 8 万到 20 万手看长期输赢，再各做 6 到 10 次检测，让分数高低和长期胜率对上。电脑常客平均 60 分，娱乐玩家约 54 分，跟注站和疯子不到 30 分。</li>' +
+    '<li>折算公式按真实胜率校准：43 种打法各打 8 万到 20 万手看长期输赢，再各做 5 到 10 次检测，让分数高低和长期胜率对上。电脑常客平均 60 分，娱乐玩家约 54 分，跟注站和疯子不到 30 分。</li>' +
     '<li>决策准确率（每个决定丢掉底池的几成，算法参照国际象棋网站 Lichess）只作参考，不计入分数。' + (D.acc != null ? '你这一场是 ' + D.acc + '%。' : '') + '</li>' +
     '<li>看的是每一步打得对不对，不看输赢结果，摊牌时的运气不影响分数。150 手样本有限，所以同时给出八成把握的区间。</li>' +
     '<li>方法参考了 46 份论文、工具文档和行业文章，包括扑克 AI 研究里的 DIVAT 和 Pluribus 评估法、PokerSnowie 和 GTO Wizard 的评分、国际象棋的准确率算法。</li>' +
