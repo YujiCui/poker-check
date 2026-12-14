@@ -4361,16 +4361,16 @@ PRO.TIP = {
 
 /* rank by score; the ladder rungs are the computer players measured on the same scale (report.js PK.SCORE.ladder) */
 PRO.rankOf = function (s) {
-  // bands by the money gap to the computer regular (pro/SCORING.md): 60 = level with it, 20 = the floor
-  if (s >= 85) return { zh: '职业级', c: '#f3d27a' };
-  if (s >= 70) return { zh: '强于常客', c: '#e8c26a' };
-  if (s >= 60) return { zh: '常客级', c: '#9fd8b7' };
-  if (s >= 50) return { zh: '接近常客', c: '#8fc7e0' };
-  if (s >= 40) return { zh: '业余进阶', c: '#c9c27a' };
-  if (s >= 30) return { zh: '业余', c: '#e0a070' };
+  // the old bands (85 / 70 / 60 / 50 / 40 / 30 with the regular at 60) carried through PRO.lift, so each band still means the same play
+  if (s >= 91) return { zh: '职业级', c: '#f3d27a' };
+  if (s >= 84) return { zh: '强于常客', c: '#e8c26a' };
+  if (s >= 80) return { zh: '常客级', c: '#9fd8b7' };
+  if (s >= 65) return { zh: '接近常客', c: '#8fc7e0' };
+  if (s >= 50) return { zh: '业余进阶', c: '#c9c27a' };
+  if (s >= 35) return { zh: '业余', c: '#e0a070' };
   return { zh: '入门', c: '#e5837a' };
 };
-PRO.LADDER = [['跟注站', 28, 'r'], ['疯子', 29], ['娱乐玩家', 54], ['电脑常客', 60, 'l']];      // 2026-12-12 score, 10 paid tests each (tools/objective.js)
+PRO.LADDER = [['跟注站', 41, 'r'], ['疯子', 42], ['娱乐玩家', 66], ['强常客', 73], ['电脑常客', 81, 'l']];      // 2026-12-13 score, 50 full tests each (tools/fit50.json + acc50_new.json)
 
 /* ---------------------------------------------------------------- report data */
 const ST = ['翻前', '翻牌', '转牌', '河牌'];
@@ -4397,28 +4397,37 @@ function handOf(no, D, rec, lossBB, cfg) {
 }
 function localDate(t) { const d = new Date(t || Date.now()); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 
-/* key spots on the same scale as the other abilities: the computer regular gets 83% of them right = 60 (14 x 30 spots per type, 2026-12-07:
+/* key spots on the same scale as the other abilities: the computer regular gets 89% of them right = 60 before the lift (30 tests x 30 spots, tools/fit50.json, 2026-12-13; 83% on 2026-12-07:
  * rec 84, maniac 81, nit 78, station 77, always call 74, always fold 50) */
-PRO.SPOT_REG = 0.83;
-PRO.spotScore = function (ok, n) { return n < 8 ? null : Math.round(20 + 80 / (1 + Math.exp((PRO.SPOT_REG - ok / n) / 0.1))); };
+PRO.SPOT_REG = 0.89;
+PRO.spotScore = function (ok, n) { return n < 8 ? null : Math.round(PRO.lift(20 + 80 / (1 + Math.exp((PRO.SPOT_REG - ok / n) / 0.1)))); };
+
+/* ---------------------------------------------------------------- the score (2026-12-13, tools/fit50*.js)
+ * All 50 hands count: the gap to the regular and the accuracy over every decision the hero made himself (a key spot's scripted lead-up is
+ * skipped), the capped mistakes, and the share of key spots right. Fitted on 570 full tests (11 bot types x 30, 40 blended personas x 6) against
+ * long-run win rates, each coefficient forced to the sign a player can read (the mistakes came out near zero). The win-rate curve keeps its old
+ * shape (regular 60) and is relabelled so regulars sit near 80 (user): 20 stays 20, 60 -> 80, 96 stays 96, straight lines between; the fit is done
+ * after that relabel, so the computer regular's mean is 81. */
+PRO.FIT = { c0: -0.4860, gap: -0.6884, loss: -0.0280, spot: 7.7435, acc: 0.6045, K: 2.35, Lreg: { pre: 12.3, val: 62.1, def: 23.5, agg: 4.7 } };
+PRO.lift = function (s) { return s <= 60 ? 20 + 1.5 * (s - 20) : 80 + (s - 60) * 16 / 36; };
+PRO.score50 = function (RA, ok, n) {
+  const F = PRO.FIT, cl = function (v, a, b) { return Math.max(a, Math.min(b, v)); }, S = function (x) { return 20 + 76 / (1 + Math.exp(-x)); };
+  const z = F.c0 + F.gap * cl(RA.gap100, -150, 300) / 100 + F.loss * Math.min(RA.capped100 || 0, 400) / 100 + F.spot * ((n ? ok / n : 0.8) - 0.8) + F.acc * ((RA.acc == null ? 85 : RA.acc) - 88) / 10;
+  // the 80% band: the gap's standard error (deal or analysis, the larger) through the same formula, widened by K so it held the strategy's mean 81% of the time
+  const se = Math.max(RA.gapSE100 || 0, RA.dealSE100 || 0), h = F.K * Math.abs(F.gap) * Math.sqrt(1.28 * 1.28 * se * se + 8.5 * 8.5) / 100;
+  return { score: Math.round(PRO.lift(S(z))), lo: Math.round(PRO.lift(S(z - h))), hi: Math.round(PRO.lift(S(z + h))), raw: S(z) };
+};
+PK.SCORE2.Lreg = PRO.FIT.Lreg;          // the regular's mistakes per 100 hands by ability, over all 50 hands (each row's 60 before the lift is the regular)
 
 PRO.build = function (sess, analyses) {
   const cfg = sess.cfg, recs = sess.recs, reg = recs.filter(function (r) { return !r.phase || r.phase === 'reg'; });
   const R = PK.buildReport(recs, analyses, cfg);
   const RA = PK.buildReport(recs, analyses, cfg, { drills: true });         // all 50 hands: leaks and opponents
   const P = PK.profileOf(R.rows, R.rows, R);
-  const fine = P ? PK.fineAnimal(P, R) : null;
   const pm = P ? PK.proMatch(P, R, -1000, 15) : null;
-  const D = { v: 2, date: localDate(sess.started), hands: recs.length, reg: reg.length, bb: cfg.bb, score: R.score2, lo: R.lo2, hi: R.hi2, rank: PRO.rankOf(R.score2),
-              gap: Math.round(R.gap100), acc: R.acc == null ? null : Math.round(R.acc) };
+  const D = { v: 3, date: localDate(sess.started), hands: recs.length, reg: reg.length, bb: cfg.bb, score: null, lo: null, hi: null, rank: null,
+              gap: Math.round(RA.gap100), acc: RA.acc == null ? null : Math.round(RA.acc) };
 
-  D.animal = fine ? { key: fine.key, zh: fine.zh, icon: fine.icon, line: fine.line, cat: fine.cat, catZh: fine.catZh } : { key: 'fish', zh: '鱼', icon: '🐟', line: PK.FINE.fish.line, cat: 'station', catZh: '' };
-  if (P && P.band) D.band = P.band;
-  if (pm) {
-    const o = pm.best;
-    D.pro = { id: o.id, zh: o.zh, name: o.name, sub: o.sub || '', known: o.known || '', style: o.style || '', sig: o.sig || '', cat: o.cat, catZh: pm.catZh, catLine: pm.catLine, diffs: pm.diffs.slice(0, 3),
-              alts: pm.alts.map(function (a) { return { id: a.id, zh: a.zh, name: a.name }; }) };
-  }
 
   // five abilities: the four scored dimensions and the key-spot accuracy
   const dRecs = recs.filter(function (r) { return !r.drill || r.drill.ok; });
@@ -4435,7 +4444,18 @@ PRO.build = function (sess, analyses) {
   });
   D.drill = { ok: okN, n: allN, played: dRecs.filter(function (r) { return r.drill; }).length, pct: allN ? Math.round(100 * okN / allN) : null, kinds: kinds,
               worst: worst ? Object.assign(handOf(worst.x.no, worst.x.d, worst.x.rec, worst.x.loss, cfg), { kindZh: (PRO.SPOT_ZH[worst.kind] || {}).zh }) : null };
-  D.dims = ['pre', 'val', 'def', 'agg'].map(function (k) { const d = R.dims[k]; return { k: k, zh: { pre: '翻前', val: '价值', def: '防守', agg: '进攻' }[k], full: d.zh, score: d.score2, n: d.n2, loss100: Math.round(d.loss100) }; });
+  const sc = PRO.score50(RA, okN, allN);
+  D.score = sc.score; D.lo = sc.lo; D.hi = sc.hi; D.rank = PRO.rankOf(sc.score);
+  // the animal's skill variant reads the score on the old scale (60 = the regular)
+  const fine = P ? PK.fineAnimal(P, Object.assign({}, R, { score: sc.raw })) : null;
+  D.animal = fine ? { key: fine.key, zh: fine.zh, icon: fine.icon, line: fine.line, cat: fine.cat, catZh: fine.catZh } : { key: 'fish', zh: '鱼', icon: '🐟', line: PK.FINE.fish.line, cat: 'station', catZh: '' };
+  if (P && P.band) D.band = P.band;
+  if (pm) {
+    const o = pm.best;
+    D.pro = { id: o.id, zh: o.zh, name: o.name, sub: o.sub || '', known: o.known || '', style: o.style || '', sig: o.sig || '', cat: o.cat, catZh: pm.catZh, catLine: pm.catLine, diffs: pm.diffs.slice(0, 3),
+              alts: pm.alts.map(function (a) { return { id: a.id, zh: a.zh, name: a.name }; }) };
+  }
+  D.dims = ['pre', 'val', 'def', 'agg'].map(function (k) { const d = RA.dims[k]; return { k: k, zh: { pre: '翻前', val: '价值', def: '防守', agg: '进攻' }[k], full: d.zh, score: d.score2 == null ? null : Math.round(PRO.lift(d.score2)), n: d.n2, loss100: Math.round(d.loss100) }; });
   D.dims.push({ k: 'spot', zh: '关键局面', full: '关键局面的判断', score: PRO.spotScore(okN, allN), loss100: null });
 
   // the three biggest leaks, each with its worst hand
@@ -4445,7 +4465,7 @@ PRO.build = function (sess, analyses) {
     return { cat: l.cat, zh: l.zh, tip: PRO.TIP[l.cat] || l.fix, fix: l.fix, n: l.n, lossBB: Math.round(l.lossBB * 10) / 10, per100: Math.round(l.lossBB * per100), dim: l.dim,
              hand: ex ? handOf(ex.no, ex.D, ex.rec, ex.lossBB, cfg) : null };
   });
-  D.leakTotal = Math.round(R.loss100);
+  D.leakTotal = Math.round(RA.loss100);
 
   // frequencies, from the ordinary hands. A row the ordinary hands never gave a chance at is read from the key spots instead, counting only
   // the streets the hero played himself (a drill's scripted lead-up says nothing about him); a row with no chance anywhere is left out.
@@ -4535,7 +4555,7 @@ function playerCard(D) {
   return '<section class="pcard"><div class="row"><div><div class="emo">' + a.icon + '</div><div class="you">这次检测，你是</div><div class="nm">' + esc(a.zh) + '</div>' +
     (a.catZh ? '<span class="chip">' + esc(a.catZh) + '</span>' : '') + '<div class="ln1">' + esc(a.line) + '</div></div>' +
     '<div class="dialw">' + dial(D) + '</div></div>' + ladder(D) +
-    '<div class="mut" style="font-size:12.5px;margin-top:4px">刻度上是电脑牌手用同一套标准测出的分数，电脑常客约 60 分。</div></section>';
+    '<div class="mut" style="font-size:12.5px;margin-top:4px">刻度上是电脑牌手用同一套标准测出的平均分，电脑常客约 80 分。</div></section>';
 }
 function proSection(D) {
   const p = D.pro; if (!p) return '';
@@ -4560,14 +4580,14 @@ function radar(D) {
   });
   return s + '</svg>';
 }
-function colorOf(v) { return v == null ? '#3a4f45' : v >= 60 ? '#3cbf8c' : v >= 40 ? '#d8b469' : '#e5483d'; }
+function colorOf(v) { return v == null ? '#3a4f45' : v >= 80 ? '#3cbf8c' : v >= 50 ? '#d8b469' : '#e5483d'; }
 /* The aggression ability only counts two mistakes, bad bluffs and overplayed hands (analyzer.js, dim 'agg'), so a player who seldom attacks scores
  * high on it without attacking well: computer "rec" players came out at 75 to 92 in six full tests (2026-12-12). When the player's own numbers
  * say passive (post-flop aggression below the regulars' range, or a calling-station / nit / trapper animal), the report does not name it the
  * strongest ability and says what the number means. Returns null, or { a: the low aggression stat if there is one }. */
 function hollowAgg(D) {
   const agg = D.dims.filter(function (d) { return d.k === 'agg'; })[0];
-  if (!agg || agg.score == null || agg.score < 60) return null;
+  if (!agg || agg.score == null || agg.score < 80) return null;
   const st = (D.stats || []).filter(function (s) { return s.k === 'afq'; })[0], a = st && st.side !== 'na' && st.v != null && st.v < st.lo ? st : null;
   const cat = D.animal && D.animal.cat;
   return a || cat === 'station' || cat === 'nit' || cat === 'trap' ? { a: a, agg: agg } : null;
@@ -4575,12 +4595,12 @@ function hollowAgg(D) {
 function abilities(D) {
   const hol = hollowAgg(D), hollow = !!hol;
   const ds = D.dims.filter(function (d) { return d.score != null && !(hollow && d.k === 'agg'); }).slice().sort(function (a, b) { return b.score - a.score; });
-  let h = '<section class="cardx"><h2>五项能力<small>60 分是电脑常客的水平</small></h2><div class="radarw"><div>' + radar(D) + '</div><div class="dlist">' +
+  let h = '<section class="cardx"><h2>五项能力<small>80 分左右是电脑常客的水平</small></h2><div class="radarw"><div>' + radar(D) + '</div><div class="dlist">' +
     D.dims.map(function (d) { return '<div><span>' + esc(d.full) + (hol && hol.a && d.k === 'agg' ? '<small style="color:var(--mut);font-size:12px"> · 出手少</small>' : '') + '</span><b class="num" style="color:' + colorOf(d.score) + '">' + (d.score == null ? '<small style="font-size:12px;color:var(--mut)">样本少</small>' : d.score) + '</b><i><u style="width:' + (d.score || 0) + '%;background:' + colorOf(d.score) + '"></u></i></div>'; }).join('') + '</div></div>';
   const vs = [];
   if (ds.length >= 2) {
     const top = ds[0], low = ds[ds.length - 1];
-    if (low.score >= 60) vs.push('<p>' + (hollow ? '其余几项' : '每一项') + '都不输电脑常客，没有明显短板。</p>');
+    if (low.score >= 80) vs.push('<p>' + (hollow ? '其余几项' : '每一项') + '都不输电脑常客，没有明显短板。</p>');
     else if (low.score < top.score) vs.push('<p>最稳的是<b style="color:#8fe0bd">' + esc(top.full) + '</b>，最该补的是<b style="color:#ffb4a8">' + esc(low.full) + '</b>' + (low.loss100 >= 1 ? '，这一项每百手少赚 ' + low.loss100 + ' bb' : '') + '。</p>');
   }
   if (hol) vs.push('<p class="mut">' + esc(hol.agg.full) + '只扣两类失误：诈唬选错了人或时机、牌力不够却把底池做大。分数高说明你很少犯这两类错，不说明你进攻得够多。' +
@@ -4609,11 +4629,11 @@ function spots(D) {
   h += '</div>';
   // the headline score reads the ordinary hands only: when it and the key spots point opposite ways, say why
   const ss = PRO.spotScore(d.ok, d.n);
-  if (ss != null && ss >= 60 && D.score < 50) {
+  if (ss != null && ss >= 80 && D.score < 65) {
     const lk = D.leaks && D.leaks[0];
-    h += '<div class="verdict"><p>这些局面你不比电脑常客差，总分却只有 ' + D.score + '：总分只看 ' + D.reg + ' 手普通牌' + (D.gap > 0 ? '，你在普通牌里每百手比常客少赚 ' + D.gap + ' bb' : '') + (lk ? '，亏得最多的是「' + esc(lk.zh) + '」' : '') + '。</p></div>';
-  } else if (ss != null && ss < 45 && D.score >= 60) {
-    h += '<div class="verdict"><p>总分只看 ' + D.reg + ' 手普通牌，所以这部分丢的分没有算进总分 ' + D.score + '。</p></div>';
+    h += '<div class="verdict"><p>这些局面你不比电脑常客差，总分却只有 ' + D.score + '：关键局面做对的比例只是总分的一部分，更多看你每一步和常客的差距' + (D.gap > 0 ? '，你每百手比常客少赚 ' + D.gap + ' bb' : '') + (lk ? '，亏得最多的是「' + esc(lk.zh) + '」' : '') + '。</p></div>';
+  } else if (ss != null && ss < 57 && D.score >= 80) {
+    h += '<div class="verdict"><p>关键局面丢了分，但你其他决定和常客的差距很小，总分仍有 ' + D.score + '。</p></div>';
   }
   if (d.worst) h += '<details><summary>亏得最多的一手</summary>' + handMini(d.worst, d.worst.kindZh) + '</details>';
   return h + '</section>';
@@ -4660,9 +4680,9 @@ function money(D) {
 }
 function method(D) {
   return '<details class="cardx method"><summary>分数怎么算</summary><ul>' +
-    '<li>你的每个决定，都和电脑常客拿同一手牌时的打法比，算出你每百手比他少赚多少，明显的失误再单独记一笔。两项合起来折算成分数：和他打得一样记 60 分，差得越多越接近 20 分，最高 96 分。' + (D.gap != null ? '这一场你比他每百手' + (D.gap >= 0 ? '少赚 ' + D.gap : '多赚 ' + (-D.gap)) + ' bb。' : '') + '</li>' +
-    '<li>折算公式按真实胜率校准：43 种打法各打 8 万到 20 万手看长期输赢，再各做 5 到 10 次检测，让分数高低和长期胜率对上。电脑常客平均 60 分，娱乐玩家约 54 分，跟注站和疯子不到 30 分。</li>' +
-    '<li>决策准确率（每个决定丢掉底池的几成，算法参照国际象棋网站 Lichess）只作参考，不计入分数。' + (D.acc != null ? '你这一场是 ' + D.acc + '%。' : '') + '</li>' +
+    '<li>' + D.hands + ' 手里你自己做的每个决定（关键局面开头系统替你打好的几步不算），都和电脑常客拿同一手牌时的打法比，算出你每百手比他少赚多少；再加上关键局面做对的比例和决策准确率，三项合起来折算成分数：和他打得一样约 80 分，差得越多越接近 20 分，最高 96 分。' + (D.gap != null ? '这一场你比他每百手' + (D.gap >= 0 ? '少赚 ' + D.gap : '多赚 ' + (-D.gap)) + ' bb。' : '') + '</li>' +
+    '<li>折算公式按真实胜率校准：51 种打法各打 8 万到 20 万手看长期输赢，再各做 6 到 50 次完整检测，让分数高低和长期胜率对上。电脑常客平均 81 分，强常客 73 分，娱乐玩家 66 分，跟注站和疯子约 41 分。</li>' +
+    '<li>决策准确率（每个决定丢掉底池的几成，算法参照国际象棋网站 Lichess）也计入分数，占的比重小。' + (D.acc != null ? '你这一场是 ' + D.acc + '%。' : '') + '</li>' +
     '<li>看的是每一步打得对不对，不看输赢结果，摊牌时的运气不影响分数。' + (D.hands || 50) + ' 手样本有限，所以同时给出八成把握的区间。</li>' +
     '<li>方法参考了 46 份论文、工具文档和行业文章，包括扑克 AI 研究里的 DIVAT 和 Pluribus 评估法、PokerSnowie 和 GTO Wizard 的评分、国际象棋的准确率算法。</li>' +
     '<li><a href="math.html">看完整的数学推导：蒙特卡洛模拟、回归校准、区间检验 →</a></li></ul></details>';
@@ -4952,7 +4972,7 @@ PRO.renderGallery = function (el, tab, onBack) {
 (function () {
 'use strict';
 const PRO = window.PRO;
-PRO.SAMPLE = /*SAMPLE-DATA-BEGIN*/{"v":2,"date":"2026-12-01","hands":50,"reg":20,"bb":2,"score":60,"lo":54,"hi":67,"rank":{"zh":"常客级","c":"#9fd8b7"},"gap":0,"acc":90,"animal":{"key":"fish","zh":"鱼","icon":"🐟","line":"偏松偏被动，爱跟不爱加。","cat":"station","catZh":"跟注站"},"band":{"loose":"松","aggr":"弱","post":null},"pro":{"id":"persson","zh":"埃里克·佩尔松","name":"Eric Persson","sub":"平跟型","known":"Maverick Gaming 首席执行官，直播局里亏损最多的人之一","style":"翻前加注占比是直播常客里最低的，大量平跟入池，翻后和牌桌对话很凶。","sig":"爱 straddle、爱嘴炮。","cat":"station","catZh":"跟注站","catLine":"爱看牌、爱跟，很少主动。","diffs":["入池率比他低 14 个百分点","加注占入池比他低 18 个百分点"],"alts":[]},"drill":{"ok":25,"n":30,"played":30,"pct":83,"kinds":[{"k":"vs3","zh":"加注后被 3-bet","tip":"你开池加注，后面有人再加","n":6,"ok":6,"graded":6,"marks":[1,1,1,1,1,1]},{"k":"cr","zh":"持续下注被过牌加注","tip":"翻牌你下注，对手先过牌再加注","n":3,"ok":2,"graded":3,"marks":[1,0,1]},{"k":"donk","zh":"转牌被抢先下注","tip":"翻牌双方过牌，转牌对手先下注","n":4,"ok":3,"graded":4,"marks":[1,1,0,1]},{"k":"short3","zh":"短码 3-bet","tip":"你开池后，后面 40 bb 的短码再加注或全下","n":4,"ok":3,"graded":4,"marks":[1,1,1,0]},{"k":"pot3","zh":"3-bet 底池先说话","tip":"你在盲注位 3-bet 被跟，翻牌你先行动","n":3,"ok":3,"graded":3,"marks":[1,1,1]},{"k":"fcPre","zh":"翻前跟还是弃","tip":"边缘牌面对一次加注，跟还是弃","n":5,"ok":3,"graded":5,"marks":[0,1,0,1,1]},{"k":"fcPost","zh":"翻后跟还是弃","tip":"翻前跟了加注，翻牌对手持续下注，你的牌不上不下","n":5,"ok":5,"graded":5,"marks":[1,1,1,1,1]}],"worst":{"no":20,"pos":"BTN","st":"翻牌","hole":[51,43],"board":[3,6,48],"made":"顶对 Q 踢脚","sit":"底池 $49，要跟 $12","you":"跟注 $12","better":"加注到 $50","lossBB":3.4,"lines":[{"k":"head","t":"第 20 手　你在 BTN，手牌 A♣ Q♣，筹码 $208","m":0},{"k":"street","t":"翻前","m":0},{"k":"act","t":"Luis（UTG，大猩猩（疯子）） 弃牌","m":0},{"k":"act","t":"Cody（UTG+1，狮子（正规常客）） 弃牌","m":0},{"k":"act","t":"Rod（UTG+2，鲸鱼（跟注站）） 弃牌","m":0},{"k":"act","t":"Abe（LJ，鲸鱼（普通娱乐玩家）） 弃牌","m":0},{"k":"act","t":"Hugo（HJ，石头鱼（紧弱老头）） 弃牌","m":0},{"k":"act","t":"Jay（CO，鲸鱼（跟注站）） 弃牌","m":0},{"k":"hero","t":"你（BTN） 加注到 $10（场景设定，不评分）","m":0},{"k":"act","t":"Leo（SB，蛇（剥削型高手）） 弃牌","m":0},{"k":"act","t":"Brett（BB，鲸鱼（短码娱乐玩家）） 跟注 $8","m":0},{"k":"street","t":"翻牌 [2♣ 3♦ A♠]　底池 $21","m":0},{"k":"act","t":"Brett（BB，鲸鱼（短码娱乐玩家）） 过牌","m":0},{"k":"hero","t":"你（BTN） 下注 $8（场景设定，不评分）","m":0},{"k":"act","t":"Brett（BB，鲸鱼（短码娱乐玩家）） 加注到 $20","m":0},{"k":"hero","t":"你（BTN） 跟注 $12","m":1},{"k":"street","t":"转牌 [2♣ 3♦ A♠ 6♦]　底池 $61","m":0},{"k":"act","t":"Brett（BB，鲸鱼（短码娱乐玩家）） 全下 $30","m":0},{"k":"hero","t":"你（BTN） 跟注 $30","m":0},{"k":"street","t":"发完公共牌 [2♣ 3♦ A♠ 6♦ J♣]","m":0},{"k":"show","t":"你（BTN） 亮牌 A♣ Q♣：顶对 Q 踢脚","m":0},{"k":"show","t":"Brett（BB，鲸鱼（短码娱乐玩家）） 亮牌 A♦ 8♦：顶对 8 踢脚","m":0},{"k":"result","t":"你 赢 $115　（底池 $121，抽水 $6）","m":0},{"k":"event","t":"Brett 输光，重新买入 $100","m":0}],"kindZh":"持续下注被过牌加注"}},"dims":[{"k":"pre","zh":"翻前","full":"翻前选牌与加注","score":63,"n":8,"loss100":0},{"k":"val","zh":"价值","full":"价值下注","score":58,"n":7,"loss100":30},{"k":"def","zh":"防守","full":"跟注与弃牌","score":60,"n":1,"loss100":0},{"k":"agg","zh":"进攻","full":"诈唬与进攻","score":62,"n":1,"loss100":0},{"k":"spot","zh":"关键局面","full":"关键局面的判断","score":61,"loss100":null}],"leaks":[{"cat":"po_miss_raise","zh":"强牌只跟不加","tip":"强牌被下注时加注，把底池做大。","fix":"强牌面对下注加注拿价值通常更好；对手很凶、或牌面很干燥时，平跟也是常见打法。","n":5,"lossBB":37,"per100":74,"dim":"val","hand":{"no":29,"pos":"HJ","st":"河牌","hole":[49,45],"board":[51,42,20,18,29],"made":"顶对 K 踢脚","sit":"底池 $151，要跟 $30","you":"跟注 $30","better":"全下 $146","lossBB":20.4,"lines":[{"k":"head","t":"第 29 手　你在 HJ，手牌 A♥ K♥，筹码 $206","m":0},{"k":"street","t":"翻前","m":0},{"k":"act","t":"Rod（UTG，鲸鱼（跟注站）） 弃牌","m":0},{"k":"act","t":"Abe（UTG+1，鲸鱼（普通娱乐玩家）） 弃牌","m":0},{"k":"act","t":"Hugo（UTG+2，石头鱼（紧弱老头）） 弃牌","m":0},{"k":"act","t":"Jay（LJ，鲸鱼（跟注站）） 弃牌","m":0},{"k":"hero","t":"你（HJ） 加注到 $10（场景设定，不评分）","m":0},{"k":"act","t":"Leo（CO，蛇（剥削型高手）） 弃牌","m":0},{"k":"act","t":"Kev（BTN，鲸鱼（短码娱乐玩家）） 弃牌","m":0},{"k":"act","t":"Luis（SB，大猩猩（疯子）） 弃牌","m":0},{"k":"act","t":"Cody（BB，狮子（正规常客）） 跟注 $8","m":0},{"k":"street","t":"翻牌 [A♣ Q♦ 7♠]　底池 $21","m":0},{"k":"act","t":"Cody（BB，狮子（正规常客）） 过牌","m":0},{"k":"hero","t":"你（HJ） 下注 $8（场景设定，不评分）","m":0},{"k":"act","t":"Cody（BB，狮子（正规常客）） 加注到 $20","m":0},{"k":"hero","t":"你（HJ） 跟注 $12","m":0},{"k":"street","t":"转牌 [A♣ Q♦ 7♠ 6♦]　底池 $61","m":0},{"k":"act","t":"Cody（BB，狮子（正规常客）） 下注 $30","m":0},{"k":"hero","t":"你（HJ） 跟注 $30","m":0},{"k":"street","t":"河牌 [A♣ Q♦ 7♠ 6♦ 9♥]　底池 $121","m":0},{"k":"act","t":"Cody（BB，狮子（正规常客）） 下注 $30","m":0},{"k":"hero","t":"你（HJ） 跟注 $30","m":1},{"k":"show","t":"你（HJ） 亮牌 A♥ K♥：顶对 K 踢脚","m":0},{"k":"show","t":"Cody（BB，狮子（正规常客）） 亮牌 A♦ J♣：顶对 J 踢脚","m":0},{"k":"result","t":"你 赢 $175　（底池 $181，抽水 $6）","m":0}]}},{"cat":"po_miss_value","zh":"漏掉价值下注","tip":"有强牌就下注拿价值，别过牌放过对手。","fix":"有强牌时下注拿价值通常更好；位置外或多人底池时过牌也常见。","n":3,"lossBB":17.6,"per100":35,"dim":"val","hand":{"no":44,"pos":"UTG+1","st":"翻牌","hole":[29,31],"board":[10,21,49],"made":"口袋对（小于顶张）","sit":"底池 $65，没人下注","you":"过牌","better":"全下 $176","lossBB":7.1,"lines":[{"k":"head","t":"第 44 手　你在 UTG+1，手牌 9♥ 9♣，筹码 $206","m":0},{"k":"street","t":"翻前","m":0},{"k":"act","t":"Jay（UTG，鲸鱼（跟注站）） limp $2","m":0},{"k":"hero","t":"你（UTG+1） 加注到 $10（场景设定，不评分）","m":0},{"k":"act","t":"Leo（UTG+2，蛇（剥削型高手）） 反加（3-bet）到 $30","m":0},{"k":"act","t":"Sid（LJ，鲸鱼（短码娱乐玩家）） 弃牌","m":0},{"k":"act","t":"Cal（HJ，鲸鱼（短码娱乐玩家）） 弃牌","m":0},{"k":"act","t":"Fitz（CO，鲸鱼（普通娱乐玩家）） 弃牌","m":0},{"k":"act","t":"Rod（BTN，鲸鱼（跟注站）） 弃牌","m":0},{"k":"act","t":"Abe（SB，鲸鱼（普通娱乐玩家）） 弃牌","m":0},{"k":"act","t":"Paulie（BB，石头鱼（陷阱型）） 弃牌","m":0},{"k":"act","t":"Jay（UTG，鲸鱼（跟注站）） 弃牌","m":0},{"k":"hero","t":"你（UTG+1） 跟注 $20","m":0},{"k":"street","t":"翻牌 [4♦ 7♥ A♥]　底池 $65","m":0},{"k":"hero","t":"你（UTG+1） 过牌","m":1},{"k":"act","t":"Leo（UTG+2，蛇（剥削型高手）） 下注 $60","m":0},{"k":"hero","t":"你（UTG+1） 跟注 $60","m":0},{"k":"street","t":"转牌 [4♦ 7♥ A♥ T♥]　底池 $185","m":0},{"k":"hero","t":"你（UTG+1） 过牌","m":0},{"k":"act","t":"Leo（UTG+2，蛇（剥削型高手）） 下注 $95","m":0},{"k":"hero","t":"你（UTG+1） 弃牌","m":0},{"k":"result","t":"Leo 赢 $179　（底池 $185，抽水 $6）","m":0}]}},{"cat":"po_call_early","zh":"翻牌转牌用弱牌跟注","tip":"中对、弱顶对被连续下注，早点放手。","fix":"中对、弱顶对面对持续的下注或加注要早点放手，越往后越贵。","n":1,"lossBB":14.5,"per100":29,"dim":"def","hand":{"no":28,"pos":"LJ","st":"翻牌","hole":[35,33],"board":[2,16,43],"made":"口袋对（小于顶张）","sit":"底池 $164，要跟 $60","you":"跟注 $60","better":"弃牌","lossBB":14.5,"lines":[{"k":"head","t":"第 28 手　你在 LJ，手牌 T♣ T♥，筹码 $206","m":0},{"k":"street","t":"翻前","m":0},{"k":"act","t":"Abe（UTG，鲸鱼（普通娱乐玩家）） limp $2","m":0},{"k":"act","t":"Hugo（UTG+1，石头鱼（紧弱老头）） 弃牌","m":0},{"k":"act","t":"Jay（UTG+2，鲸鱼（跟注站）） 弃牌","m":0},{"k":"hero","t":"你（LJ） 加注到 $10（场景设定，不评分）","m":0},{"k":"act","t":"Leo（HJ，蛇（剥削型高手）） 跟注 $10","m":0},{"k":"act","t":"Kev（CO，鲸鱼（短码娱乐玩家）） 弃牌","m":0},{"k":"act","t":"Luis（BTN，大猩猩（疯子）） 弃牌","m":0},{"k":"act","t":"Cody（SB，狮子（正规常客）） 反加（3-bet）到 $45","m":0},{"k":"act","t":"Rod（BB，鲸鱼（跟注站）） 弃牌","m":0},{"k":"act","t":"Abe（UTG，鲸鱼（普通娱乐玩家）） 弃牌","m":0},{"k":"hero","t":"你（LJ） 跟注 $35","m":0},{"k":"act","t":"Leo（HJ，蛇（剥削型高手）） 弃牌","m":0},{"k":"street","t":"翻牌 [2♦ 6♠ Q♣]　底池 $104","m":0},{"k":"act","t":"Cody（SB，狮子（正规常客）） 下注 $60","m":0},{"k":"hero","t":"你（LJ） 跟注 $60","m":1},{"k":"street","t":"转牌 [2♦ 6♠ Q♣ A♣]　底池 $224","m":0},{"k":"act","t":"Cody（SB，狮子（正规常客）） 下注 $115","m":0},{"k":"hero","t":"你（LJ） 弃牌","m":0},{"k":"result","t":"Cody 赢 $218　（底池 $224，抽水 $6）","m":0}]}}],"leakTotal":30,"stats":[{"k":"vpip","zh":"入池率","v":30,"n":20,"lo":17,"hi":27,"side":"hi2","msg":"","spot":0},{"k":"pfr","zh":"翻前加注率","v":5,"n":20,"lo":11,"hi":20,"side":"lo2","msg":"","spot":0},{"k":"limp","zh":"率先 limp","v":20,"n":20,"lo":0,"hi":6,"side":"hi","msg":"limp 太多：没人加注时要么加注要么弃","spot":0},{"k":"tb","zh":"反加 3-bet","v":0,"n":8,"lo":3,"hi":9,"side":"lo2","msg":"","spot":0},{"k":"cb","zh":"翻牌持续下注","v":100,"n":4,"lo":45,"hi":80,"side":"hi2","msg":"","spot":1},{"k":"fc","zh":"面对持续下注弃牌","v":22,"n":9,"lo":35,"hi":60,"side":"lo2","msg":"","spot":1},{"k":"wtsd","zh":"看到翻牌后去摊牌","v":67,"n":3,"lo":24,"hi":38,"side":"hi2","msg":"","spot":0},{"k":"wsd","zh":"摊牌胜率","v":100,"n":2,"lo":46,"hi":62,"side":"hi2","msg":"","spot":0},{"k":"afq","zh":"翻后进攻频率","v":50,"n":2,"lo":35,"hi":58,"side":"ok","msg":"","spot":0}],"curve":[11.5,10.5,10.5,9.5,9.5,4.5,4.5,4.5,4.5,4,4,4,3,3,3,3,3,6,6,5],"netBB":5,"luck":{"tier":"小幸运","z":1.5,"n":15,"exp":9.8,"wins":13,"bad":null,"suck":{"no":26,"eq":29,"pot":29,"st":"转牌","ai":false,"hole":[41,33]}},"opps":{"best":{"name":"Luis","zh":"大猩猩（疯子）","net":301,"hands":39},"worst":{"name":"Ned","zh":"石头鱼（陷阱型）","net":-28,"hands":12}}}/*SAMPLE-DATA-END*/;
+PRO.SAMPLE = /*SAMPLE-DATA-BEGIN*/{"v":3,"date":"2026-12-01","hands":50,"reg":20,"bb":2,"score":56,"lo":41,"hi":75,"rank":{"zh":"业余进阶","c":"#c9c27a"},"gap":54,"acc":86,"drill":{"ok":25,"n":30,"played":30,"pct":83,"kinds":[{"k":"vs3","zh":"加注后被 3-bet","tip":"你开池加注，后面有人再加","n":6,"ok":6,"graded":6,"marks":[1,1,1,1,1,1]},{"k":"cr","zh":"持续下注被过牌加注","tip":"翻牌你下注，对手先过牌再加注","n":3,"ok":2,"graded":3,"marks":[1,0,1]},{"k":"donk","zh":"转牌被抢先下注","tip":"翻牌双方过牌，转牌对手先下注","n":4,"ok":3,"graded":4,"marks":[1,1,0,1]},{"k":"short3","zh":"短码 3-bet","tip":"你开池后，后面 40 bb 的短码再加注或全下","n":4,"ok":3,"graded":4,"marks":[1,1,1,0]},{"k":"pot3","zh":"3-bet 底池先说话","tip":"你在盲注位 3-bet 被跟，翻牌你先行动","n":3,"ok":3,"graded":3,"marks":[1,1,1]},{"k":"fcPre","zh":"翻前跟还是弃","tip":"边缘牌面对一次加注，跟还是弃","n":5,"ok":3,"graded":5,"marks":[0,1,0,1,1]},{"k":"fcPost","zh":"翻后跟还是弃","tip":"翻前跟了加注，翻牌对手持续下注，你的牌不上不下","n":5,"ok":5,"graded":5,"marks":[1,1,1,1,1]}],"worst":{"no":20,"pos":"BTN","st":"翻牌","hole":[51,43],"board":[3,6,48],"made":"顶对 Q 踢脚","sit":"底池 $49，要跟 $12","you":"跟注 $12","better":"加注到 $50","lossBB":3.4,"lines":[{"k":"head","t":"第 20 手　你在 BTN，手牌 A♣ Q♣，筹码 $208","m":0},{"k":"street","t":"翻前","m":0},{"k":"act","t":"Luis（UTG，大猩猩（疯子）） 弃牌","m":0},{"k":"act","t":"Cody（UTG+1，狮子（正规常客）） 弃牌","m":0},{"k":"act","t":"Rod（UTG+2，鲸鱼（跟注站）） 弃牌","m":0},{"k":"act","t":"Abe（LJ，鲸鱼（普通娱乐玩家）） 弃牌","m":0},{"k":"act","t":"Hugo（HJ，石头鱼（紧弱老头）） 弃牌","m":0},{"k":"act","t":"Jay（CO，鲸鱼（跟注站）） 弃牌","m":0},{"k":"hero","t":"你（BTN） 加注到 $10（场景设定，不评分）","m":0},{"k":"act","t":"Leo（SB，蛇（剥削型高手）） 弃牌","m":0},{"k":"act","t":"Brett（BB，鲸鱼（短码娱乐玩家）） 跟注 $8","m":0},{"k":"street","t":"翻牌 [2♣ 3♦ A♠]　底池 $21","m":0},{"k":"act","t":"Brett（BB，鲸鱼（短码娱乐玩家）） 过牌","m":0},{"k":"hero","t":"你（BTN） 下注 $8（场景设定，不评分）","m":0},{"k":"act","t":"Brett（BB，鲸鱼（短码娱乐玩家）） 加注到 $20","m":0},{"k":"hero","t":"你（BTN） 跟注 $12","m":1},{"k":"street","t":"转牌 [2♣ 3♦ A♠ 6♦]　底池 $61","m":0},{"k":"act","t":"Brett（BB，鲸鱼（短码娱乐玩家）） 全下 $30","m":0},{"k":"hero","t":"你（BTN） 跟注 $30","m":0},{"k":"street","t":"发完公共牌 [2♣ 3♦ A♠ 6♦ J♣]","m":0},{"k":"show","t":"你（BTN） 亮牌 A♣ Q♣：顶对 Q 踢脚","m":0},{"k":"show","t":"Brett（BB，鲸鱼（短码娱乐玩家）） 亮牌 A♦ 8♦：顶对 8 踢脚","m":0},{"k":"result","t":"你 赢 $115　（底池 $121，抽水 $6）","m":0},{"k":"event","t":"Brett 输光，重新买入 $100","m":0}],"kindZh":"持续下注被过牌加注"}},"animal":{"key":"fish","zh":"鱼","icon":"🐟","line":"偏松偏被动，爱跟不爱加。","cat":"station","catZh":"跟注站"},"band":{"loose":"松","aggr":"弱","post":null},"pro":{"id":"persson","zh":"埃里克·佩尔松","name":"Eric Persson","sub":"平跟型","known":"Maverick Gaming 首席执行官，直播局里亏损最多的人之一","style":"翻前加注占比是直播常客里最低的，大量平跟入池，翻后和牌桌对话很凶。","sig":"爱 straddle、爱嘴炮。","cat":"station","catZh":"跟注站","catLine":"爱看牌、爱跟，很少主动。","diffs":["入池率比他低 14 个百分点","加注占入池比他低 18 个百分点"],"alts":[]},"dims":[{"k":"pre","zh":"翻前","full":"翻前选牌与加注","score":43,"n":23,"loss100":21},{"k":"val","zh":"价值","full":"价值下注","score":25,"n":58,"loss100":143},{"k":"def","zh":"防守","full":"跟注与弃牌","score":37,"n":30,"loss100":40},{"k":"agg","zh":"进攻","full":"诈唬与进攻","score":73,"n":15,"loss100":0},{"k":"spot","zh":"关键局面","full":"关键局面的判断","score":63,"loss100":null}],"leaks":[{"cat":"po_miss_raise","zh":"强牌只跟不加","tip":"强牌被下注时加注，把底池做大。","fix":"强牌面对下注加注拿价值通常更好；对手很凶、或牌面很干燥时，平跟也是常见打法。","n":5,"lossBB":37,"per100":74,"dim":"val","hand":{"no":29,"pos":"HJ","st":"河牌","hole":[49,45],"board":[51,42,20,18,29],"made":"顶对 K 踢脚","sit":"底池 $151，要跟 $30","you":"跟注 $30","better":"全下 $146","lossBB":20.4,"lines":[{"k":"head","t":"第 29 手　你在 HJ，手牌 A♥ K♥，筹码 $206","m":0},{"k":"street","t":"翻前","m":0},{"k":"act","t":"Rod（UTG，鲸鱼（跟注站）） 弃牌","m":0},{"k":"act","t":"Abe（UTG+1，鲸鱼（普通娱乐玩家）） 弃牌","m":0},{"k":"act","t":"Hugo（UTG+2，石头鱼（紧弱老头）） 弃牌","m":0},{"k":"act","t":"Jay（LJ，鲸鱼（跟注站）） 弃牌","m":0},{"k":"hero","t":"你（HJ） 加注到 $10（场景设定，不评分）","m":0},{"k":"act","t":"Leo（CO，蛇（剥削型高手）） 弃牌","m":0},{"k":"act","t":"Kev（BTN，鲸鱼（短码娱乐玩家）） 弃牌","m":0},{"k":"act","t":"Luis（SB，大猩猩（疯子）） 弃牌","m":0},{"k":"act","t":"Cody（BB，狮子（正规常客）） 跟注 $8","m":0},{"k":"street","t":"翻牌 [A♣ Q♦ 7♠]　底池 $21","m":0},{"k":"act","t":"Cody（BB，狮子（正规常客）） 过牌","m":0},{"k":"hero","t":"你（HJ） 下注 $8（场景设定，不评分）","m":0},{"k":"act","t":"Cody（BB，狮子（正规常客）） 加注到 $20","m":0},{"k":"hero","t":"你（HJ） 跟注 $12","m":0},{"k":"street","t":"转牌 [A♣ Q♦ 7♠ 6♦]　底池 $61","m":0},{"k":"act","t":"Cody（BB，狮子（正规常客）） 下注 $30","m":0},{"k":"hero","t":"你（HJ） 跟注 $30","m":0},{"k":"street","t":"河牌 [A♣ Q♦ 7♠ 6♦ 9♥]　底池 $121","m":0},{"k":"act","t":"Cody（BB，狮子（正规常客）） 下注 $30","m":0},{"k":"hero","t":"你（HJ） 跟注 $30","m":1},{"k":"show","t":"你（HJ） 亮牌 A♥ K♥：顶对 K 踢脚","m":0},{"k":"show","t":"Cody（BB，狮子（正规常客）） 亮牌 A♦ J♣：顶对 J 踢脚","m":0},{"k":"result","t":"你 赢 $175　（底池 $181，抽水 $6）","m":0}]}},{"cat":"po_miss_value","zh":"漏掉价值下注","tip":"有强牌就下注拿价值，别过牌放过对手。","fix":"有强牌时下注拿价值通常更好；位置外或多人底池时过牌也常见。","n":3,"lossBB":17.6,"per100":35,"dim":"val","hand":{"no":44,"pos":"UTG+1","st":"翻牌","hole":[29,31],"board":[10,21,49],"made":"口袋对（小于顶张）","sit":"底池 $65，没人下注","you":"过牌","better":"全下 $176","lossBB":7.1,"lines":[{"k":"head","t":"第 44 手　你在 UTG+1，手牌 9♥ 9♣，筹码 $206","m":0},{"k":"street","t":"翻前","m":0},{"k":"act","t":"Jay（UTG，鲸鱼（跟注站）） limp $2","m":0},{"k":"hero","t":"你（UTG+1） 加注到 $10（场景设定，不评分）","m":0},{"k":"act","t":"Leo（UTG+2，蛇（剥削型高手）） 反加（3-bet）到 $30","m":0},{"k":"act","t":"Sid（LJ，鲸鱼（短码娱乐玩家）） 弃牌","m":0},{"k":"act","t":"Cal（HJ，鲸鱼（短码娱乐玩家）） 弃牌","m":0},{"k":"act","t":"Fitz（CO，鲸鱼（普通娱乐玩家）） 弃牌","m":0},{"k":"act","t":"Rod（BTN，鲸鱼（跟注站）） 弃牌","m":0},{"k":"act","t":"Abe（SB，鲸鱼（普通娱乐玩家）） 弃牌","m":0},{"k":"act","t":"Paulie（BB，石头鱼（陷阱型）） 弃牌","m":0},{"k":"act","t":"Jay（UTG，鲸鱼（跟注站）） 弃牌","m":0},{"k":"hero","t":"你（UTG+1） 跟注 $20","m":0},{"k":"street","t":"翻牌 [4♦ 7♥ A♥]　底池 $65","m":0},{"k":"hero","t":"你（UTG+1） 过牌","m":1},{"k":"act","t":"Leo（UTG+2，蛇（剥削型高手）） 下注 $60","m":0},{"k":"hero","t":"你（UTG+1） 跟注 $60","m":0},{"k":"street","t":"转牌 [4♦ 7♥ A♥ T♥]　底池 $185","m":0},{"k":"hero","t":"你（UTG+1） 过牌","m":0},{"k":"act","t":"Leo（UTG+2，蛇（剥削型高手）） 下注 $95","m":0},{"k":"hero","t":"你（UTG+1） 弃牌","m":0},{"k":"result","t":"Leo 赢 $179　（底池 $185，抽水 $6）","m":0}]}},{"cat":"po_call_early","zh":"翻牌转牌用弱牌跟注","tip":"中对、弱顶对被连续下注，早点放手。","fix":"中对、弱顶对面对持续的下注或加注要早点放手，越往后越贵。","n":1,"lossBB":14.5,"per100":29,"dim":"def","hand":{"no":28,"pos":"LJ","st":"翻牌","hole":[35,33],"board":[2,16,43],"made":"口袋对（小于顶张）","sit":"底池 $164，要跟 $60","you":"跟注 $60","better":"弃牌","lossBB":14.5,"lines":[{"k":"head","t":"第 28 手　你在 LJ，手牌 T♣ T♥，筹码 $206","m":0},{"k":"street","t":"翻前","m":0},{"k":"act","t":"Abe（UTG，鲸鱼（普通娱乐玩家）） limp $2","m":0},{"k":"act","t":"Hugo（UTG+1，石头鱼（紧弱老头）） 弃牌","m":0},{"k":"act","t":"Jay（UTG+2，鲸鱼（跟注站）） 弃牌","m":0},{"k":"hero","t":"你（LJ） 加注到 $10（场景设定，不评分）","m":0},{"k":"act","t":"Leo（HJ，蛇（剥削型高手）） 跟注 $10","m":0},{"k":"act","t":"Kev（CO，鲸鱼（短码娱乐玩家）） 弃牌","m":0},{"k":"act","t":"Luis（BTN，大猩猩（疯子）） 弃牌","m":0},{"k":"act","t":"Cody（SB，狮子（正规常客）） 反加（3-bet）到 $45","m":0},{"k":"act","t":"Rod（BB，鲸鱼（跟注站）） 弃牌","m":0},{"k":"act","t":"Abe（UTG，鲸鱼（普通娱乐玩家）） 弃牌","m":0},{"k":"hero","t":"你（LJ） 跟注 $35","m":0},{"k":"act","t":"Leo（HJ，蛇（剥削型高手）） 弃牌","m":0},{"k":"street","t":"翻牌 [2♦ 6♠ Q♣]　底池 $104","m":0},{"k":"act","t":"Cody（SB，狮子（正规常客）） 下注 $60","m":0},{"k":"hero","t":"你（LJ） 跟注 $60","m":1},{"k":"street","t":"转牌 [2♦ 6♠ Q♣ A♣]　底池 $224","m":0},{"k":"act","t":"Cody（SB，狮子（正规常客）） 下注 $115","m":0},{"k":"hero","t":"你（LJ） 弃牌","m":0},{"k":"result","t":"Cody 赢 $218　（底池 $224，抽水 $6）","m":0}]}}],"leakTotal":203,"stats":[{"k":"vpip","zh":"入池率","v":30,"n":20,"lo":17,"hi":27,"side":"hi2","msg":"","spot":0},{"k":"pfr","zh":"翻前加注率","v":5,"n":20,"lo":11,"hi":20,"side":"lo2","msg":"","spot":0},{"k":"limp","zh":"率先 limp","v":20,"n":20,"lo":0,"hi":6,"side":"hi","msg":"limp 太多：没人加注时要么加注要么弃","spot":0},{"k":"tb","zh":"反加 3-bet","v":0,"n":8,"lo":3,"hi":9,"side":"lo2","msg":"","spot":0},{"k":"cb","zh":"翻牌持续下注","v":100,"n":4,"lo":45,"hi":80,"side":"hi2","msg":"","spot":1},{"k":"fc","zh":"面对持续下注弃牌","v":22,"n":9,"lo":35,"hi":60,"side":"lo2","msg":"","spot":1},{"k":"wtsd","zh":"看到翻牌后去摊牌","v":67,"n":3,"lo":24,"hi":38,"side":"hi2","msg":"","spot":0},{"k":"wsd","zh":"摊牌胜率","v":100,"n":2,"lo":46,"hi":62,"side":"hi2","msg":"","spot":0},{"k":"afq","zh":"翻后进攻频率","v":50,"n":2,"lo":35,"hi":58,"side":"ok","msg":"","spot":0}],"curve":[11.5,10.5,10.5,9.5,9.5,4.5,4.5,4.5,4.5,4,4,4,3,3,3,3,3,6,6,5],"netBB":5,"luck":{"tier":"小幸运","z":1.5,"n":15,"exp":9.8,"wins":13,"bad":null,"suck":{"no":26,"eq":29,"pot":29,"st":"转牌","ai":false,"hole":[41,33]}},"opps":{"best":{"name":"Luis","zh":"大猩猩（疯子）","net":301,"hands":39},"worst":{"name":"Ned","zh":"石头鱼（陷阱型）","net":-28,"hands":12}}}/*SAMPLE-DATA-END*/;
 
 const CSS =
   '.samplecard { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; min-height: 64px; margin-top: 10px; padding: 10px 14px; text-align: left; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }' +
@@ -4973,7 +4993,7 @@ PRO.sampleCard = function () {
   const D = PRO.SAMPLE; if (!D) return '';
   css();
   return '<button type="button" class="samplecard" data-sample><span class="se" aria-hidden="true">' + D.animal.icon + '</span>' +
-    '<span class="sx"><b>先看一份样例报告</b><small>分数、牌手动物、最像的职业牌手、最该改的三件事</small></span>' +
+    '<span class="sx"><b>样例报告</b><small>分数、牌手动物、最像的职业牌手、最该改的三件事</small></span>' +
     '<span class="sc"><b>' + D.score + '</b><small>样例</small></span></button>';
 };
 PRO.openSample = function () {
@@ -5937,14 +5957,14 @@ function showStart() {
   h += '<button id="sHU" class="hubtn">单挑职业牌手<small>' + (PK.HU_PROS || []).length + (all ? ' 位 · 已全部解锁' : ' 位 · 每位 ¥' + PRO.HU.PRICE + ' · 全部 ¥' + PRICE.all) + '</small></button>';
   if (pd || Object.keys(col.animals).length) h += '<button id="sGal">我的图鉴<small>' + Object.keys(col.animals).length + ' / ' + Object.keys(PK.FINE).length + ' 种动物 · ' + Object.keys(col.pros).length + ' / ' + PK.PROS.length + ' 位牌手</small></button>';
   h += '</div>' + (PRO.sampleCard ? PRO.sampleCard() : '');
-  if (!pd) h += '<h3 class="sech">报告里有什么</h3><ol class="feat">' +
-      '<li><b>水平分数</b><span>100 分制，电脑常客约 60 分</span></li>' +
+  if (!pd) h += '<h3 class="sech">测试内容</h3><ol class="feat">' +
+      '<li><b>水平分数</b><span>100 分制，电脑常客约 80 分</span></li>' +
       '<li><b>牌手动物</b><span>15 种打法风格，你属于哪一种</span></li>' +
       '<li><b>最像的职业牌手</b><span>从 54 位职业牌手里匹配</span></li>' +
       '<li><b>30 个关键局面</b><span>被 3-bet、被过牌加注、短码 3-bet 等</span></li>' +
       '<li><b>最该改的三件事</b><span>每件配一手你打过的牌</span></li>' +
       '<li><b>海报和图鉴</b><span>一键出分享图，动物和牌手收进图鉴</span></li></ol>';
-  h += '<h3 class="sech">怎么测</h3><div class="steps"><div><i>1</i><span>1/2 现场桌，九人，买入 100 个大盲。对手是各种类型的电脑牌手。' + (pd ? '' : '打牌不收费。') + '</span></div><div><i>2</i><span>标着「关键局面」的手，前面的动作已经替你打好，从轮到你开始算分，这手不计输赢。</span></div><div><i>3</i><span>' + (TOUCH ? '点底部按钮行动；加注先点「加注…」选尺度，再点确认。' : 'F 弃牌、C 跟注或过牌、R 加注，1–6 选下注尺度，空格发下一手。') + '</span></div>' +
+  h += '<h3 class="sech">测试流程</h3><div class="steps"><div><i>1</i><span>1/2 现场桌，九人，买入 100 个大盲。对手是各种类型的电脑牌手。' + (pd ? '' : '打牌不收费。') + '</span></div><div><i>2</i><span>标着「关键局面」的手，前面的动作已经替你打好，从轮到你开始算分，这手不计输赢。</span></div><div><i>3</i><span>' + (TOUCH ? '点底部按钮行动；加注先点「加注…」选尺度，再点确认。' : 'F 弃牌、C 跟注或过牌、R 加注，1–6 选下注尺度，空格发下一手。') + '</span></div>' +
     (pd ? '' : '<div><i>4</i><span style="font-size:12.5px">50 手打完生成报告：¥' + PRICE.one + ' 解锁这一份，¥' + PRICE.all + ' 永久解锁全部功能。不想付也能看到这一场的输赢。</span></div>') + '</div>';
   el.innerHTML = h;
   const c = $('#sCont'); if (c) c.onclick = resume;
