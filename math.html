@@ -61,33 +61,33 @@ details.data>summary{cursor:pointer;color:var(--brass);font-size:14px;min-height
 @media(prefers-reduced-motion:reduce){details.sec>summary::after{transition:none}}
 </style></head><body><div class="wrap">
 <a class="back" href="index.html">← 回到检测</a>
-<h1>120 手里，娱乐玩家有 44% 的场次赢过电脑常客</h1>
+<h1>20 手普通牌里，娱乐玩家有 46% 的场次赢过电脑常客</h1>
 <p class="lead">所以分数不看这一场赢了多少，看你每一步比电脑常客少赚多少期望值，再按长期真实胜率折成分数。每一节先给结论，点开看公式、图和原始数据。</p>
 
-<section class="hero" aria-label="120 手输赢分布">
-<h2>同样打 120 手，两种人的输赢分布（各模拟 2,500 场）</h2>
-<div class="legend"><span><i style="background:var(--s1)"></i>电脑常客，平均 +19 bb</span><span><i style="background:var(--s2)"></i>娱乐玩家，平均 −15 bb</span></div>
+<section class="hero" aria-label="20 手输赢分布">
+<h2>同样打 20 手，两种人的输赢分布（各模拟 2,500 场）</h2>
+<div class="legend"><span><i style="background:var(--s1)"></i>电脑常客，平均 +2 bb</span><span><i style="background:var(--s2)"></i>娱乐玩家，平均 −5 bb</span></div>
 <svg class="ch" id="cHist" role="img" aria-label="两条分布几乎重叠：电脑常客略偏右，娱乐玩家略偏左"></svg>
-<p class="note" style="margin:4px 2px 6px">横轴：一场 120 手的净输赢（大盲，bb），两端各并入最外一格。纵轴：落在这一格的场次占比。</p>
+<p class="note" style="margin:4px 2px 6px">横轴：一场 20 手的净输赢（大盲，bb），两端各并入最外一格。纵轴：落在这一格的场次占比。</p>
 </section>
 
 <div class="figs">
-<div class="fig"><b>44%</b><span>娱乐玩家一场输赢高过电脑常客的概率</span></div>
-<div class="fig"><b>26%</b><span>娱乐玩家一场分数高过电脑常客的概率</span></div>
+<div class="fig"><b>46%</b><span>娱乐玩家一场输赢高过电脑常客的概率</span></div>
+<div class="fig"><b>33%</b><span>娱乐玩家一场分数高过电脑常客的概率</span></div>
 <div class="fig"><b>2.4 万手</b><span>只看输赢，要分清这两人每人得打的手数</span></div>
 <div class="fig"><b>500 万手</b><span>校准分数用的模拟总手数，43 种打法</span></div>
 </div>
 
-<details class="sec" id="luck"><summary><h3>1. 输赢为什么不能当分数</h3><p>120 手的运气波动是实力差距的 5.1 倍，一场输赢主要由运气决定。</p></summary><div class="body">
-<p>做法是蒙特卡洛模拟：让电脑常客和娱乐玩家各坐上你的座位打 2,500 场，每场 120 手（检测里计分的普通牌），对手阵容随机抽取，记下每场净输赢。</p>
-<div class="eq">常客：均值 <span class="num">+19.5</span> bb，标准差 <span class="num">167.5</span> bb　娱乐玩家：均值 <span class="num">−14.9</span> bb，标准差 <span class="num">182.0</span> bb
-<small>两人平均每场差 34.3 bb，一场的标准差却有 168 bb 左右，所以 44% 的配对里娱乐玩家赢得更多。</small></div>
-<p>要靠输赢分清两个人，得让样本均值的误差小于他们的真实差距。每手输赢的标准差约 <span class="num">16.0</span> bb，打 <var>n</var> 手后胜率（每百手）的标准误是：</p>
+<details class="sec" id="luck"><summary><h3>1. 输赢为什么不能当分数</h3><p>20 手的运气波动是实力差距的 12.5 倍，一场输赢主要由运气决定。</p></summary><div class="body">
+<p>做法是蒙特卡洛模拟：让电脑常客和娱乐玩家各坐上你的座位打 2,500 场，每场 20 手（检测 50 手里计分的普通牌，另 30 手是关键局面），对手阵容随机抽取，记下每场净输赢。</p>
+<div class="eq">常客：均值 <span class="num">+2.3</span> bb，标准差 <span class="num">62.0</span> bb　娱乐玩家：均值 <span class="num">−4.5</span> bb，标准差 <span class="num">71.5</span> bb
+<small>两人平均每场差 6.8 bb，一场的标准差却有 62 bb 左右，所以 46% 的配对里娱乐玩家赢得更多。</small></div>
+<p>要靠输赢分清两个人，得让样本均值的误差小于他们的真实差距。每手输赢的标准差约 <span class="num">16.0</span> bb（用 2,500 场 120 手的长样本估计），打 <var>n</var> 手后胜率（每百手）的标准误是：</p>
 <div class="eq"><var>SE</var> = <span class="frac"><span>159.7</span><span>√(<var>n</var>/100)</span></span> bb/100
 <small>两人每百手差 28.6 bb。95% 把握分清（1.96 × √2 × SE &lt; 28.6）需要 <var>n</var> ≈ 23,956 手，每人都得打这么多。</small></div>
-<p>检测只有 150 手，所以分数完全不用输赢，只看每一步决策的期望值。摊牌时谁中了牌、对手拿什么，都不进入计算。</p>
+<p>检测只有 50 手，所以分数完全不用输赢，只看每一步决策的期望值。摊牌时谁中了牌、对手拿什么，都不进入计算。</p>
 <details class="data"><summary>看数据</summary><div class="scroll"><table><thead><tr><th>输赢区间（bb）</th><th class="r">常客</th><th class="r">娱乐玩家</th></tr></thead><tbody>
-<tr><td>≤ -450</td><td class="r">0.0%</td><td class="r">0.6%</td></tr><tr><td>-450 到 -400</td><td class="r">0.3%</td><td class="r">0.4%</td></tr><tr><td>-400 到 -350</td><td class="r">0.3%</td><td class="r">1.0%</td></tr><tr><td>-350 到 -300</td><td class="r">0.8%</td><td class="r">2.1%</td></tr><tr><td>-300 到 -250</td><td class="r">1.4%</td><td class="r">3.2%</td></tr><tr><td>-250 到 -200</td><td class="r">3.8%</td><td class="r">5.7%</td></tr><tr><td>-200 到 -150</td><td class="r">5.7%</td><td class="r">9.2%</td></tr><tr><td>-150 到 -100</td><td class="r">10.0%</td><td class="r">11.4%</td></tr><tr><td>-100 到 -50</td><td class="r">14.0%</td><td class="r">12.6%</td></tr><tr><td>-50 到 0</td><td class="r">14.3%</td><td class="r">11.5%</td></tr><tr><td>0 到 50</td><td class="r">12.8%</td><td class="r">10.6%</td></tr><tr><td>50 到 100</td><td class="r">9.6%</td><td class="r">9.3%</td></tr><tr><td>100 到 150</td><td class="r">8.0%</td><td class="r">5.8%</td></tr><tr><td>150 到 200</td><td class="r">6.1%</td><td class="r">4.8%</td></tr><tr><td>200 到 250</td><td class="r">3.9%</td><td class="r">3.5%</td></tr><tr><td>250 到 300</td><td class="r">2.6%</td><td class="r">2.7%</td></tr><tr><td>300 到 350</td><td class="r">2.3%</td><td class="r">2.0%</td></tr><tr><td>350 到 400</td><td class="r">1.3%</td><td class="r">1.2%</td></tr><tr><td>400 到 450</td><td class="r">1.1%</td><td class="r">0.9%</td></tr><tr><td>≥ 450</td><td class="r">1.8%</td><td class="r">1.6%</td></tr>
+<tr><td>≤ -140</td><td class="r">0.5%</td><td class="r">1.8%</td></tr><tr><td>-140 到 -120</td><td class="r">0.3%</td><td class="r">1.1%</td></tr><tr><td>-120 到 -100</td><td class="r">2.2%</td><td class="r">3.4%</td></tr><tr><td>-100 到 -80</td><td class="r">4.3%</td><td class="r">5.6%</td></tr><tr><td>-80 到 -60</td><td class="r">4.0%</td><td class="r">5.8%</td></tr><tr><td>-60 到 -40</td><td class="r">7.3%</td><td class="r">8.6%</td></tr><tr><td>-40 到 -20</td><td class="r">12.2%</td><td class="r">14.5%</td></tr><tr><td>-20 到 0</td><td class="r">25.3%</td><td class="r">19.0%</td></tr><tr><td>0 到 20</td><td class="r">17.3%</td><td class="r">13.4%</td></tr><tr><td>20 到 40</td><td class="r">8.1%</td><td class="r">7.4%</td></tr><tr><td>40 到 60</td><td class="r">5.0%</td><td class="r">4.6%</td></tr><tr><td>60 到 80</td><td class="r">3.7%</td><td class="r">3.6%</td></tr><tr><td>80 到 100</td><td class="r">2.6%</td><td class="r">3.0%</td></tr><tr><td>100 到 120</td><td class="r">2.2%</td><td class="r">2.4%</td></tr><tr><td>120 到 140</td><td class="r">1.2%</td><td class="r">1.7%</td></tr><tr><td>≥ 140</td><td class="r">3.7%</td><td class="r">4.0%</td></tr>
 </tbody></table></div><p class="note">每场用不同的随机种子，一半是混合阵容，一半是随机阵容。</p></details>
 </div></details>
 
@@ -146,13 +146,13 @@ details.data>summary{cursor:pointer;color:var(--brass);font-size:14px;min-height
 </tbody></table></div></details>
 </div></details>
 
-<details class="sec" id="band"><summary><h3>6. 八成把握的区间</h3><p>报告里「八成把握在 X–Y」实测覆盖 82%；不放宽之前只有 69%。</p></summary><div class="body">
-<p>150 手估出的差距有误差：一部分来自推演次数有限，一部分来自你拿到的牌和局面。区间按差距的标准误放宽，再套回分数公式：</p>
-<div class="eq"><var>w</var> = 1.2 × √( 1.28² × <var>SE</var><sub>gap</sub>² + 8.5² )　　区间 = [ 分数(<var>gap</var> + <var>w</var>)，分数(<var>gap</var> − <var>w</var>) ]
-<small>1.28 是标准正态分布 80% 双侧分位数；8.5 是分析器估算差距的平均偏差（和暴力精算对照得到）；1.2 是下面实测后加的放宽系数。</small></div>
-<p>检验方法：9 种打法各测 10 次，共 90 场，看区间有多少次包住这种打法的平均分。</p>
-<div class="bar"><span>放宽 ×1</span><span class="t"><i style="width:69%" class="o"></i></span><span class="num">69% · 13.3 分宽</span></div><div class="bar"><span>放宽 ×1.2</span><span class="t"><i style="width:82%"></i></span><span class="num">82% · 15.8 分宽</span></div><div class="bar"><span>放宽 ×1.5</span><span class="t"><i style="width:91%" class="o"></i></span><span class="num">91% · 19.8 分宽</span></div><div class="bar"><span>放宽 ×2</span><span class="t"><i style="width:97%" class="o"></i></span><span class="num">97% · 26.1 分宽</span></div>
-<p class="note">选 ×1.2：最接近 80%，区间平均宽 15.8 分。90 场的覆盖率本身有约 ±8 个百分点的误差。</p>
+<details class="sec" id="band"><summary><h3>6. 八成把握的区间</h3><p>报告里「八成把握在 X–Y」实测覆盖 82%；不放宽之前只有 63%。</p></summary><div class="body">
+<p>50 手估出的差距有误差：一部分来自推演次数有限，一部分来自你拿到的牌和局面。区间按差距的标准误放宽，再套回分数公式：</p>
+<div class="eq"><var>w</var> = 1.6 × √( 1.28² × <var>SE</var><sub>gap</sub>² + 8.5² )　　区间 = [ 分数(<var>gap</var> + <var>w</var>)，分数(<var>gap</var> − <var>w</var>) ]
+<small>1.28 是标准正态分布 80% 双侧分位数；8.5 是分析器估算差距的平均偏差（和暴力精算对照得到）；1.6 是下面实测后加的放宽系数。</small></div>
+<p>检验方法：13 种打法各测 12 次 50 手检测，共 156 场，看区间有多少次包住这种打法的平均分。</p>
+<div class="bar"><span>放宽 ×1</span><span class="t"><i style="width:63%" class="o"></i></span><span class="num">63% · 17.8 分宽</span></div><div class="bar"><span>放宽 ×1.2</span><span class="t"><i style="width:71%" class="o"></i></span><span class="num">71% · 21.6 分宽</span></div><div class="bar"><span>放宽 ×1.6</span><span class="t"><i style="width:82%"></i></span><span class="num">82% · 29.4 分宽</span></div><div class="bar"><span>放宽 ×2</span><span class="t"><i style="width:92%" class="o"></i></span><span class="num">92% · 37.3 分宽</span></div>
+<p class="note">选 ×1.6：最接近 80%，区间平均宽 29.4 分。156 场的覆盖率本身有约 ±6 个百分点的误差。</p>
 </div></details>
 
 <details class="sec" id="dims"><summary><h3>7. 五项能力：样本少就向总分靠拢</h3><p>某一项决定太少时，不让三五个决定定生死，按样本多少在「这一项自己的账」和「总差距」之间加权。</p></summary><div class="body">
@@ -171,16 +171,16 @@ details.data>summary{cursor:pointer;color:var(--brass);font-size:14px;min-height
 <ul class="pts">
 <li><b>参照偏差。</b>差距是拿电脑常客的打法当尺子量的。强常客胜率 +16.0，比电脑常客（+9.7）还高，平均分却是 57；5 种胜率在 +14 以上的混合打法，平均分在 48–61 之间，按胜率应得 63 分以上。回归公式改不了这一点，要换分析器的参照策略。</li>
 <li><b>对手是模拟器里的电脑。</b>对手的打法、弃牌频率都来自模型，不是真实赌场的统计；真人牌桌上的期望值会不一样。</li>
-<li><b>一场 150 手仍然有噪声。</b>同一种打法单场分数的标准差约 7.5 分，相差五六分的两次检测不说明水平变了。</li>
+<li><b>一场 50 手噪声不小。</b>同一种打法单场分数的标准差约 13.2 分，相差十几分的两次检测不说明水平变了；想看准，多测几次取平均。</li>
 <li><b>推演里你后面的街由电脑常客代打。</b>你后续打得比它好或差，都算不进这一步的期望值。</li>
 </ul>
 </div></details>
 
-<p class="foot">所有数字都从模拟数据直接算出：输赢分布 5,000 场、真实胜率 500 万手、检测 309 场、区间检验 90 场。<br><a class="back" href="index.html">← 回到检测</a></p>
+<p class="foot">所有数字都从模拟数据直接算出：输赢分布 5,000 场、真实胜率 500 万手、检测 309 场、区间检验 156 场。<br><a class="back" href="index.html">← 回到检测</a></p>
 </div>
 <script>
 {
-const DATA = {"hist":{"lo":-500,"bin":50,"a":[0.0004,0.0032,0.0032,0.008,0.014,0.0376,0.0572,0.0996,0.1396,0.1428,0.1276,0.0964,0.0804,0.0608,0.0388,0.0256,0.0228,0.0132,0.0108,0.018],"b":[0.0056,0.0036,0.0104,0.0208,0.0316,0.0572,0.0924,0.114,0.126,0.1152,0.1056,0.0928,0.0576,0.0476,0.0348,0.0272,0.0204,0.0124,0.0088,0.016]},"dec":[{"t":"f","to":0,"ev":0,"se":0},{"t":"c","to":0,"ev":-13.315625,"se":2.380173853518041},{"t":"r","to":56.5,"ev":-35.015625,"se":2.830146133849477},{"t":"r","to":89.5,"ev":-40.68125,"se":3.534525417549059}],"best":0,"rows":[{"zh":"强常客","wr":15.99675,"old":55.9,"neu":56.8},{"zh":"电脑常客","wr":9.74075,"old":60.4,"neu":60.1},{"zh":"剥削型高手","wr":8.525,"old":60.6,"neu":58.8},{"zh":"陷阱型","wr":6.48475,"old":54.9,"neu":56.5},{"zh":"紧弱型","wr":6.17475,"old":53.5,"neu":57.3},{"zh":"容易上头","wr":-8.0145,"old":54.7,"neu":53.5},{"zh":"娱乐玩家","wr":-9.02875,"old":52.3,"neu":53.7},{"zh":"过度弃牌","wr":-15.58075,"old":42.5,"neu":52.9},{"zh":"短码玩家","wr":-42.3495,"old":39.6,"neu":40.2},{"zh":"疯子","wr":-88.86525,"old":27.3,"neu":29},{"zh":"跟注站","wr":-106.56925,"old":31.5,"neu":28.3}],"ref":9.74075};
+const DATA = {"hist":{"lo":-160,"bin":20,"a":[0.0052,0.0032,0.0224,0.0428,0.0396,0.0728,0.122,0.2532,0.1728,0.0812,0.05,0.0372,0.0256,0.0224,0.0124,0.0372],"b":[0.018,0.0108,0.0336,0.0564,0.058,0.0864,0.1452,0.19,0.1336,0.074,0.046,0.0364,0.03,0.0244,0.0168,0.0404]},"dec":[{"t":"f","to":0,"ev":0,"se":0},{"t":"c","to":0,"ev":-13.315625,"se":2.380173853518041},{"t":"r","to":56.5,"ev":-35.015625,"se":2.830146133849477},{"t":"r","to":89.5,"ev":-40.68125,"se":3.534525417549059}],"best":0,"rows":[{"zh":"强常客","wr":15.99675,"old":55.9,"neu":56.8},{"zh":"电脑常客","wr":9.74075,"old":60.4,"neu":60.1},{"zh":"剥削型高手","wr":8.525,"old":60.6,"neu":58.8},{"zh":"陷阱型","wr":6.48475,"old":54.9,"neu":56.5},{"zh":"紧弱型","wr":6.17475,"old":53.5,"neu":57.3},{"zh":"容易上头","wr":-8.0145,"old":54.7,"neu":53.5},{"zh":"娱乐玩家","wr":-9.02875,"old":52.3,"neu":53.7},{"zh":"过度弃牌","wr":-15.58075,"old":42.5,"neu":52.9},{"zh":"短码玩家","wr":-42.3495,"old":39.6,"neu":40.2},{"zh":"疯子","wr":-88.86525,"old":27.3,"neu":29},{"zh":"跟注站","wr":-106.56925,"old":31.5,"neu":28.3}],"ref":9.74075};
 const NS = 'http://www.w3.org/2000/svg';
 const el = function (p, tag, at, txt) { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (txt != null) e.textContent = txt; p.appendChild(e); return e; };
 const tip = function (e, s) { el(e, 'title', {}, s); return e; };
@@ -198,7 +198,7 @@ function hist(svg) {
     el(svg, 'path', { d: d, fill: 'none', stroke: s[1], 'stroke-width': 2, 'stroke-linejoin': 'round' });
   });
   for (let i = 0; i < n; i++) { const lo = H.lo + i * H.bin; tip(el(svg, 'rect', { x: x(i), y: Tp, width: w, height: Ht - Tp - Bm, fill: 'transparent' }), (i === 0 ? '≤ ' + (lo + H.bin) : i === n - 1 ? '≥ ' + lo : lo + ' 到 ' + (lo + H.bin)) + ' bb\n电脑常客 ' + (H.a[i] * 100).toFixed(1) + '%\n娱乐玩家 ' + (H.b[i] * 100).toFixed(1) + '%'); }
-  const step = Wd < 420 ? 250 : 100;
+  const step = Wd < 420 ? 80 : 40;
   for (let v = H.lo + step; v < H.lo + n * H.bin; v += step) el(svg, 'text', { x: L + (v - H.lo) / H.bin * w, y: Ht - 6, 'text-anchor': 'middle' }, v > 0 ? '+' + v : v < 0 ? '−' + (-v) : '0');
   el(svg, 'line', { x1: L + (0 - H.lo) / H.bin * w, x2: L + (0 - H.lo) / H.bin * w, y1: Tp, y2: Ht - Bm, stroke: '#93a49b', 'stroke-dasharray': '3 3' });
 }
