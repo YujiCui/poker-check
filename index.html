@@ -6025,7 +6025,7 @@ function showStart() {
   else h += '<button class="pri" id="sNew">' + (pd ? '开始检测' : '免费开始检测') + '<small>' + PRO.TOTAL + ' 手，约 ' + Math.round(PRO.TOTAL / 5) + ' 分钟</small></button>';
   if (last && last.D) h += '<button id="sLast">上次的报告<small>' + esc(last.D.date) + ' · ' + (repOpen(last.D) ? last.D.animal.icon + ' ' + esc(last.D.animal.zh) + ' · ' + last.D.score + ' 分' : '待解锁') + '</small></button>';
   h += '<button id="sHU" class="hubtn">单挑职业牌手<small>' + (PK.HU_PROS || []).length + (all ? ' 位 · 已全部解锁' : ' 位 · 每位 ¥' + PRO.HU.PRICE + ' · 全部 ¥' + PRICE.all) + '</small></button>';
-  h += '</div><h3 class="sech">挑战作者</h3><div class="go"><button id="sAuthor" class="hubtn">单挑作者的 AI<small>娱乐 50 手 · 终极 1000 手，终极赢了免费永久解锁全部功能</small></button>';
+  h += '</div><h3 class="sech">挑战作者</h3><div class="go"><button id="sAuthor" class="hubtn">开始挑战<small>终极挑战获胜可免费解锁全部功能</small></button>';
   if (pd || Object.keys(col.animals).length) h += '<button id="sGal">我的图鉴<small>' + Object.keys(col.animals).length + ' / ' + Object.keys(PK.FINE).length + ' 种动物 · ' + Object.keys(col.pros).length + ' / ' + PK.PROS.length + ' 位牌手</small></button>';
   h += '</div>' + (PRO.sampleCard ? PRO.sampleCard() : '');
   if (!pd) h += '<h3 class="sech">测试内容</h3><ol class="feat">' +
@@ -6386,7 +6386,7 @@ function chalFinish(why) {
   [['入池率 VPIP', 'vpip'], ['翻前加注 PFR', 'pfr'], ['小盲开池', 'sbOpen'], ['大盲防守', 'bbDefend'], ['大盲 3-bet', 'bb3'], ['翻牌持续下注', 'cbet'], ['翻后主动率', 'afq']].forEach(function (r) {
     h += '<div><span>' + r[0] + '</span><b class="ai">' + pct(X[r[1]]) + '</b><b class="me">' + pct(Y[r[1]]) + '</b></div>';
   });
-  h += '</div></section><div class="go">' + (c.mode === 'fun' ? '<button class="pri" id="chUlt">挑战终极 1000 手<small>赢了免费永久解锁全部功能</small></button><button id="chAgain">再来 50 手</button>' : '<button class="pri" id="chAgain">再挑战一次<small>1000 手</small></button>') + '<button id="chHome2">回首页</button></div>';
+  h += '</div></section><div class="go">' + (c.mode === 'fun' ? '<button class="pri" id="chUlt">挑战终极 1000 手<small>获胜可免费解锁全部功能</small></button><button id="chAgain">再来 50 手</button>' : '<button class="pri" id="chAgain">再挑战一次<small>1000 手</small></button>') + '<button id="chHome2">回首页</button></div>';
   show('hu'); $('#huBody').innerHTML = h;
   const mode = c.mode;
   $('#chBack').onclick = chalPage; $('#chHome2').onclick = showStart;
