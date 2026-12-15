@@ -147,7 +147,7 @@ details.data>summary{cursor:pointer;color:var(--brass);font-size:14px;min-height
 </tbody></table></div></details>
 </div></details>
 
-<details class="sec" id="band"><summary><h3>6. 八成把握的区间</h3><p>报告里「八成把握在 X–Y」实测覆盖 80%；不放宽之前只有 41%。</p></summary><div class="body">
+<details class="sec" id="band"><summary><h3>6. 水平的 80% 置信区间</h3><p>报告里「水平 80% 置信区间 X–Y」实测覆盖 80%；不放宽之前只有 41%。</p></summary><div class="body">
 <p>75 手估出的差距有误差：一部分来自推演次数有限，一部分来自你拿到的牌和局面。区间按差距的标准误放宽，再套回分数公式：</p>
 <div class="eq"><var>h</var> = 3.1 × |<var>a</var>| × <span class="frac"><span>√( 1.28² × <var>SE</var>² + 8.5² )</span><span>100</span></span>　　区间 = [ 分数(<var>z</var> − <var>h</var>)，分数(<var>z</var> + <var>h</var>) ]
 <small><var>SE</var> 取差距的两种标准误里较大的一个（推演次数有限、发到的牌和局面）；1.28 是标准正态分布 80% 双侧分位数；8.5 是分析器估算差距的平均偏差（和暴力精算对照得到）；3.1 是下面实测后加的放宽系数。关键局面正确率的波动没有单独算，放宽系数把它一起吸收了。</small></div>

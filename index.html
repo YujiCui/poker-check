@@ -4651,7 +4651,7 @@ function dial(D) {
   const r = 78, C = 2 * Math.PI * r, f = Math.max(0, Math.min(1, D.score / 100));
   return '<div class="dial"><svg viewBox="0 0 180 180" aria-hidden="true"><circle cx="90" cy="90" r="' + r + '" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="12"/>' +
     '<circle cx="90" cy="90" r="' + r + '" fill="none" stroke="' + D.rank.c + '" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (C * f).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 90 90)"/></svg>' +
-    '<div class="c"><div class="s">' + D.score + '</div><div class="rk" style="color:' + D.rank.c + '">' + esc(D.rank.zh) + '</div></div></div>' + (D.hi > D.lo ? '<div class="iv">真实水平八成在 <b class="num">' + D.lo + '–' + D.hi + '</b></div>' : '');
+    '<div class="c"><div class="s">' + D.score + '</div><div class="rk" style="color:' + D.rank.c + '">' + esc(D.rank.zh) + '</div></div></div>' + (D.hi > D.lo ? '<div class="iv">水平 80% 置信区间 <b class="num">' + D.lo + '–' + D.hi + '</b></div>' : '');
 }
 function ladder(D) {
   let h = '<div class="ladder" aria-label="分数刻度"><div class="tr"></div>';
@@ -4791,7 +4791,7 @@ function method(D) {
     '<li>' + (D.an || D.hands) + ' 手里你自己做的每个决定（关键局面开头系统替你打好的几步不算），都和电脑常客拿同一手牌时的打法比，算出你每百手比他少赚多少；再加上关键局面做对的比例和决策准确率，三项合起来折算成分数：和他打得一样约 80 分，差得越多越接近 20 分，最高 96 分。' + (D.gap != null ? '这一场你比他每百手' + (D.gap >= 0 ? '少赚 ' + D.gap : '多赚 ' + (-D.gap)) + ' bb。' : '') + '</li>' +
     '<li>折算公式按真实胜率校准：11 种电脑牌手在同一张检测桌上各打 200 万手、40 种混合打法各打 40 万手看长期输赢，再各做 20 次或 2 次完整检测，让分数高低和长期胜率对上。常客平均 79 分，紧弱型 72 分，娱乐玩家 63 分，疯子 40 分，跟注站 38 分。</li>' +
     '<li>决策准确率（每个决定丢掉底池的几成，算法参照国际象棋网站 Lichess）也计入分数，占的比重小。' + (D.acc != null ? '你这一场是 ' + D.acc + '%。' : '') + '</li>' +
-    '<li>看的是每一步打得对不对，不看输赢结果，摊牌时的运气不影响分数。' + (D.hands || 50) + ' 手样本有限，所以同时给出八成把握的区间。</li>' +
+    '<li>看的是每一步打得对不对，不看输赢结果，摊牌时的运气不影响分数。' + (D.hands || 50) + ' 手样本有限，所以同时给出水平的 80% 置信区间。</li>' +
     '<li>方法参考了 46 份论文、工具文档和行业文章，包括扑克 AI 研究里的 DIVAT 和 Pluribus 评估法、PokerSnowie 和 GTO Wizard 的评分、国际象棋的准确率算法。</li>' +
     '<li><a href="math.html">看完整的数学推导：蒙特卡洛模拟、回归校准、区间检验 →</a></li></ul></details>';
 }
