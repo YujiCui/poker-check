@@ -8204,7 +8204,7 @@ function testTab() {
   else if (sv) h += '<button class="pri" id="sCont">出报告<small>' + PRO.TOTAL + ' 手已打完</small></button><button id="sNew">放弃这次，重新开始<small>从第 1 手打起</small></button>';
   else h += '<button class="pri" id="sNew">' + (pd ? '开始检测' : '免费开始检测') + '<small>' + PRO.TOTAL + ' 手，约 ' + Math.round(PRO.TOTAL / 5) + ' 分钟</small></button>';
   if (last && last.D) h += lastBtn(last.D, 'sLast');
-  h += '</div>' + (PRO.sampleCard ? PRO.sampleCard() : '');
+  h += '</div>' + (PRO.sampleCard ? PRO.sampleCard() : '') + (PRO.CASTUI ? PRO.CASTUI.homeBlock() : '');
   if (!pd) h += '<h3 class="sech">测试内容</h3><ol class="feat">' +
       '<li><b>水平分数</b><span>100 分制，常客约 79 分</span></li>' +
       '<li><b>牌手动物</b><span>15 种打法风格，你属于哪一种</span></li>' +
@@ -8221,6 +8221,7 @@ function testTab() {
     PRO.sheet('<h3>重新开始？<button data-close>取消</button></h3><p style="margin:0 0 14px">已经打的 ' + sv.n + ' 手会清掉，这次检测从第 1 手重来。</p><button class="pri paybtn" id="sNewOk">重新开始</button>');
     $('#sNewOk').onclick = function () { closeSheet(); warnThen(newTest); };
   };
+  if (PRO.CASTUI) PRO.CASTUI.bindHome(el, CAST_GO);
   const l = $('#sLast'); if (l) l.onclick = function () { showReport(last.D); };
 }
 /* a finished report: the whole thing once paid, otherwise what it found and the price */
@@ -8522,7 +8523,7 @@ function chalTab(el) {
   let h = '<section class="huhead"><h1>挑战作者</h1><p>和作者写的单挑 AI 一对一。每手双方都从 100 bb 开始，打满规定手数，累计赢的筹码多就算赢。不收费。</p></section>';
   h += opt('fun', '50 手，看看手感。', '');
   h += opt('ult', '1000 手，运气在这么长的样本里会被冲淡大半。中途可以暂停，下次接着打；放弃算输。', all ? '你已经解锁了全部功能，赢了也只记战绩。' : '打满 1000 手累计赢筹码，免费永久解锁全部功能（价值 ¥' + PRICE.all + '）。');
-  h += '<h3 class="sech">单挑别人</h3><div class="go" style="margin-top:0"><button id="sHU" class="hubtn">单挑职业牌手<small>' + (PK.HU_PROS || []).length + (all ? ' 位 · 已全部解锁' : ' 位 · 每位 ¥' + PRO.HU.PRICE + ' · 全部 ¥' + PRICE.all) + '</small></button></div>' + (PRO.CASTUI ? PRO.CASTUI.homeBlock() : '');
+  h += '<h3 class="sech">单挑别人</h3><div class="go" style="margin-top:0"><button id="sHU" class="hubtn">单挑职业牌手<small>' + (PK.HU_PROS || []).length + (all ? ' 位 · 已全部解锁' : ' 位 · 每位 ¥' + PRO.HU.PRICE + ' · 全部 ¥' + PRICE.all) + '</small></button></div>';
   h += '<section class="cardx" style="margin-top:26px"><h2>作者的 AI 怎么打<small>用到的理论</small></h2><ul class="pts" style="margin:0;padding-left:18px;font-size:14px">' +
     '<li><b>翻前：单挑标准频率。</b>小盲开池约 78%、limp 约 10%；大盲面对 2.5 bb 开池防守约 68%、3-bet 约 13%，按牌力排序取范围。</li>' +
     '<li><b>翻后：每个决定都算期望值。</b>按你这一手的下注线做贝叶斯推断，算出你可能拿的牌，把每个选项各模拟 160 到 480 次，选期望值最高的一档。</li>' +
@@ -8531,7 +8532,7 @@ function chalTab(el) {
     '<li><b>翻后基础参数</b>（持续下注、价值下注门槛、诈唬频率、下注尺度）用坐标上升法对着八种打法调过，再交给上面的计算微调。</li></ul></section>';
   el.innerHTML = h;
   el.querySelector('#sHU').onclick = huLobby;
-  if (PRO.CASTUI) PRO.CASTUI.bindHome(el, CAST_GO);
+
   el.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { const id = CHAL[b.dataset.go].id; if (restore(huKey(id, true))) { sess.replay = null; show(null); startHand(); } else chalStart(b.dataset.go); }; });
   el.querySelectorAll('[data-new]').forEach(function (b) { b.onclick = function () {
     const m = b.dataset.new, sv = chalSaved(m);
