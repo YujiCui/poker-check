@@ -62,10 +62,10 @@ details.data>summary{cursor:pointer;color:var(--brass);font-size:14px;min-height
 </style></head><body><div class="wrap">
 <a class="back" href="index.html">← 回到检测</a>
 <h1>45 手普通牌里，娱乐玩家有 47% 的场次赢过电脑常客</h1>
-<p class="lead">所以分数不看这一场赢了多少，看你每一步比电脑常客少赚多少期望值，再按长期真实胜率折成分数。每一节先给结论，点开看公式、图和原始数据。</p>
+<p class="lead">因此评分不依据单场输赢，而是计算你每一步决策比电脑常客损失多少期望值，再按长期真实胜率折算为分数。每一节先给出结论，展开可查看公式、图表和原始数据。</p>
 
 <section class="hero" aria-label="45 手输赢分布">
-<h2>同样打 45 手，两种人的输赢分布（各模拟 2,500 场）</h2>
+<h2>同为 45 手，两类玩家的输赢分布（各模拟 2,500 场）</h2>
 <div class="legend"><span><i style="background:var(--s1)"></i>电脑常客，平均 +4 bb</span><span><i style="background:var(--s2)"></i>娱乐玩家，平均 −3 bb</span></div>
 <svg class="ch" id="cHist" role="img" aria-label="两条分布几乎重叠：电脑常客略偏右，娱乐玩家略偏左"></svg>
 <p class="note" style="margin:4px 2px 6px">横轴：一场 45 手的净输赢（大盲，bb），两端各并入最外一格。纵轴：落在这一格的场次占比。</p>
@@ -74,46 +74,46 @@ details.data>summary{cursor:pointer;color:var(--brass);font-size:14px;min-height
 <div class="figs">
 <div class="fig"><b>47%</b><span>娱乐玩家一场输赢高过电脑常客的概率</span></div>
 <div class="fig"><b>21%</b><span>娱乐玩家一场分数高过电脑常客的概率</span></div>
-<div class="fig"><b>3.4 万手</b><span>只看输赢，要分清这两人每人得打的手数</span></div>
+<div class="fig"><b>3.4 万手</b><span>仅凭输赢区分两人，每人所需的手数</span></div>
 <div class="fig"><b>2300 万手</b><span>校准分数用的模拟总手数，51 种打法</span></div>
 </div>
 
-<details class="sec" id="luck"><summary><h3>1. 输赢为什么不能当分数</h3><p>45 手的运气波动是实力差距的 9.9 倍，一场输赢主要由运气决定。</p></summary><div class="body">
+<details class="sec" id="luck"><summary><h3>1. 为什么不能用输赢评分</h3><p>45 手的运气波动是实力差距的 9.9 倍，一场输赢主要由运气决定。</p></summary><div class="body">
 <p>做法是蒙特卡洛模拟：让电脑常客和娱乐玩家各坐上你的座位打 2,500 场，每场 45 手（检测 75 手里的普通牌，另 30 手是关键局面），对手是检测用的同一桌，记下每场净输赢。</p>
 <div class="eq">常客：均值 <span class="num">+3.8</span> bb，标准差 <span class="num">107.1</span> bb　娱乐玩家：均值 <span class="num">−3.0</span> bb，标准差 <span class="num">130.3</span> bb
 <small>两人平均每场差 6.8 bb，一场的标准差却有 107 bb 左右，所以 47% 的配对里娱乐玩家赢得更多。</small></div>
-<p>要靠输赢分清两个人，得让样本均值的误差小于他们的真实差距。每手输赢的标准差约 <span class="num">18.4</span> bb（用 2,500 场 120 手的长样本估计），打 <var>n</var> 手后胜率（每百手）的标准误是：</p>
+<p>仅凭输赢区分两人，样本均值的误差必须小于两人的真实差距。每手输赢的标准差约 <span class="num">18.4</span> bb（用 2,500 场 120 手的长样本估计），打 <var>n</var> 手后胜率（每百手）的标准误是：</p>
 <div class="eq"><var>SE</var> = <span class="frac"><span>184.4</span><span>√(<var>n</var>/100)</span></span> bb/100
-<small>两人每百手差 27.8 bb。95% 把握分清（1.96 × √2 × SE &lt; 27.8）需要 <var>n</var> ≈ 33,817 手，每人都得打这么多。</small></div>
-<p>检测只有 75 手，所以分数完全不用输赢，只看每一步决策的期望值。摊牌时谁中了牌、对手拿什么，都不进入计算。</p>
-<details class="data"><summary>看数据</summary><div class="scroll"><table><thead><tr><th>输赢区间（bb）</th><th class="r">常客</th><th class="r">娱乐玩家</th></tr></thead><tbody>
+<small>两人每百手差 27.8 bb。95% 把握分清（1.96 × √2 × SE &lt; 27.8）需要 <var>n</var> ≈ 33,817 手，两人均需达到该手数。</small></div>
+<p>检测只有 75 手，因此评分完全不采用输赢，仅依据每一步决策的期望值。摊牌时谁中了牌、对手拿什么，都不进入计算。</p>
+<details class="data"><summary>查看数据</summary><div class="scroll"><table><thead><tr><th>输赢区间（bb）</th><th class="r">常客</th><th class="r">娱乐玩家</th></tr></thead><tbody>
 <tr><td>≤ -140</td><td class="r">5.4%</td><td class="r">10.4%</td></tr><tr><td>-140 到 -120</td><td class="r">2.2%</td><td class="r">3.3%</td></tr><tr><td>-120 到 -100</td><td class="r">6.2%</td><td class="r">6.9%</td></tr><tr><td>-100 到 -80</td><td class="r">6.6%</td><td class="r">6.1%</td></tr><tr><td>-80 到 -60</td><td class="r">6.4%</td><td class="r">6.2%</td></tr><tr><td>-60 到 -40</td><td class="r">7.2%</td><td class="r">7.8%</td></tr><tr><td>-40 到 -20</td><td class="r">10.0%</td><td class="r">7.9%</td></tr><tr><td>-20 到 0</td><td class="r">9.8%</td><td class="r">8.1%</td></tr><tr><td>0 到 20</td><td class="r">8.9%</td><td class="r">6.2%</td></tr><tr><td>20 到 40</td><td class="r">7.4%</td><td class="r">6.1%</td></tr><tr><td>40 到 60</td><td class="r">5.2%</td><td class="r">4.6%</td></tr><tr><td>60 到 80</td><td class="r">4.8%</td><td class="r">4.4%</td></tr><tr><td>80 到 100</td><td class="r">4.0%</td><td class="r">4.0%</td></tr><tr><td>100 到 120</td><td class="r">3.2%</td><td class="r">2.8%</td></tr><tr><td>120 到 140</td><td class="r">3.4%</td><td class="r">2.5%</td></tr><tr><td>≥ 140</td><td class="r">9.4%</td><td class="r">12.6%</td></tr>
 </tbody></table></div><p class="note">每场用不同的随机种子，对手阵容和检测时一样。</p></details>
 </div></details>
 
 <details class="sec" id="ev"><summary><h3>2. 每一步的期望值：蒙特卡洛推演</h3><p>每个决定，把每种可选动作各往下模拟 480–3900 次，取平均收益。</p></summary><div class="body">
-<p>一个真实例子（娱乐玩家机器人打的一手）：坐在 HJ 位，拿 <span class="cards">7c Ac</span>，翻牌 <span class="cards">Jh Kd As</span>，底池 40.0 bb，前面有人下注，你要跟 10.0 bb，局里还有 4 个对手。</p>
+<p>一个真实例子（娱乐玩家机器人打的一手）：坐在 HJ 位，手牌 <span class="cards">7c Ac</span>，翻牌 <span class="cards">Jh Kd As</span>，底池 40.0 bb，前面有人下注，需跟注 10.0 bb，牌局中还有 4 个对手。</p>
 <svg class="ch" id="cDec" style="height:304px" role="img" aria-label="各动作的期望值和误差范围"></svg>
 <p class="note">点是平均收益，横线是 ±2 个标准误。每个动作推演 480 次（第一轮），差距大的再用 2700 次复核。</p>
 <div class="eq">EV(<var>a</var>) = <span class="frac"><span>1</span><span><var>N</var></span></span> Σ<sub><var>i</var>=1…<var>N</var></sub> 收益<sub><var>i</var></sub>(<var>a</var>)　　<var>SE</var> = <span class="frac"><span><var>s</var></span><span>√<var>N</var></span></span>
 <small>每次推演：先按对手到目前为止的动作，推断他可能是哪类玩家、拿哪些牌（贝叶斯：先验 × 这类人这样打的概率），抽一组；再把剩下的公共牌随机发完，对手按自己的打法行动，你后面的街由电脑常客代打，记下你这手的最终收益。真实发出的牌不参与。</small></div>
-<p>第一轮推演里，跟注的期望值是 <span class="hl">−16.3 bb</span>，弃牌是 0。换一批独立样本复核，跟注少赚 12.7 bb，是它标准误的 10.7 倍，远超门槛（差距 ≥ 1 bb 且 ≥ 2 倍标准误才记为失误），所以记一个失误。</p>
-<details class="data"><summary>看数据</summary><div class="scroll"><table><thead><tr><th>动作</th><th class="r">期望值 bb</th><th class="r">标准误</th></tr></thead><tbody>
+<p>第一轮推演里，跟注的期望值是 <span class="hl">−16.3 bb</span>，弃牌是 0。换一批独立样本复核，跟注损失 12.7 bb，是它标准误的 10.7 倍，远超门槛（差距 ≥ 1 bb 且 ≥ 2 倍标准误才记为失误），所以记一个失误。</p>
+<details class="data"><summary>查看数据</summary><div class="scroll"><table><thead><tr><th>动作</th><th class="r">期望值 bb</th><th class="r">标准误</th></tr></thead><tbody>
 <tr><td>弃牌</td><td class="r">0.0</td><td class="r">0.0</td></tr><tr><td>跟注</td><td class="r">−16.3</td><td class="r">2.6</td></tr><tr><td>加注到 25.0</td><td class="r">−19.0</td><td class="r">2.9</td></tr><tr><td>加注到 35.0</td><td class="r">−19.7</td><td class="r">2.7</td></tr><tr><td>加注到 79.0</td><td class="r">−12.7</td><td class="r">2.7</td></tr><tr><td>加注到 27.5</td><td class="r">−18.9</td><td class="r">3.0</td></tr>
 </tbody></table></div><p class="note">来源：这位机器人第 67 手的实际分析。翻前推演 600 / 3900 次，翻后 480 / 2700 次。</p></details>
 </div></details>
 
-<details class="sec" id="gap"><summary><h3>3. 一场的两本账：差距和失误</h3><p>差距 = 你比电脑常客每百手少赚的期望值；失误 = 被判定为错的那些决定丢掉的期望值。</p></summary><div class="body">
+<details class="sec" id="gap"><summary><h3>3. 两项指标：差距和失误</h3><p>差距 = 你比电脑常客每百手损失的期望值；失误 = 被判定为失误的决策所损失的期望值。</p></summary><div class="body">
 <div class="eq"><var>gap</var> = <span class="frac"><span>100</span><span><var>H</var></span></span> Σ<sub>每个决定</sub> [ EV(常客的选择) − EV(你的选择) ]
 <small><var>H</var> 是 75 手里分析完成的手数，普通牌和关键局面都算；关键局面开头系统替你打好的几步不算你的决定。常客在一个局面可能混合几种打法，取他的平均。你打得比他好时这一项是负的，会把分数往上拉。</small></div>
 <div class="eq"><var>loss</var> = <span class="frac"><span>100</span><span><var>H</var></span></span> Σ<sub>记为失误的决定</sub> [ EV(最好的选择) − EV(你的选择) ]
 <small>只算过了门槛的失误：差距至少 1 bb、至少 2 倍标准误，翻后还要占底池 3% 以上；常客自己也会有 15% 以上概率这么打的局面不算错。</small></div>
-<p>两本账各有盲区。<var>gap</var> 把每一步都拿来比，信息多但噪声大；<var>loss</var> 只看明确的错误，稳但看不到你比常客打得好的地方。第 5 节用回归决定各占多少。</p>
-<p>修掉两处信息泄露之后（牌桌上的电脑认得出你座位上是哪种打法；参照动作偷看了对手的真实类型），<var>gap</var> 和真实差距同向，但偏大：40 种混合打法里，真实胜率比常客每低 1 bb/100，平均 <var>gap</var> 多 1.3 bb/100（理想是 1）。第 5 节按真实胜率折算分数，这个比例会一起校正。</p>
+<p>两项指标各有局限。<var>gap</var> 比较每一步决策，信息量大但噪声较高；<var>loss</var> 仅统计明确的失误，结果稳定，但无法反映你优于常客的部分。第 5 节用回归确定两者的权重。</p>
+<p>修掉两处信息泄露之后（牌桌上的电脑牌手可识别你座位的打法类型；参照动作使用了对手的真实类型），<var>gap</var> 和真实差距同向，但偏大：40 种混合打法里，真实胜率比常客每低 1 bb/100，平均 <var>gap</var> 多 1.3 bb/100（理想是 1）。第 5 节按真实胜率折算分数，这个比例会一起校正。</p>
 </div></details>
 
-<details class="sec" id="truth"><summary><h3>4. 真实胜率：用长跑当标准答案</h3><p>51 种打法在检测用的同一桌上各打 25 万到 200 万手，电脑牌手的胜率误差在 ±10 bb/100 以内。</p></summary><div class="body">
-<p>11 种电脑牌手，加上 40 种把两种类型的参数随机混合出来的打法，分别坐上你的座位，在检测用的那桌长跑，得到真实胜率。牌桌上的电脑看不到你座位上是哪种打法，和真人来测时一样。混合打法是为了检验：分数对没见过的打法是否也准。</p>
+<details class="sec" id="truth"><summary><h3>4. 真实胜率：以长期模拟为基准</h3><p>51 种打法在检测用的同一桌上各打 25 万到 200 万手，电脑牌手的胜率误差在 ±10 bb/100 以内。</p></summary><div class="body">
+<p>11 种电脑牌手，加上 40 种把两种类型的参数随机混合出来的打法，分别坐上你的座位，在检测所用的牌桌上长期模拟，得到真实胜率。牌桌上的电脑看不到你座位上是哪种打法，和真人来测时一样。混合打法是为了检验：分数对没见过的打法是否也准。</p>
 <div class="eq">胜率 = <span class="frac"><span>Σ 净输赢</span><span>手数</span></span> × 100　　95% 区间 = 胜率 ± 1.96 × <span class="frac"><span><var>s</var><sub>每手</sub></span><span>√手数</span></span> × 100</div>
 <div class="scroll"><table><thead><tr><th>打法</th><th class="r">手数</th><th class="r">胜率 bb/100</th><th class="r">95% 区间</th></tr></thead><tbody>
 <tr><td>电脑常客</td><td class="r">200 万</td><td class="r">+26.7</td><td class="r">±2.6</td></tr><tr><td>强常客</td><td class="r">100 万</td><td class="r">+20.1</td><td class="r">±3.9</td></tr><tr><td>同桌常客</td><td class="r">200 万</td><td class="r">+18.7</td><td class="r">±2.6</td></tr><tr><td>陷阱型</td><td class="r">100 万</td><td class="r">+17.6</td><td class="r">±3.4</td></tr><tr><td>紧弱型</td><td class="r">100 万</td><td class="r">+12.7</td><td class="r">±2.3</td></tr><tr><td>容易上头</td><td class="r">100 万</td><td class="r">−0.3</td><td class="r">±4.9</td></tr><tr><td>过度弃牌</td><td class="r">100 万</td><td class="r">−14.8</td><td class="r">±1.0</td></tr><tr><td>娱乐玩家</td><td class="r">100 万</td><td class="r">−15.9</td><td class="r">±4.1</td></tr><tr><td>短码玩家</td><td class="r">100 万</td><td class="r">−45.6</td><td class="r">±6.3</td></tr><tr><td>跟注站</td><td class="r">100 万</td><td class="r">−104.9</td><td class="r">±4.8</td></tr><tr><td>疯子</td><td class="r">100 万</td><td class="r">−110.0</td><td class="r">±9.6</td></tr>
@@ -127,9 +127,9 @@ details.data>summary{cursor:pointer;color:var(--brass);font-size:14px;min-height
 <small>换刻度（分段直线，只改刻度、不改排序）：原始 20 → 20，60 → 80，96 → 96。原始分 <var>s</var> ≤ 60 时 显示分 = 20 + 1.5(<var>s</var> − 20)；<var>s</var> &gt; 60 时 显示分 = 80 + (<var>s</var> − 60) × 16/36。</small></div>
 <p>每场检测算一个综合指标 <var>z</var>，再折成分数：</p>
 <div class="eq"><var>z</var> = <var>e</var> + <var>a</var>·<span class="frac"><span><var>gap</var></span><span>100</span></span> + <var>d</var>·<span class="frac"><span><var>loss</var></span><span>100</span></span> + <var>b</var>·(<var>p</var> − 0.8) + <var>c</var>·<span class="frac"><span>准确率 − 88</span><span>10</span></span>　　原始分 = 20 + <span class="frac"><span>76</span><span>1 + e<sup>−<var>z</var></sup></span></span>
-<small><var>gap</var> 是 75 手里你比常客每百手少赚的期望值（截在 −150 到 300），<var>loss</var> 是失误账（截在 400）；<var>p</var> 是 30 个关键局面做对的比例；准确率见第 3 节下方的说明。参数用单纯形法（Nelder–Mead）搜索，要求每个参数的方向说得通：差距和失误越大分越低，关键局面做对越多、准确率越高分越高。目标函数直接在换刻度后的分数上算：Σ (平均分 − 目标分)² + 0.3 × 单场分数的方差，两种常客（电脑常客、同桌常客）的权重加大到 6 倍，目标各加 2.5 分，让两者平均落在 80 左右。只用 11 种电脑牌手拟合，40 种混合打法留作检验。</small></div>
+<small><var>gap</var> 是 75 手中你比常客每百手损失的期望值（截在 −150 到 300），<var>loss</var> 是失误指标（截在 400）；<var>p</var> 是 30 个关键局面做对的比例；准确率见第 3 节下方的说明。参数用单纯形法（Nelder–Mead）搜索，要求每个参数的方向合理：差距和失误越大分越低，关键局面做对越多、准确率越高分越高。目标函数直接在换刻度后的分数上算：Σ (平均分 − 目标分)² + 0.3 × 单场分数的方差，两种常客（电脑常客、同桌常客）的权重加大到 6 倍，目标各加 2.5 分，让两者平均落在 80 左右。只用 11 种电脑牌手拟合，40 种混合打法留作检验。</small></div>
 <div class="eq">结果：<var>a</var> = −1.19，<var>d</var> = −0.516，<var>b</var> = 8.59，<var>c</var> = 0.37，<var>e</var> = 0.10
-<small>关键局面正确率每高 10 个百分点，<var>z</var> 加 0.86，相当于每百手少亏 72 bb。转牌被领先下注时，拿一对跟注不再因为没加注判错，各种打法的平均分都高了约 2 分，所以只把 <var>e</var> 从 0.23 调到 0.10，让常客回到原来的位置，其他参数不动。</small></div>
+<small>关键局面正确率每高 10 个百分点，<var>z</var> 加 0.86，相当于每百手减少损失 72 bb。转牌被领先下注时，拿一对跟注不再因为没加注判错，各种打法的平均分都高了约 2 分，所以只把 <var>e</var> 从 0.23 调到 0.10，让常客回到原来的位置，其他参数不动。</small></div>
 <div class="legend"><span><i style="background:var(--s1)"></i>新分数</span><span><i style="background:var(--s2)"></i>上一版</span><span><i style="background:#6f7f77"></i>目标曲线</span></div>
 <svg class="ch" id="cFit" style="height:300px" role="img" aria-label="11 种打法的真实胜率和分数：新分数更贴近目标曲线"></svg>
 <p class="note">横轴：真实胜率 bb/100，低于 −120 的画在最左端。纵轴：平均分。上一版是 2026 年 12 月 16 日之前的牌桌和公式：那时电脑牌手在转牌、河牌弃得太多。两版各用自己牌桌上的检测和真实胜率，曲线画的是新版的目标。</p>
@@ -142,7 +142,7 @@ details.data>summary{cursor:pointer;color:var(--brass);font-size:14px;min-height
 <tr><td>同一打法单场分数的标准差</td><td class="r">16.4</td><td class="r">16.9</td></tr>
 </tbody></table></div>
 <p class="note">误差是平均分与目标分之差的均方根。</p>
-<details class="data"><summary>看全部 51 种打法</summary><div class="scroll"><table><thead><tr><th>打法</th><th class="r">胜率</th><th class="r">目标</th><th class="r">上一版</th><th class="r">新</th><th class="r">场数</th></tr></thead><tbody>
+<details class="data"><summary>查看全部 51 种打法</summary><div class="scroll"><table><thead><tr><th>打法</th><th class="r">胜率</th><th class="r">目标</th><th class="r">上一版</th><th class="r">新</th><th class="r">场数</th></tr></thead><tbody>
 <tr><td>混合打法 4</td><td class="r">+32.0</td><td class="r">82</td><td class="r">83</td><td class="r">72</td><td class="r">6</td></tr><tr><td>混合打法 30</td><td class="r">+30.1</td><td class="r">82</td><td class="r">83</td><td class="r">81</td><td class="r">6</td></tr><tr><td>电脑常客</td><td class="r">+26.7</td><td class="r">81</td><td class="r">79</td><td class="r">83</td><td class="r">20</td></tr><tr><td>混合打法 14</td><td class="r">+25.8</td><td class="r">81</td><td class="r">86</td><td class="r">87</td><td class="r">6</td></tr><tr><td>混合打法 25</td><td class="r">+23.2</td><td class="r">80</td><td class="r">74</td><td class="r">75</td><td class="r">6</td></tr><tr><td>混合打法 26</td><td class="r">+20.9</td><td class="r">79</td><td class="r">77</td><td class="r">69</td><td class="r">6</td></tr><tr><td>混合打法 27</td><td class="r">+20.3</td><td class="r">78</td><td class="r">76</td><td class="r">63</td><td class="r">6</td></tr><tr><td>强常客</td><td class="r">+20.1</td><td class="r">78</td><td class="r">74</td><td class="r">81</td><td class="r">20</td></tr><tr><td>同桌常客</td><td class="r">+18.7</td><td class="r">77</td><td class="r">80</td><td class="r">77</td><td class="r">20</td></tr><tr><td>陷阱型</td><td class="r">+17.6</td><td class="r">76</td><td class="r">74</td><td class="r">70</td><td class="r">20</td></tr><tr><td>混合打法 23</td><td class="r">+15.8</td><td class="r">74</td><td class="r">65</td><td class="r">64</td><td class="r">6</td></tr><tr><td>混合打法 5</td><td class="r">+15.2</td><td class="r">74</td><td class="r">79</td><td class="r">77</td><td class="r">6</td></tr><tr><td>混合打法 9</td><td class="r">+14.9</td><td class="r">73</td><td class="r">67</td><td class="r">68</td><td class="r">6</td></tr><tr><td>混合打法 17</td><td class="r">+14.3</td><td class="r">73</td><td class="r">57</td><td class="r">54</td><td class="r">6</td></tr><tr><td>混合打法 28</td><td class="r">+13.6</td><td class="r">72</td><td class="r">59</td><td class="r">70</td><td class="r">6</td></tr><tr><td>混合打法 32</td><td class="r">+13.6</td><td class="r">72</td><td class="r">78</td><td class="r">73</td><td class="r">6</td></tr><tr><td>紧弱型</td><td class="r">+12.7</td><td class="r">72</td><td class="r">72</td><td class="r">74</td><td class="r">20</td></tr><tr><td>混合打法 11</td><td class="r">+12.6</td><td class="r">72</td><td class="r">80</td><td class="r">70</td><td class="r">6</td></tr><tr><td>混合打法 24</td><td class="r">+12.0</td><td class="r">71</td><td class="r">66</td><td class="r">70</td><td class="r">6</td></tr><tr><td>混合打法 12</td><td class="r">+10.1</td><td class="r">70</td><td class="r">65</td><td class="r">69</td><td class="r">6</td></tr><tr><td>混合打法 6</td><td class="r">+9.6</td><td class="r">69</td><td class="r">60</td><td class="r">84</td><td class="r">6</td></tr><tr><td>混合打法 0</td><td class="r">+8.4</td><td class="r">68</td><td class="r">75</td><td class="r">72</td><td class="r">6</td></tr><tr><td>混合打法 1</td><td class="r">+8.1</td><td class="r">68</td><td class="r">71</td><td class="r">73</td><td class="r">6</td></tr><tr><td>混合打法 39</td><td class="r">+7.0</td><td class="r">67</td><td class="r">73</td><td class="r">62</td><td class="r">6</td></tr><tr><td>混合打法 21</td><td class="r">+5.9</td><td class="r">66</td><td class="r">69</td><td class="r">64</td><td class="r">6</td></tr><tr><td>混合打法 33</td><td class="r">+5.7</td><td class="r">66</td><td class="r">73</td><td class="r">78</td><td class="r">6</td></tr><tr><td>混合打法 2</td><td class="r">+5.1</td><td class="r">66</td><td class="r">60</td><td class="r">65</td><td class="r">6</td></tr><tr><td>混合打法 38</td><td class="r">+1.3</td><td class="r">63</td><td class="r">68</td><td class="r">61</td><td class="r">6</td></tr><tr><td>混合打法 37</td><td class="r">+0.2</td><td class="r">62</td><td class="r">78</td><td class="r">73</td><td class="r">6</td></tr><tr><td>容易上头</td><td class="r">−0.3</td><td class="r">61</td><td class="r">67</td><td class="r">61</td><td class="r">20</td></tr><tr><td>混合打法 8</td><td class="r">−0.6</td><td class="r">61</td><td class="r">57</td><td class="r">48</td><td class="r">6</td></tr><tr><td>混合打法 10</td><td class="r">−8.3</td><td class="r">56</td><td class="r">57</td><td class="r">43</td><td class="r">6</td></tr><tr><td>过度弃牌</td><td class="r">−14.8</td><td class="r">51</td><td class="r">50</td><td class="r">53</td><td class="r">20</td></tr><tr><td>混合打法 36</td><td class="r">−14.9</td><td class="r">51</td><td class="r">50</td><td class="r">56</td><td class="r">6</td></tr><tr><td>娱乐玩家</td><td class="r">−15.9</td><td class="r">51</td><td class="r">63</td><td class="r">65</td><td class="r">20</td></tr><tr><td>混合打法 19</td><td class="r">−17.3</td><td class="r">50</td><td class="r">51</td><td class="r">56</td><td class="r">6</td></tr><tr><td>混合打法 20</td><td class="r">−19.8</td><td class="r">48</td><td class="r">59</td><td class="r">67</td><td class="r">6</td></tr><tr><td>混合打法 16</td><td class="r">−24.6</td><td class="r">45</td><td class="r">59</td><td class="r">66</td><td class="r">6</td></tr><tr><td>混合打法 31</td><td class="r">−29.0</td><td class="r">43</td><td class="r">60</td><td class="r">58</td><td class="r">6</td></tr><tr><td>混合打法 3</td><td class="r">−31.7</td><td class="r">42</td><td class="r">77</td><td class="r">51</td><td class="r">6</td></tr><tr><td>短码玩家</td><td class="r">−45.6</td><td class="r">36</td><td class="r">50</td><td class="r">38</td><td class="r">20</td></tr><tr><td>混合打法 29</td><td class="r">−49.0</td><td class="r">34</td><td class="r">68</td><td class="r">41</td><td class="r">6</td></tr><tr><td>混合打法 7</td><td class="r">−57.9</td><td class="r">32</td><td class="r">36</td><td class="r">47</td><td class="r">6</td></tr><tr><td>混合打法 22</td><td class="r">−58.2</td><td class="r">32</td><td class="r">38</td><td class="r">39</td><td class="r">6</td></tr><tr><td>混合打法 35</td><td class="r">−65.4</td><td class="r">30</td><td class="r">52</td><td class="r">31</td><td class="r">6</td></tr><tr><td>混合打法 15</td><td class="r">−74.5</td><td class="r">28</td><td class="r">27</td><td class="r">32</td><td class="r">6</td></tr><tr><td>混合打法 18</td><td class="r">−81.7</td><td class="r">26</td><td class="r">40</td><td class="r">27</td><td class="r">6</td></tr><tr><td>混合打法 34</td><td class="r">−101.7</td><td class="r">24</td><td class="r">25</td><td class="r">31</td><td class="r">6</td></tr><tr><td>跟注站</td><td class="r">−104.9</td><td class="r">23</td><td class="r">38</td><td class="r">31</td><td class="r">20</td></tr><tr><td>混合打法 13</td><td class="r">−109.1</td><td class="r">23</td><td class="r">44</td><td class="r">25</td><td class="r">6</td></tr><tr><td>疯子</td><td class="r">−110.0</td><td class="r">23</td><td class="r">40</td><td class="r">31</td><td class="r">20</td></tr>
 </tbody></table></div></details>
 </div></details>
@@ -150,30 +150,30 @@ details.data>summary{cursor:pointer;color:var(--brass);font-size:14px;min-height
 <details class="sec" id="band"><summary><h3>6. 水平的 80% 置信区间</h3><p>报告里「水平 80% 置信区间 X–Y」实测覆盖 82%；不放宽之前只有 49%。</p></summary><div class="body">
 <p>75 手估出的差距有误差：一部分来自推演次数有限，一部分来自你拿到的牌和局面。区间按差距的标准误放宽，再套回分数公式：</p>
 <div class="eq"><var>h</var> = 2.2 × |<var>a</var>| × <span class="frac"><span>√( 1.28² × <var>SE</var>² + 8.5² )</span><span>100</span></span>　　区间 = [ 分数(<var>z</var> − <var>h</var>)，分数(<var>z</var> + <var>h</var>) ]
-<small><var>SE</var> 取差距的两种标准误里较大的一个（推演次数有限、发到的牌和局面）；1.28 是标准正态分布 80% 双侧分位数；8.5 是分析器估算差距的平均偏差（和暴力精算对照得到）；2.2 是下面实测后加的放宽系数。关键局面正确率的波动没有单独算，放宽系数把它一起吸收了。</small></div>
-<p>检验方法：11 种电脑牌手各测 20 次、40 种混合打法各测 2 次 75 手检测，共 460 场，看区间有多少次包住这种打法的平均分。</p>
+<small><var>SE</var> 取差距的两种标准误里较大的一个（推演次数有限、发到的牌和局面）；1.28 是标准正态分布 80% 双侧分位数；8.5 是分析器估算差距的平均偏差（与高精度计算对照得到）；2.2 是下面实测后加的放宽系数。关键局面正确率的波动没有单独算，已由放宽系数一并覆盖。</small></div>
+<p>检验方法：11 种电脑牌手各测 20 次、40 种混合打法各测 2 次 75 手检测，共 460 场，统计区间覆盖该打法平均分的比例。</p>
 <div class="bar"><span>放宽 ×1</span><span class="t"><i style="width:49%" class="o"></i></span><span class="num">49% · 20.5 分宽</span></div><div class="bar"><span>放宽 ×1.5</span><span class="t"><i style="width:67%" class="o"></i></span><span class="num">67% · 30.1 分宽</span></div><div class="bar"><span>放宽 ×2</span><span class="t"><i style="width:80%" class="o"></i></span><span class="num">80% · 38.6 分宽</span></div><div class="bar"><span>放宽 ×2.2</span><span class="t"><i style="width:82%"></i></span><span class="num">82% · 41.8 分宽</span></div>
 <p class="note">选 ×2.2：覆盖率最接近 80%，区间平均宽 41.8 分。460 场的覆盖率本身有约 ±4 个百分点的误差。</p>
 </div></details>
 
-<details class="sec" id="dims"><summary><h3>7. 五项能力：决定少就向总差距靠拢</h3><p>某一项决定太少时，不让三五个决定定生死，按样本多少在「这一项自己的账」和「总差距」之间加权。</p></summary><div class="body">
+<details class="sec" id="dims"><summary><h3>7. 五项能力：样本较少时向总差距收缩</h3><p>某项决策次数较少时，为避免个别决策影响过大，按样本量在「该项自身指标」和「总差距」之间加权。</p></summary><div class="body">
 <div class="eq"><var>d</var><sub>k</sub> = <span class="frac"><span><var>n</var><sub>k</sub>(<var>L</var><sub>k</sub> − <var>L̄</var><sub>k</sub>) + 30<var>w</var><sub>k</sub><var>gap</var></span><span><var>n</var><sub>k</sub> + 30</span></span><br>分数<sub>k</sub> = 20 + <span class="frac"><span>80</span><span>1 + e<sup><var>d</var><sub>k</sub> / (36.1 · <var>w</var><sub>k</sub>)</sup></span></span>
-<small><var>L</var><sub>k</sub> 是你这一项每百手的失误，<var>L̄</var><sub>k</sub> 是电脑常客同一项的平均。这是经验贝叶斯收缩：<var>n</var><sub>k</sub> 是这一项的决定数，30 相当于先验的「虚拟样本」。决定越多越相信这一项自己的账。<var>w</var><sub>k</sub> 是这一项在常客总失误里的占比（翻前 0.17、价值 0.57、防守 0.20、进攻 0.06）。算出来的分数再按第 5 节换刻度，电脑常客每一项约 80 分。<var>L̄</var><sub>k</sub> 按 75 手全部决定重测：翻前 17.9、价值 29.4、防守 33、进攻 11.7 bb/100。</small></div>
-<p>「诈唬与进攻」只数你自己翻后下注和加注的次数。以前把所有翻后决定都算进样本，几乎不进攻的人因为从不犯诈唬错误，这一项反而虚高到 80 多分。</p>
+<small><var>L</var><sub>k</sub> 是你这一项每百手的失误，<var>L̄</var><sub>k</sub> 是电脑常客同一项的平均。这是经验贝叶斯收缩：<var>n</var><sub>k</sub> 是这一项的决定数，30 相当于先验的「虚拟样本」。决策次数越多，该项自身指标的权重越高。<var>w</var><sub>k</sub> 是这一项在常客总失误里的占比（翻前 0.17、价值 0.57、防守 0.20、进攻 0.06）。算出来的分数再按第 5 节换刻度，电脑常客每一项约 80 分。<var>L̄</var><sub>k</sub> 按 75 手全部决定重测：翻前 17.9、价值 29.4、防守 33、进攻 11.7 bb/100。</small></div>
+<p>「诈唬与进攻」仅统计你翻后下注和加注的次数。此前将所有翻后决策计入样本，极少进攻的玩家因没有诈唬失误，该项得分被高估至 80 多分。</p>
 </div></details>
 
-<details class="sec" id="spots"><summary><h3>8. 关键局面：正确率计入总分</h3><p>30 个布置好的难题，电脑常客平均做对 92%，对应 80 分。</p></summary><div class="body">
+<details class="sec" id="spots"><summary><h3>8. 关键局面：正确率计入总分</h3><p>30 个预设的重点局面，电脑常客的平均正确率为 92%，对应 80 分。</p></summary><div class="body">
 <p>关键局面做对的比例 <var>p</var> 直接进第 5 节的总分公式（系数 <var>b</var>），这些手里你自己做的每个决定也算进 <var>gap</var>。报告里「关键局面」这一行单独显示的分数按下式折算：</p>
 <div class="eq">原始分 = 20 + <span class="frac"><span>80</span><span>1 + e<sup>(0.92 − <var>p</var>) / 0.1</sup></span></span>，再换刻度
 <small>0.92 是两种常客在 40 次检测、1200 个关键局面里的实测正确率。</small></div>
 <div class="scroll"><table><thead><tr><th>正确率</th><th class="r">50%</th><th class="r">60%</th><th class="r">70%</th><th class="r">80%</th><th class="r">92%</th><th class="r">95%</th><th class="r">100%</th></tr></thead><tbody><tr><td>分数</td><td class="r">22</td><td class="r">25</td><td class="r">32</td><td class="r">48</td><td class="r">80</td><td class="r">83</td><td class="r">87</td></tr></tbody></table></div>
 </div></details>
 
-<details class="sec" id="limits"><summary><h3>9. 这套方法测不准的地方</h3><p>参照物是电脑常客：赢法和它不一样的打法，分数会偏低。</p></summary><div class="body">
+<details class="sec" id="limits"><summary><h3>9. 方法的局限</h3><p>参照对象为电脑常客：盈利方式与其不同的打法，分数会偏低。</p></summary><div class="body">
 <ul class="pts">
-<li><b>相近的打法分不开。</b>电脑常客（+26.7）、强常客（+20.1）、同桌常客（+18.7）、陷阱型（+17.6）、紧弱型（+12.7）的真实胜率相差不到 15 bb/100，平均分在 70 到 83 之间，单场波动却有 17 分。一场检测能分清「常客」「娱乐玩家」「疯子和跟注站」这几档，分不清同一档里的高低。</li>
+<li><b>相近的打法难以区分。</b>电脑常客（+26.7）、强常客（+20.1）、同桌常客（+18.7）、陷阱型（+17.6）、紧弱型（+12.7）的真实胜率相差不到 15 bb/100，平均分在 70 到 83 之间，单场波动却有 17 分。单次检测可区分「常客」「娱乐玩家」「疯子和跟注站」等档位，无法区分同一档位内的高低。</li>
 <li><b>对手是模拟器里的电脑。</b>对手的打法、弃牌频率都来自模型，不是真实赌场的统计；真人牌桌上的期望值会不一样。</li>
-<li><b>一场 75 手噪声不小。</b>同一种打法单场分数的标准差约 16.9 分，相差十几分的两次检测不说明水平变了；想看准，多测几次取平均。</li>
+<li><b>一场 75 手的噪声较大。</b>同一种打法单场分数的标准差约 16.9 分，两次检测相差十几分，不足以说明水平变化；建议多次检测取平均值。</li>
 <li><b>推演里你后面的街由电脑常客代打。</b>你后续打得比它好或差，都算不进这一步的期望值。</li>
 </ul>
 </div></details>
