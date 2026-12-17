@@ -630,6 +630,12 @@ button.pri { background: linear-gradient(#dcc28c, #b8975c); border-color: #b8975
 #tabs button { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 56px; padding: 6px 2px 5px; border: 0; border-radius: 0; background: none; color: var(--mut); font-size: 12px; line-height: 1.3; white-space: nowrap; }
 #tabs svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 #tabs [aria-current] { color: var(--brass); font-weight: 600; } #tabs button:focus-visible { outline-offset: -3px; }
+.pracgo { margin: 0 0 8px; } .tact.one { grid-template-columns: 1fr; }
+.vip { border-color: #463d2a; } .vip .go { margin-top: 12px; } .vip .go[hidden] { display: none; }
+.viptab em { font-style: normal; color: var(--mut); } .viptab em.y { color: var(--brass); font-weight: 600; } .viptab > div:last-child { border-bottom: 0; }
+#spot .prn { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 30px; } #spot .prn span { white-space: nowrap; }
+#spot .prn button { min-height: 44px; margin: -5px -9px -5px 0; padding: 0 12px; border: 0; border-left: 1px solid #4d4330; border-radius: 0; background: none; font-size: 13px; white-space: nowrap; } #spot .prn em { font-style: normal; font-weight: 600; margin-left: 6px; color: var(--red); } #spot .prn em.y { color: var(--jade); }
+#spot .prn button::after { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 2px 2px 8px; border-right: 1.5px solid var(--mut); border-bottom: 1.5px solid var(--mut); transform: rotate(-45deg); }
 .pg .th1 { margin-bottom: 12px; } .meh { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .mego { margin: 0 0 14px; }
 /* ---------- faces at the nine-handed table and 形象说明 (2026-12-16) ---------- */
 .seat .face { display: block; position: relative; z-index: 0; width: 74px; height: 74px; min-height: 0; margin: 0 auto -20px; padding: 0; border: 1px solid #4a4334; border-radius: 50%; overflow: hidden; background: #0c0c0e; }
@@ -5689,7 +5695,7 @@ HU.isAuthor = function (id) { return id === 'author_fun' || id === 'author_ult';
 // a regular of the 1/2 table (pro/cast.js), id 'cast_<person>': free, his own pages and summary in pro/cast_ui.js
 HU.isCast = function (id) { return /^cast_/.test(String(id)); };
 HU.byId = function (id) { if (HU.isAuthor(id)) return PK.HU_AUTHOR; if (HU.isCast(id)) { const c = PRO.CAST && PRO.CAST.byId(id.slice(5)); return c ? { id: id, zh: c.zh, type: c.type, depth: c.depth, hands: [] } : null; } return (PK.HU_PROS || []).filter(function (p) { return p.id === id; })[0] || null; };
-HU.all = function () { return !!(PRO.planAll && PRO.planAll()); };          // the all-in plan of pro/app.js opens every pro
+HU.all = function () { return !!(PRO.planAll && PRO.planAll()); };          // a membership (pro/app.js) opens every pro
 HU.unlocked = function (id) { if (HU.all() || HU.isAuthor(id) || HU.isCast(id)) return true; const u = get(LS_UN) || {}; return !!u[id]; };
 HU.unlock = function (id, m) { const u = get(LS_UN) || {}; u[id] = { at: Date.now(), m: m }; set(LS_UN, u); };
 /* per pro: free hands used, matches, wins, net bb, replays seen */
@@ -5709,8 +5715,8 @@ HU.lobby = function (el, go) {
   const P = PK.HU_PROS || [], all = HU.all();
   let h = '<div class="r-top"><span class="t">单挑职业牌手</span><button id="huHome" class="ghost">返回</button></div>' +
     '<section class="huhead"><h1>和职业牌手单挑</h1><p>每位牌手的 AI 按他公开记录的真实数据和真实手牌调参：翻前范围对准统计数，翻后倾向用他有记录的牌局校准。另有「名局重演」，坐进他真实牌局里对手的位置，原样复盘。</p>' +
-    '<div class="hunote">' + (all ? '已解锁全部功能：' + P.length + ' 位都不限局数，名局全部可玩' : '每位 ¥' + HU.PRICE + '，永久解锁；单挑前 ' + HU.TRIAL + ' 手免费，名局重演第一手免费。') + '</div></section>' +
-    (all ? '' : '<div class="plans huplans">' + PRO.planBtn('all', false, '永久解锁全部功能', P.length + ' 位职业牌手单挑 + 以后每次检测的报告', PRO.PRICE.all) + '</div>') + '<div class="hulist">';
+    '<div class="hunote">' + (all ? '会员：' + P.length + ' 位都不限局数，名局全部可玩，' + PRO.vipTill() : '每位 ¥' + HU.PRICE + '，永久解锁；开会员期内 ' + P.length + ' 位全开。单挑前 ' + HU.TRIAL + ' 手免费，名局重演第一手免费。') + '</div></section>' +
+    (all ? '' : '<div class="plans huplans">' + PRO.planBtn('all', false, '会员一个月', PRO.vipSub(), PRO.PRICE.all) + '</div>') + '<div class="hulist">';
   P.forEach(function (p) {
     const L = HU.log(p.id), un = HU.unlocked(p.id);
     h += '<button class="hucard" data-id="' + p.id + '">' + photo(p) +
@@ -5765,29 +5771,11 @@ HU.page = function (el, id, go) {
 /* ---------------------------------------------------------------- the ¥5 unlock (a demonstration, nothing is charged) */
 /* id = one pro (the sheet then offers him alone or the all-in plan), or null for the all-in plan only */
 HU.pay = function (id, done) {
-  const p = id ? HU.byId(id) : null, nAll = (PK.HU_PROS || []).length;
-  let method = 'wx', plan = p ? 'pro' : 'all';
-  const draw = function () {
-    const amt = plan === 'all' ? PRO.PRICE.all : HU.PRICE;
-    PRO.sheet('<h3>' + (p ? '解锁 ' + esc(p.zh) : '解锁全部功能') + '<button data-close>关闭</button></h3>' +
-      '<div class="plans">' + (p ? PRO.planBtn('pro', plan === 'pro', '只解锁 ' + esc(p.zh), '单挑不限局数 + ' + p.hands.length + ' 手名局重演 · 永久', HU.PRICE) : '') +
-      PRO.planBtn('all', plan === 'all', '永久解锁全部功能', nAll + ' 位职业牌手单挑 + 以后每次检测的报告', PRO.PRICE.all) + '</div>' +
-      '<div class="methods"><button data-m="wx" class="' + (method === 'wx' ? 'on' : '') + '"><span class="badge" style="background:#1aad19">微</span><span style="flex:1">微信支付</span><span class="dot"></span></button>' +
-      '<button data-m="ali" class="' + (method === 'ali' ? 'on' : '') + '"><span class="badge" style="background:#1677ff">支</span><span style="flex:1">支付宝</span><span class="dot"></span></button></div>' +
-      '<button class="pri paybtn" id="huPayGo">确认支付 ¥' + amt + '</button><p class="fine">演示版，不会真的扣款</p>');
-    document.querySelectorAll('#sheetBox [data-plan]').forEach(function (b) { b.onclick = function () { plan = b.dataset.plan; draw(); }; });
-    document.querySelectorAll('#sheetBox [data-m]').forEach(function (b) { b.onclick = function () { method = b.dataset.m; draw(); }; });
-    document.getElementById('huPayGo').onclick = function () {
-      document.getElementById('sheetBox').innerHTML = '<div class="spin"></div><p style="text-align:center;margin:0 0 20px">正在支付…</p>';
-      setTimeout(function () {
-        if (plan === 'all') PRO.buyAll(method); else HU.unlock(id, method);
-        PRO.sheet('<div class="okmark">✓</div><p style="text-align:center;font-size:18px;font-weight:700;margin:0">' + (plan === 'all' ? '全部功能已永久解锁' : '已解锁 ' + esc(p.zh)) + '</p><p class="fine" style="margin:6px 0 18px">' +
-          (plan === 'all' ? nAll + ' 位职业牌手单挑和以后每次检测的完整报告都不再收费' : '单挑和名局重演都不再限制') + '</p><button class="pri paybtn" id="huPayOk">好</button>');
-        document.getElementById('huPayOk').onclick = function () { document.getElementById('sheet').classList.remove('on'); done(); };
-      }, 1200);
-    };
-  };
-  draw();
+  const p = id ? HU.byId(id) : null; if (!p) { PRO.vip(done); return; }
+  PRO.pay({ title: '解锁 ' + esc(p.zh), plan: 'pro', price: function (k) { return k === 'all' ? PRO.PRICE.all : HU.PRICE; }, done: done,
+    body: function (k) { return '<div class="plans">' + PRO.planBtn('pro', k === 'pro', '只解锁 ' + esc(p.zh), '单挑不限局数 + ' + p.hands.length + ' 手名局重演 · 永久', HU.PRICE) + PRO.planBtn('all', k === 'all', '会员一个月', PRO.vipSub(), PRO.PRICE.all) + '</div>'; },
+    buy: function (k, m) { if (k === 'all') PRO.buyAll(m); else HU.unlock(id, m); },
+    ok: function (k) { return k === 'all' ? PRO.vipOk() : ['已解锁 ' + esc(p.zh), '单挑和名局重演都不再限制']; } });
 };
 
 /* ---------------------------------------------------------------- end of a match */
@@ -7425,6 +7413,22 @@ function verdict() {
   const el = page(h, title, R.mode === 'drill' ? '' : ''); $('#train').scrollTop = y;
   el.querySelector('#tNext').onclick = goNext; el.querySelector('#tAgain').onclick = again;
 }
+/* the practice table (app.js): the judge, the mistakes book, and one hand's page without a round around it */
+T.day = day; T.judge = judge;
+T.keep = function (rec, an, seed) { if (!an.decisions.some(PK.countedLoss)) return; const b = book(); addMistakes(b, rec, an, seed, ''); bookSave(b); };
+T.review = function (rec, an, title, back) {
+  const J = { rec: rec, an: an, done: true, E: {} }, hero = rec.heroSeat, net = rec.result.net[hero], bad = an.decisions.filter(PK.countedLoss); let L = 0; bad.forEach(function (D) { L += D.loss / BBV; });
+  const draw = function () {
+    R = null; T._rv = draw;
+    const el = page('<section class="pcard tsum"><div class="cs">' + [rec.deck[2 * hero], rec.deck[2 * hero + 1]].map(function (c) { return card(c); }).join('') + (rec.board.length ? '<span class="sep"></span>' + rec.board.map(function (c) { return card(c); }).join('') : '') + '</div>' +
+      '<div class="tbig">' + (bad.length ? bad.length + ' 处打错' + tag('bad', L) : an.decisions.length ? '打对了' : '这手明显该弃，不用细算') + '</div>' + (bad.length ? '<p class="mut">已记进错题本。</p>' : '') +
+      '<p class="mut tnet">这手' + (net > 0 ? '赢了 $' + net : net < 0 ? '输了 $' + -net : '不输不赢') + '，输赢不影响判定。</p></section>' + an.decisions.map(function (D, i) { return decCard(J, D, i); }).join('') +
+      '<details class="cardx tlog"><summary>看整手牌和对手类型</summary><div>' + PK.handLines(rec, cfgOf(), { types: true }).map(function (l) { return '<div class="ln ' + l.k + '">' + esc(l.text) + '</div>'; }).join('') + '</div></details>' +
+      '<div class="tact one"><button class="pri" id="tNext">接着打</button></div>', title, '接着打');
+    const go = function () { T._rv = null; back(); }; T._back = go; el.querySelector('#tNext').onclick = go;
+  };
+  draw();
+};
 function goNext() {
   if (R.mode === 'daily') { if (R.daily.i < 2) playDaily(R.daily.d, R.daily.i + 1, R.redo); else T.open('daily'); return; }
   if (R.mode === 'book') { const x = nextItem(); if (x) playItem(x); else T.open('book'); return; }
@@ -7469,7 +7473,7 @@ function rateTxt(o) { return o && o[0] ? pc(o[1] / o[0]) : ''; }
 T.hub = function (el) {
   const t = tr(), w = weak(), D = lastD(), open = D && TB().repOpen(TB().repId(D)), b = book(), na = b.a.filter(function (x) { return openRep(x.r); }).length;
   const dl = daily(), a = dl.days[day()] || [], n = streak(dl), okd = a.reduce(function (x, y) { return x + y; }, 0);
-  let h = '<h1 class="th1">训练</h1><div class="thome"><button class="day" data-tr="daily"><b>每日三题</b><small>' + (a.length === 3 ? '今天 ' + okd + ' / 3 对' : a.length ? '今天做了 ' + a.length + ' / 3' : '今天还没做') + (n ? ' · 连续 ' + n + ' 天' : '') + '</small></button>' +
+  let h = '<h1 class="th1">训练</h1><div class="go pracgo"><button class="hubtn" data-prac>无限练习桌<small>' + TB().pracTxt() + '</small></button></div><div class="thome"><button class="day" data-tr="daily"><b>每日三题</b><small>' + (a.length === 3 ? '今天 ' + okd + ' / 3 对' : a.length ? '今天做了 ' + a.length + ' / 3' : '今天还没做') + (n ? ' · 连续 ' + n + ' 天' : '') + '</small></button>' +
     '<button data-tr="book"><b>错题本</b><small>' + (na ? na + ' 处待改' : '判错的牌自动记入') + '</small></button><button data-tr="ranges"><b>常客范围表</b><small>翻前，按位置查</small></button></div>' +
     '<h3 class="sech">专项训练</h3><p class="tsub">只练关键局面，不动没打完的检测，也不影响分数。每打完一手，马上算出每个选项值多少。</p><div class="go">';
   const bw = w.length ? '<button class="pri" data-p="weak"><span>按我的弱项</span><small>' + w.map(function (x, i) { return '<span>' + esc(SP[x.k].zh) + (i < w.length - 1 ? '、' : '') + '</span>'; }).join('<wbr>') + '</small></button>'
@@ -7479,6 +7483,7 @@ T.hub = function (el) {
     const o = t.k[k]; return '<button data-p="' + k + '"><span class="x"><b>' + esc(SP[k].zh) + '</b><small>' + esc(SP[k].tip) + '</small></span><span class="r">' + (o ? '<b class="num">' + rateTxt(o) + '</b><small>' + o[0] + ' 题</small>' : '<small>没练过</small>') + '</span></button>';
   }).join('') + '</div>';
   el.innerHTML = h;
+  el.querySelector('[data-prac]').onclick = TB().pracGo;
   el.querySelectorAll('[data-p]').forEach(function (x) { x.onclick = function () { startDrill(x.dataset.p); }; });
 };
 
@@ -7537,6 +7542,8 @@ T.me = function (el, badge, links) {
     h += '<section class="cardx"><h2>真实输赢<small>' + N + ' 手普通牌，关键局面不计</small></h2><div class="big2"><b class="num" style="color:var(--ink)">' + sg(w.mean) + '</b><span>bb / 100 手，合计 ' + sg(S, 1) + ' bb</span></div><div class="tch" id="tCW"></div>' +
       '<p class="tnote">' + N + ' 手的波动很大：单手的标准差约 ' + w.sd.toFixed(0) + ' bb，按这个手数，长期水平有 95% 的把握落在 ' + sg(lo) + ' 到 ' + sg(hi) + ' bb / 100 手之间' + (lo < 0 && hi > 0 ? '，输赢的方向都还定不下来' : '') + '。想把误差缩到 ±10，要打约 ' + (Math.round(w.need / 1000) / 10).toFixed(1).replace(/\.0$/, '') + ' 万手。判断水平看上面的分数。</p></section>';
   }
+  const pr = TB().pracLog();
+  if (pr.N) h += '<section class="cardx"><h2>练习桌<small>' + pr.N + ' 手</small></h2><p style="margin:0">合计 ' + sg(pr.net, 1) + ' bb。判错 ' + pr.bad + ' 处，一共少赚 ' + f1(pr.loss) + ' bb，平均每百手 ' + f1(100 * pr.loss / pr.N) + ' bb。</p></section>';
   h += '<section class="cardx"><h2>训练正确率<small>最近 10 题的走势</small></h2>' + (t.log.length ? '<div class="tkr">' + KINDS.map(function (k, i) { const o = t.k[k]; return '<button data-k="' + i + '"' + (o ? '' : ' disabled') + ' aria-expanded="false"><span class="x"><b>' + esc(SP[k].zh) + '</b><small>' + (o ? o[0] + ' 题' : '没练过') + '</small></span><span class="tsp"></span><b class="num">' + (o ? rateTxt(o) : '—') + '</b></button><p class="tkd" hidden></p>'; }).join('') + '</div>'
     : '<p style="margin:0 0 12px">还没练过。每种局面做几题，这里会画出正确率的变化。</p><div class="go"><button data-tr="train">去训练</button></div>') + '</section>';
   h += '<section class="cardx"><h2>单挑战绩</h2>' + (hu.length ? '<div class="hutab thu"><div class="th"><span></span><span>胜负</span><span>累计</span></div>' + hu.map(function (r) { return '<div><span>' + esc(r[0]) + '</span><b>' + r[1] + '</b><b>' + r[2] + '</b></div>'; }).join('') + '</div>' : '<p style="margin:0">还没有打完的单挑。</p>') + '</section>';
@@ -7644,7 +7651,7 @@ T.open = function (p, arg) {
   if (p === 'daily') { R = null; dailyPage(); }
   else if (p === 'book') { R = null; bookPage(arg || ''); }
   else if (p === 'record') { R = null; TB().tab('me'); }
-  else if (p === 'ranges') { T._back = R && R.J && R.J.open ? function () { verdict(); } : TB().home; rangesPage(arg); }
+  else if (p === 'ranges') { T._back = R && R.J && R.J.open ? function () { verdict(); } : T._rv || TB().home; rangesPage(arg); }
   else { R = null; TB().tab('train'); }
 };
 document.addEventListener('click', function (e) {
@@ -7667,7 +7674,8 @@ document.addEventListener('keydown', function (e) {
 const PK = window.PK, PRO = window.PRO;
 const $ = function (s) { return document.querySelector(s); };
 const esc = PRO.esc;
-const LS_HU = 'pkpro_hu_sess_v1', LS_SESS = 'pkpro_sess_v1', LS_LAST = 'pkpro_last_v1', LS_PAID = 'pkpro_paid_v1', LS_PREF = 'pkpro_pref_v1';
+const LS_HU = 'pkpro_hu_sess_v1', LS_SESS = 'pkpro_sess_v1', LS_LAST = 'pkpro_last_v1', LS_PAID = 'pkpro_paid_v1', LS_PREF = 'pkpro_pref_v1', LS_PRAC = 'pkpro_prac_v1', LS_PLOG = 'pkpro_prac_log_v1';
+const PRAC_FREE = 10;          // hands a day at the practice table without a membership
 /* [bot delay, delay once the hero is out, pause before the next hand, pause when the hero saw the end] */
 const SPEED = { mid: [420, 80, 1100, 2600], fast: [200, 30, 650, 1800], max: [60, 0, 350, 1300] };
 const ST_ZH = ['翻前', '翻牌', '转牌', '河牌'];
@@ -7686,16 +7694,28 @@ function vis(sel, on) { const el = $(sel); if (PHONE.matches) { el.style.display
 function sizing(on) { document.body.classList.toggle('sizing', !!on); if (cur) setRaiseLabel(); }
 function pc(v) { return Math.round(v * 100) + '%'; }
 const card = PRO.cardHTML;
-/* What has been paid for (a demonstration, nothing is charged). LS_PAID holds { all: { at, m } } for the all-in plan (every later report and every
- * heads-up pro, for good), { ids: { <report id>: { at, m } } } for single reports, or the old top-level { at, m } of the 9.9 days, which was sold as
- * "every later report" and still gets exactly that. */
-const PRICE = PRO.PRICE = { one: 19.99, was: 39.99, all: 40 };
+/* What has been paid for (a demonstration, nothing is charged). LS_PAID holds
+ *   all: { at, until, m }   the membership, ¥40 for one month: the practice table without a limit, every report, every heads-up pro (2026-12-16; it used to be
+ *                           sold as permanent: a record without `until` runs one month from its purchase, and one won from the author, m 'chal', has no end)
+ *   ids: { <report id>: { at, m } }   reports that stay open: bought one by one, or read during a membership
+ *   at, m                   the old 9.9 days, sold as "every later report": still gets exactly that. */
+const PRICE = PRO.PRICE = { one: 19.99, was: 39.99, all: 40, life: 400 };
 function payState() { const v = lsGet(LS_PAID); return v && typeof v === 'object' ? v : {}; }
-function planAll() { return !!payState().all; }
-function reportsAll() { const p = payState(); return !!(p.all || p.at); }
+function addMonth(t) { const d = new Date(t), k = d.getDate(); d.setMonth(d.getMonth() + 1); if (d.getDate() < k) d.setDate(0); return d.getTime(); }
+function vipUntil() { const a = payState().all; return !a ? 0 : a.until ? a.until : a.m === 'chal' ? Infinity : addMonth(a.at || 0); }
+function planAll() { return vipUntil() > Date.now(); }
+function dayZh(t) { const d = new Date(t); return d.getFullYear() + ' 年 ' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日'; }
+function vipTill() { const u = vipUntil(); return u === Infinity ? '永久有效' : '有效期至 ' + dayZh(u); }
+function reportsAll() { return planAll() || !!payState().at; }
 function repId(D) { return [D.date, D.hands, D.score, D.lo, D.hi, D.netBB].join('|'); }
-function repOpen(D) { const p = payState(); return !!(p.all || p.at || (p.ids && p.ids[repId(D)])); }
-function buy(plan, m, D) { const p = payState(); if (plan === 'all') p.all = { at: Date.now(), m: m }; else { p.ids = p.ids || {}; p.ids[repId(D)] = { at: Date.now(), m: m }; } lsSet(LS_PAID, p); }
+function idOpen(id) { const p = payState(); return reportsAll() || !!(p.ids && p.ids[id]); }
+function repOpen(D) { return idOpen(repId(D)); }
+function keepRep(D, m) { const p = payState(); p.ids = p.ids || {}; if (!p.ids[repId(D)]) { p.ids[repId(D)] = { at: Date.now(), m: m }; lsSet(LS_PAID, p); } }
+function buy(plan, m, D) {
+  if (plan === 'all') { const p = payState(), u = vipUntil(); if (u !== Infinity) { p.all = m === 'chal' ? { at: Date.now(), m: m } : { at: Date.now(), until: addMonth(Math.max(Date.now(), u)), m: m }; lsSet(LS_PAID, p); } }      // renewing adds a month to what is left
+  if (D) keepRep(D, plan === 'all' ? 'vip' : m);
+}
+PRO.vipTill = vipTill;
 PRO.planAll = planAll; PRO.buyAll = function (m) { buy('all', m); };
 /* one plan as a button (title and sub are HTML): on the locked report it opens the pay sheet, inside a pay sheet it is the choice and "on" marks the chosen one */
 PRO.planBtn = function (key, on, title, sub, price, was) {
@@ -7704,8 +7724,10 @@ PRO.planBtn = function (key, on, title, sub, price, was) {
 };
 function planPair(sel) {
   return PRO.planBtn('one', sel === 'one', '解锁这一份报告', '这一场的完整报告', PRICE.one, PRICE.was) +
-    PRO.planBtn('all', sel === 'all', '永久解锁全部功能', '以后每次检测的报告 + ' + (PK.HU_PROS || []).length + ' 位职业牌手单挑', PRICE.all);
+    PRO.planBtn('all', sel === 'all', '会员一个月', VIP_SUB(), PRICE.all);
 }
+function VIP_SUB() { return '练习桌不限手数 + 每次检测的报告 + ' + (PK.HU_PROS || []).length + ' 位职业牌手单挑'; }
+PRO.vipSub = VIP_SUB;
 
 /* ---------------------------------------------------------------- overlays and the bottom sheet */
 function castOn() { return !!(sess && sess.hu && HUI.isCast(sess.hu) && PRO.CASTUI); }          // a match against one of the nine regulars (pro/cast_ui.js)
@@ -7738,6 +7760,7 @@ function newTest() {
 }
 function save() {
   if (!sess || !snapSess || sess.train) return;          // a training hand is never kept, and must not touch the saved test
+  if (sess.prac) { lsSet(LS_PRAC, { sess: JSON.parse(snapSess) }); return; }
   if (sess.hu) { if (!sess.replay) lsSet(huKey(sess.hu), { sess: JSON.parse(snapSess) }); return; }      // a match: no analyses; a replayed hand is never kept
   const ok = function (a) { const s = '{"sess":' + snapSess + ',"analyses":' + a + '}'; MEM[LS_SESS] = s; try { localStorage.setItem(LS_SESS, s); return true; } catch (e) { return false; } };
   if (!ok(JSON.stringify(analyses))) ok('{}');          // too big with the analyses: they are redone on resume
@@ -7746,7 +7769,7 @@ function saveSoon() { if (saveTimer) return; saveTimer = setTimeout(function () 
 // a test saved under another hand count (before the test length changed) cannot go on: its key spots sit at the old hands
 function savedInfo() { const d = lsGet(LS_SESS); return d && d.sess && d.sess.cfg && d.sess.pro && (d.sess.cfg.hands || PRO.TOTAL) === PRO.TOTAL ? { n: (d.sess.recs || []).length } : null; }
 function restore(key) {
-  const d = lsGet(key || LS_SESS); if (!d || !d.sess || !d.sess.players || !(d.sess.pro || d.sess.hu)) return false;
+  const d = lsGet(key || LS_SESS); if (!d || !d.sess || !d.sess.players || !(d.sess.pro || d.sess.hu || d.sess.prac)) return false;
   if (!key && d.sess.cfg && d.sess.cfg.hands && d.sess.cfg.hands !== PRO.TOTAL) return false;
   sess = d.sess; sess.rnd = PK.rng(1); sess.rnd.set(sess.rndState); delete sess.rndState;
   sess.handNo = sess.recs.length;
@@ -7825,6 +7848,7 @@ function stopTimer() { if (timer) { clearTimeout(timer); timer = null; } }
 function startHand() {
   stopTimer();
   if (sess.hu) { huDeal(); return; }
+  if (sess.prac) { pracDeal(); return; }
   if (sess.recs.length >= PRO.TOTAL) { openWait(); return; }
   const j = PRO.drillFor(sess.recs.length);
   if (j == null) { deal(null); return; }
@@ -7847,7 +7871,7 @@ function deal(drill, j) {
   cur = PK.startHand(sess, drill); cur.hot = hot;
   cur.rec.hud = false; cur.rec.shown = false;
   if (sess.hu && sess.rpPending) { cur.rp = sess.rpPending; sess.rpPending = null; }
-  if (sess.hu) huNote(); else spotNote(drill ? cur.rec.drill : null, j);
+  if (sess.hu) huNote(); else if (sess.prac) pracNote(); else spotNote(drill ? cur.rec.drill : null, j);
   say = {}; sayStreet = 0; state = 'play';
   if (cur.h.strSeat >= 0) say[cur.h.strSeat] = { text: 'straddle $' + sess.cfg.straddleAmt, agg: true };
   if (castOn()) PRO.CASTUI.T.deal(cur);
@@ -7925,6 +7949,7 @@ function endHand() {
   state = 'over'; PRO.LIVE.end(h, res, sess.cfg.bb);
   if (sess.train) { render(); PRO.TRAIN.handEnd(rec); return; }
   if (sess.hu) { huEnd(rec); return; }
+  if (sess.prac) { pracEnd(rec); return; }
   queue.push(rec); pump();
   snapshot(); save(); render();
   const sp = SPEED[prefs.speed];
@@ -8014,12 +8039,12 @@ function renderBar() {
   wasMine = mine;
   vis('#bFold', mine); vis('#bCall', mine); vis('#raisebox', mine);
   $('#bNext').style.display = state === 'over' ? '' : 'none';
-  const last = !sess.hu && sess.recs.length >= PRO.TOTAL, huOver = sess.hu && sess.huOver;
-  $('#bNext').innerHTML = (sess.train ? '看判定' : last ? '看报告' : huOver ? (sess.replay ? '看原局' : '看总结') : '下一手') + '<kbd>空格</kbd>';
+  const last = !sess.hu && !sess.prac && sess.recs.length >= PRO.TOTAL, out = sess.prac && pracLeft() <= 0, huOver = sess.hu && sess.huOver;
+  $('#bNext').innerHTML = (sess.train ? '看判定' : last ? '看报告' : out ? '接着打' : huOver ? (sess.replay ? '看原局' : '看总结') : '下一手') + '<kbd>空格</kbd>';
   if (!mine) {
     sizing(false);
     const ta = h.toAct;
-    $('#info').innerHTML = state === 'over' && sess.train ? PRO.TRAIN.info(handNet()) : state === 'over' ? handNet() + (huOver ? '' : last ? PRO.TOTAL + ' 手打完了。' : TOUCH ? '马上发下一手，点「下一手」可以不等。' : '马上发下一手，按空格或点按钮跳过等待。')
+    $('#info').innerHTML = state === 'over' && sess.train ? PRO.TRAIN.info(handNet()) : state === 'over' ? handNet() + (huOver ? '' : last ? PRO.TOTAL + ' 手打完了。' : out ? '今天的 ' + PRAC_FREE + ' 手打完了。' : TOUCH ? '马上发下一手，点「下一手」可以不等。' : '马上发下一手，按空格或点按钮跳过等待。')
       : ta >= 0 && ta !== hero && !h.done ? '等 ' + esc(cur.rec.names[ta]) + '（' + PK.posName(h, ta) + '）行动…' : '等其他人行动…';
     barKey = ''; return;
   }
@@ -8063,6 +8088,11 @@ function updateTop() {
   if (!sess) return;
   $('#tNet').parentNode.firstChild.data = sess.train ? PRO.TRAIN.topLabel() : '盈亏';
   if (sess.train) { PRO.TRAIN.top({ hand: $('#tHand'), tot: $('#tTot'), bar: $('#tBar'), net: $('#tNet') }); return; }
+  if (sess.prac) {
+    const v = planAll(), g = pracLog(), q = sess.players[sess.heroSeat].stack - sess.heroBought, e = $('#tNet');
+    $('#tHand').textContent = sess.prac.n + (cur && !cur.h.done ? 1 : 0); $('#tTot').textContent = ' 手'; $('#tBar').style.width = (v ? 100 : Math.min(100, 100 * g.u / PRAC_FREE)) + '%';
+    e.textContent = (q >= 0 ? '+$' : '-$') + Math.abs(q); e.className = 'num ' + (q > 0 ? 'pos' : q < 0 ? 'neg' : ''); return;
+  }
   $('#tTot').textContent = sess.chal ? ' / ' + sess.chal.total : sess.hu ? '' : ' / ' + PRO.TOTAL;
   if (sess.hu) {
     const hn0 = (sess.chal ? sess.chal.n : sess.recs.length) + (cur && !cur.h.done ? 1 : 0), net0 = (sess.players[0].stack - sess.heroBought) / sess.cfg.bb;
@@ -8080,7 +8110,7 @@ function updateTop() {
 
 /* ---------------------------------------------------------------- input */
 function raiseNow() { if (state !== 'hero') return; sizing(false); const L = PK.legal(cur.h); if (!L.canRaise) return; let v = Math.round(+$('#amt').value || 0); if (v < L.minTo) v = L.minTo; if (v > L.maxTo) v = L.maxTo; heroAct('r', v); }
-function nextNow() { if (state !== 'over' || !sess) return; if (sess.train) { PRO.TRAIN.next(); return; } if (sess.hu) { huNext(); return; } if (sess.recs.length >= PRO.TOTAL) openWait(); else startHand(); }
+function nextNow() { if (state !== 'over' || !sess) return; if (sess.train) { PRO.TRAIN.next(); return; } if (sess.hu) { huNext(); return; } if (sess.prac) { startHand(); return; } if (sess.recs.length >= PRO.TOTAL) openWait(); else startHand(); }
 function bind() {
   const armed = function () { return performance.now() >= armAt; };
   $('#bFold').onclick = function () { if (armed()) { sizing(false); heroAct('f'); } };
@@ -8109,7 +8139,7 @@ function bind() {
     $('#menu').classList.remove('on');
     if (sess && sess.train) { PRO.TRAIN.quit(); return; }
     if (state === 'hero' || state === 'play') {
-      PRO.sheet('<h3>暂停？<button data-close>取消</button></h3><p style="margin:0 0 14px">这一手还没打完，会作废；回来从下一手接着打。</p><button class="pri paybtn" id="pauseOk">暂停</button>');
+      PRO.sheet('<h3>暂停？<button data-close>取消</button></h3><p style="margin:0 0 14px">这一手还没打完，会作废；回来从下一手接着打。' + (sess.prac && !planAll() ? '这一手已经算进今天的 ' + PRAC_FREE + ' 手。' : '') + '</p><button class="pri paybtn" id="pauseOk">暂停</button>');
       $('#pauseOk').onclick = function () { closeSheet(); stopTimer(); save(); huLeave(); };
       return;
     }
@@ -8190,10 +8220,22 @@ function showStart() {
 }
 function meTab() {
   const el = $('#pgMe'), last = lsGet(LS_LAST), col = PRO.colGet(), all = planAll(), pd = reportsAll();
-  PRO.TRAIN.me(el, (all || pd ? '<span class="paid">' + (all ? '已解锁全部功能' : '已解锁完整报告') + '</span>' : ''), '<div class="go mego">' + (last && last.D ? lastBtn(last.D, 'mLast') : '') +
+  PRO.TRAIN.me(el, (all || pd ? '<span class="paid">' + (all ? '会员' : '已解锁完整报告') + '</span>' : ''), vipCard() + '<div class="go mego">' + (last && last.D ? lastBtn(last.D, 'mLast') : '') +
     '<button id="sGal">我的图鉴<small>' + Object.keys(col.animals).length + ' / ' + Object.keys(PK.FINE).length + ' 种动物 · ' + Object.keys(col.pros).length + ' / ' + PK.PROS.length + ' 位牌手</small></button></div>');
   const l = $('#mLast'); if (l) l.onclick = function () { showReport(last.D); };
   $('#sGal').onclick = function () { openGallery('a', showStart); };
+  $('#mVip').onclick = function () { PRO.vip(showStart); };
+}
+/* what a membership gives, next to what everybody has */
+function vipRows() {
+  return '<div class="hutab viptab"><div class="th"><span></span><span>非会员</span><span>会员</span></div>' +
+    [['练习桌', '每天 ' + PRAC_FREE + ' 手', '不限手数'], ['检测报告', '¥' + PRICE.one + ' 一份', '每次都有'], ['职业牌手单挑', '¥' + PRO.HU.PRICE + ' 一位', (PK.HU_PROS || []).length + ' 位全开'], ['名局重演', '第一手免费', '全部可玩']].map(function (r) {
+      return '<div><span>' + r[0] + '</span><em>' + r[1] + '</em><em class="y">' + r[2] + '</em></div>'; }).join('') + '</div>';
+}
+function vipCard() {
+  const on = planAll(), u = vipUntil();
+  return '<section class="cardx vip"><h2>会员<small>' + (on ? vipTill() : u ? '已于 ' + dayZh(u) + ' 到期' : '¥' + PRICE.all + ' 一个月') + '</small></h2>' + vipRows() +
+    '<div class="go"' + (u === Infinity ? ' hidden' : '') + '><button id="mVip"' + (on ? '' : ' class="pri"') + '>' + (on ? '续一个月' : u ? '重新开通' : '开通会员') + '<small>¥' + PRICE.all + (on ? '，接在到期日后面' : ' 一个月') + '</small></button></div></section>';
 }
 function lastBtn(D, id) { return '<button id="' + id + '">上次的报告<small>' + esc(D.date) + ' · ' + (repOpen(D) ? esc(D.animal.zh) + ' · ' + D.score + ' 分' : '待解锁') + '</small></button>'; }
 function testTab() {
@@ -8213,7 +8255,7 @@ function testTab() {
       '<li><b>最该改的三件事</b><span>每件配一手你打过的牌</span></li>' +
       '<li><b>海报和图鉴</b><span>一键出分享图，动物和牌手收进图鉴</span></li></ol>';
   h += '<h3 class="sech">测试流程</h3><div class="steps"><div><i>1</i><span>1/2 现场桌，九人，买入 100 个大盲。对手是各种类型的电脑牌手。' + (pd ? '' : '打牌不收费。') + '</span></div><div><i>2</i><span>标着「关键局面」的手，前面的动作已经替你打好，从轮到你开始算分，这手不计输赢。</span></div><div><i>3</i><span>' + (TOUCH ? '点底部按钮行动；加注先点「加注…」选尺度，再点确认。' : 'F 弃牌、C 跟注或过牌、R 加注，1–6 选下注尺度，空格发下一手。') + '</span></div>' +
-    (pd ? '' : '<div><i>4</i><span style="font-size:12.5px">' + PRO.TOTAL + ' 手打完生成报告：¥' + PRICE.one + ' 解锁这一份，¥' + PRICE.all + ' 永久解锁全部功能。不想付也能看到这一场的输赢。</span></div>') + '</div>';
+    (pd ? '' : '<div><i>4</i><span style="font-size:12.5px">' + PRO.TOTAL + ' 手打完生成报告：¥' + PRICE.one + ' 解锁这一份，¥' + PRICE.all + ' 开一个月会员，期内每次检测都有报告。不想付也能看到这一场的输赢。</span></div>') + '</div>';
   el.innerHTML = h;
   const c = $('#sCont'); if (c) c.onclick = resume;
   const n = $('#sNew'); if (n) n.onclick = function () {
@@ -8226,7 +8268,7 @@ function testTab() {
 }
 /* a finished report: the whole thing once paid, otherwise what it found and the price */
 function showReport(D) {
-  if (repOpen(D)) { openReport(D, PRO.colAdd(D)); return; }
+  if (repOpen(D)) { if (planAll()) keepRep(D, 'vip'); openReport(D, PRO.colAdd(D)); return; }
   show('report');
   const nl = D.leaks ? D.leaks.length : 0, net = D.netBB;
   $('#reportBody').innerHTML = '<div class="lock">' +
@@ -8247,28 +8289,36 @@ function showReport(D) {
   $('#reportBody').querySelectorAll('[data-plan]').forEach(function (b) { b.onclick = function () { paySheet(D, b.dataset.plan, function () { openReport(D, PRO.colAdd(D)); }); }; });
 }
 /* the pay sheet: the two plans to choose between, the method, then the make-believe payment */
-function paySheet(D, plan, after) {
-  let method = 'wx';
+/* the pay sheet. o: title; body(plan): what is sold, plans as [data-plan] buttons; plan: the one chosen at first; price(plan); buy(plan, method); ok(plan): [title, text]; btn; done */
+PRO.pay = function (o) {
+  let method = 'wx', plan = o.plan;
+  const box = $('#sheetBox'), one = function (k, zh, c, w) { return '<button data-m="' + k + '" class="' + (method === k ? 'on' : '') + '"><span class="badge" style="background:' + c + '">' + w + '</span><span style="flex:1">' + zh + '</span><span class="dot"></span></button>'; };
   const draw = function () {
-    const amt = plan === 'all' ? PRICE.all : PRICE.one;
-    PRO.sheet('<h3>选择解锁方式<button data-close>关闭</button></h3>' +
-      '<div class="plans">' + planPair(plan) + '</div>' +
-      '<div class="methods"><button data-m="wx" class="' + (method === 'wx' ? 'on' : '') + '"><span class="badge" style="background:#1aad19">微</span><span style="flex:1">微信支付</span><span class="dot"></span></button>' +
-      '<button data-m="ali" class="' + (method === 'ali' ? 'on' : '') + '"><span class="badge" style="background:#1677ff">支</span><span style="flex:1">支付宝</span><span class="dot"></span></button></div>' +
-      '<button class="pri paybtn" id="payGo">确认支付 ¥' + amt + '</button><p class="fine">演示版，不会真的扣款</p>');
-    $('#sheetBox').querySelectorAll('[data-plan]').forEach(function (b) { b.onclick = function () { plan = b.dataset.plan; draw(); }; });
-    $('#sheetBox').querySelectorAll('[data-m]').forEach(function (b) { b.onclick = function () { method = b.dataset.m; draw(); }; });
+    PRO.sheet('<h3>' + o.title + '<button data-close>关闭</button></h3>' + o.body(plan) +
+      '<div class="methods">' + one('wx', '微信支付', '#1aad19', '微') + one('ali', '支付宝', '#1677ff', '支') + '</div>' +
+      '<button class="pri paybtn" id="payGo">确认支付 ¥' + o.price(plan) + '</button><p class="fine">' + (plan === 'all' ? '一次付一个月，不自动续费。' : '') + '演示版，不会真的扣款</p>');
+    box.querySelectorAll('[data-plan]').forEach(function (b) { b.onclick = function () { plan = b.dataset.plan; draw(); }; });
+    box.querySelectorAll('[data-m]').forEach(function (b) { b.onclick = function () { method = b.dataset.m; draw(); }; });
     $('#payGo').onclick = function () {
-      $('#sheetBox').innerHTML = '<div class="spin"></div><p style="text-align:center;margin:0 0 20px">正在支付…</p>';
+      box.innerHTML = '<div class="spin"></div><p style="text-align:center;margin:0 0 20px">正在支付…</p>';
       setTimeout(function () {
-        buy(plan, method, D);
-        PRO.sheet('<div class="okmark">✓</div><p style="text-align:center;font-size:18px;font-weight:700;margin:0">支付成功</p><p class="fine" style="margin:6px 0 18px">' +
-          (plan === 'all' ? '全部功能已永久解锁：以后每次检测的完整报告，和 ' + (PK.HU_PROS || []).length + ' 位职业牌手单挑' : '这一份报告已解锁') + '</p><button class="pri paybtn" id="payStart">看报告</button>');
-        $('#payStart').onclick = function () { closeSheet(); if (after) after(); else showStart(); };
-      }, 1400);
+        o.buy(plan, method); const t = o.ok(plan);
+        PRO.sheet('<div class="okmark">✓</div><p style="text-align:center;font-size:18px;font-weight:700;margin:0">' + t[0] + '</p><p class="fine" style="margin:6px 0 18px">' + t[1] + '</p><button class="pri paybtn" id="payStart">' + (o.btn || '好') + '</button>');
+        $('#payStart').onclick = function () { closeSheet(); (o.done || showStart)(); };
+      }, 1300);
     };
   };
   draw();
+};
+PRO.vipOk = function () { return ['会员已开通', vipTill()]; };
+PRO.vip = function (done, btn) {
+  const on = planAll();
+  PRO.pay({ title: on ? '续会员' : '开通会员', plan: 'all', body: function () { return vipRows(); }, price: function () { return PRICE.all; }, buy: function (p, m) { buy('all', m); },
+    ok: function () { return on ? ['已续一个月', vipTill()] : PRO.vipOk(); }, btn: btn, done: done });
+};
+function paySheet(D, plan, after) {
+  PRO.pay({ title: '选择解锁方式', plan: plan, body: function (p) { return '<div class="plans">' + planPair(p) + '</div>'; }, price: function (p) { return p === 'all' ? PRICE.all : PRICE.one; }, buy: function (p, m) { buy(p, m, D); },
+    ok: function (p) { return p === 'all' ? PRO.vipOk() : ['支付成功', '这一份报告已解锁']; }, btn: '看报告', done: after });
 }
 
 /* ---------------------------------------------------------------- the end of the test: wait for the analysis, then the report */
@@ -8500,7 +8550,7 @@ function huNext() {
 }
 /* ---------------------------------------------------------------- 「挑战作者」 (2026-12-14)
  * Heads-up against the author AI (hu/author_hu.js). Both stacks go back to 100 bb before every hand, so the result is the chips won over a
- * fixed number of hands. The ultimate challenge (1000 hands) won -> every feature unlocked for good. It can be paused and resumed;
+ * fixed number of hands. The ultimate challenge (1000 hands) won -> a membership without an end (worth PRICE.life). It can be paused and resumed;
  * giving up counts as a loss. Only the last hands are kept with the session (1000 full records would not fit the browser storage). */
 const CHAL = { fun: { id: 'author_fun', total: 50, zh: '娱乐挑战' }, ult: { id: 'author_ult', total: 1000, zh: '终极挑战' } }, LS_CHAL = 'pkpro_chal_v1';
 function chalRec() { const v = lsGet(LS_CHAL); return v && typeof v === 'object' ? v : {}; }
@@ -8522,8 +8572,8 @@ function chalTab(el) {
   };
   let h = '<section class="huhead"><h1>挑战作者</h1><p>和作者写的单挑 AI 一对一。每手双方都从 100 bb 开始，打满规定手数，累计赢的筹码多就算赢。不收费。</p></section>';
   h += opt('fun', '50 手，看看手感。', '');
-  h += opt('ult', '1000 手，运气在这么长的样本里会被冲淡大半。中途可以暂停，下次接着打；放弃算输。', all ? '你已经解锁了全部功能，赢了也只记战绩。' : '打满 1000 手累计赢筹码，免费永久解锁全部功能（价值 ¥' + PRICE.all + '）。');
-  h += '<h3 class="sech">单挑别人</h3><div class="go" style="margin-top:0"><button id="sHU" class="hubtn">单挑职业牌手<small>' + (PK.HU_PROS || []).length + (all ? ' 位 · 已全部解锁' : ' 位 · 每位 ¥' + PRO.HU.PRICE + ' · 全部 ¥' + PRICE.all) + '</small></button></div>';
+  h += opt('ult', '1000 手，运气在这么长的样本里会被冲淡大半。中途可以暂停，下次接着打；放弃算输。', '打满 1000 手累计赢筹码，永久解锁全部功能（价值 ¥' + PRICE.life + '）。' + (vipUntil() === Infinity ? '你已经拿到了，再赢只记战绩。' : ''));
+  h += '<h3 class="sech">单挑别人</h3><div class="go" style="margin-top:0"><button id="sHU" class="hubtn">单挑职业牌手<small>' + (PK.HU_PROS || []).length + (all ? ' 位 · 会员全开' : ' 位 · 每位 ¥' + PRO.HU.PRICE + ' · 会员全开') + '</small></button></div>';
   h += '<section class="cardx" style="margin-top:26px"><h2>作者的 AI 怎么打<small>用到的理论</small></h2><ul class="pts" style="margin:0;padding-left:18px;font-size:14px">' +
     '<li><b>翻前：单挑标准频率。</b>小盲开池约 78%、limp 约 10%；大盲面对 2.5 bb 开池防守约 68%、3-bet 约 13%，按牌力排序取范围。</li>' +
     '<li><b>翻后：每个决定都算期望值。</b>按你这一手的下注线做贝叶斯推断，算出你可能拿的牌，把每个选项各模拟 160 到 480 次，选期望值最高的一档。</li>' +
@@ -8560,7 +8610,7 @@ function chalEnd(rec) {
 function chalFinish(why) {
   stopTimer();
   const c = sess.chal, id = sess.hu, X = PK.huNumbers(sess.huS.pro), Y = PK.huNumbers(sess.huS.hero);
-  const won = why === 'done' && c.net > 0, prize = won && c.mode === 'ult' && !planAll();
+  const won = why === 'done' && c.net > 0, prize = won && c.mode === 'ult' && vipUntil() !== Infinity;
   chalLog(c.mode, c.net, won);
   if (prize) PRO.buyAll('chal');
   lsDel(huKey(id));
@@ -8569,12 +8619,12 @@ function chalFinish(why) {
   let h = '<div class="r-top"><span class="t">挑战作者 · ' + CHAL[c.mode].zh + '</span><button id="chBack" class="ghost">返回</button></div>' +
     '<section class="pcard husum"><div class="you">' + head + '</div><div class="nm num" style="font-size:44px;color:' + (c.net >= 0 ? 'var(--jade)' : 'var(--red)') + '">' + sgnBB(c.net) + '</div>' +
     '<div class="mut">' + c.n + ' / ' + c.total + ' 手' + (c.n ? '，每百手 ' + sgnBB(100 * c.net / c.n) : '') + '</div>' +
-    (prize ? '<p class="chalprize" style="margin-top:12px">已免费永久解锁全部功能：以后每次检测的完整报告，和所有职业牌手的单挑、名局重演。</p>' : won && c.mode === 'ult' ? '<p class="mut">你已经解锁了全部功能，这次记进战绩。</p>' : '') + '</section>';
+    (prize ? '<p class="chalprize" style="margin-top:12px">已永久解锁全部功能（价值 ¥' + PRICE.life + '）：练习桌不限手数，每次检测的完整报告，所有职业牌手的单挑和名局重演。</p>' : won && c.mode === 'ult' ? '<p class="mut">你已经永久解锁了全部功能，这次记进战绩。</p>' : '') + '</section>';
   h += '<section class="cardx"><h2>这一局双方怎么打的<small>' + c.n + ' 手</small></h2><div class="hutab"><div class="th"><span></span><span>作者 AI</span><span>你</span></div>';
   [['入池率 VPIP', 'vpip'], ['翻前加注 PFR', 'pfr'], ['小盲开池', 'sbOpen'], ['大盲防守', 'bbDefend'], ['大盲 3-bet', 'bb3'], ['翻牌持续下注', 'cbet'], ['翻后主动率', 'afq']].forEach(function (r) {
     h += '<div><span>' + r[0] + '</span><b class="ai">' + pct(X[r[1]]) + '</b><b class="me">' + pct(Y[r[1]]) + '</b></div>';
   });
-  h += '</div></section><div class="go">' + (c.mode === 'fun' ? '<button class="pri" id="chUlt">挑战终极 1000 手<small>获胜可免费解锁全部功能</small></button><button id="chAgain">再来 50 手</button>' : '<button class="pri" id="chAgain">再挑战一次<small>1000 手</small></button>') + '<button id="chHome2">回首页</button></div>';
+  h += '</div></section><div class="go">' + (c.mode === 'fun' ? '<button class="pri" id="chUlt">挑战终极 1000 手<small>获胜永久解锁全部功能</small></button><button id="chAgain">再来 50 手</button>' : '<button class="pri" id="chAgain">再挑战一次<small>1000 手</small></button>') + '<button id="chHome2">回首页</button></div>';
   show('hu'); $('#huBody').innerHTML = h;
   const mode = c.mode;
   $('#chBack').onclick = chalPage; $('#chHome2').onclick = showStart;
@@ -8596,16 +8646,80 @@ function huFinish(why) {
   sess = null; cur = null; state = 'idle';
 }
 
+/* ---------------------------------------------------------------- 「无限练习桌」 (2026-12-16)
+ * The same 1/2 table as the test, without key spots and without an end; the player is topped up to 100 bb. Every hand goes to the analyzer (train.js T.judge),
+ * the line above the table says what the last judged hand cost and opens its page, and the mistakes go into the book. Members play as much as they like,
+ * everybody else PRAC_FREE hands a day; a hand counts when it is dealt. sess.prac = { n: hands played at this table }.
+ * LS_PLOG: d day and u hands dealt on it without a membership; N, net, bad, loss: all hands ever (net and loss in bb). */
+function pracLog() { const v = lsGet(LS_PLOG), o = v && typeof v === 'object' ? v : { N: 0, net: 0, bad: 0, loss: 0 }, d = PRO.TRAIN.day(); if (o.d !== d) { o.d = d; o.u = 0; } return o; }
+function pracLeft() { return planAll() ? Infinity : Math.max(0, PRAC_FREE - pracLog().u); }
+function leaveTest() {                                                  // a paused test is written out and its workers stop before another table takes over
+  if (!sess || sess.train) return;
+  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; save(); }
+  resetAnalysis(); workers.forEach(function (w) { try { w.w.terminate(); } catch (e) {} }); workers = [];
+}
+let pracRev = null;                                                     // the last judged hand: { rec, an, no, s }
+function pracGo() {
+  stopTimer();
+  if (pracLeft() <= 0) { pracStop(pracGo); return; }
+  const d = lsGet(LS_PRAC), sv = d && d.sess && d.sess.prac && d.sess.prac.n ? d.sess : null;
+  if (!sv) { pracNew(); return; }
+  PRO.sheet('<h3>接着上一桌？<button data-close>取消</button></h3><p style="margin:0 0 14px">上一桌打了 ' + sv.prac.n + ' 手。换一桌，对手和筹码都重来。</p><button class="pri paybtn" id="prCont">接着打</button><button class="paybtn" id="prNew" style="margin-top:8px">换一桌</button>');
+  $('#prCont').onclick = function () { closeSheet(); leaveTest(); if (!restore(LS_PRAC)) { pracNew(); return; } sess.handNo = sess.prac.n; pracRev = null; show(null); startHand(); };
+  $('#prNew').onclick = function () { closeSheet(); pracNew(); };
+}
+function pracNew() {
+  leaveTest();
+  const cfg = PK.stakeCfg('1/2', 100, PRO.TOTAL); cfg.hands = PRO.TOTAL;
+  sess = PK.newSession({ cfg: cfg, lineup: 'mixed' });
+  sess.heroStraddle = false; sess.heroAutoTop = true; sess.fees = 0; sess.started = Date.now(); sess.prac = { n: 0 }; sess.resumes = 0;
+  pracRev = null; resetAnalysis(); snapshot(); save(); show(null); startHand();
+}
+function pracDeal() {
+  if (pracLeft() <= 0) { pracStop(startHand); return; }
+  if (!planAll()) { const g = pracLog(); g.u++; lsSet(LS_PLOG, g); }
+  deal(null);
+}
+function pracNote() {
+  const el = $('#spot'), v = pracRev && pracRev.s === sess ? pracRev : null; let L = 0;
+  if (v) v.an.decisions.forEach(function (D) { if (PK.countedLoss(D)) L += D.loss / sess.cfg.bb; });
+  el.innerHTML = '<div class="prn"><span><b>练习桌</b>　' + (planAll() ? '不限手数' : '今天第 ' + pracLog().u + ' / ' + PRAC_FREE + ' 手') + '</span>' + (v ? '<button id="prRev" type="button">第 ' + v.no + ' 手' + (L ? '<em>少赚 ' + L.toFixed(1) + ' bb</em>' : '<em class="y">打对了</em>') + '</button>' : '') + '</div>';
+  el.classList.add('on');
+  const b = $('#prRev'); if (b) b.onclick = function () { PRO.TRAIN.review(v.rec, v.an, '练习桌 · 第 ' + v.no + ' 手', pracBack); };
+}
+function pracBack() { show(null); render(); if (state === 'over') startHand(); else step(); }
+function pracEnd(rec) {
+  const s = sess, h = cur.h, no = ++s.prac.n, acted = rec.acts.some(function (a) { return a.s === s.heroSeat; }), g = pracLog();
+  g.N++; g.net = Math.round(10 * (g.net + rec.result.net[s.heroSeat] / s.cfg.bb)) / 10; lsSet(LS_PLOG, g);
+  if (s.recs.length > 12) s.recs.splice(0, s.recs.length - 12);
+  snapshot(); save(); render();
+  if (acted) PRO.TRAIN.judge(rec, s.seed % 100000, function (an) {
+    if (!an || an.error) return;
+    const c = an.decisions.filter(PK.countedLoss); PRO.TRAIN.keep(rec, an, s.seed % 100000);
+    if (c.length) { const q = pracLog(); q.bad += c.length; c.forEach(function (D) { q.loss = Math.round(100 * (q.loss + D.loss / s.cfg.bb)) / 100; }); lsSet(LS_PLOG, q); }
+    if (sess !== s || (pracRev && pracRev.s === s && pracRev.no > no)) return;
+    pracRev = { rec: rec, an: an, no: no, s: s }; if (document.body.classList.contains('playing')) { pracNote(); if (cur) render(); }
+  });
+  const sp = SPEED[prefs.speed]; timer = setTimeout(startHand, h.seats[s.heroSeat].folded ? sp[2] : sp[3]);
+}
+function pracStop(go) {                                                  // the free hands of the day are used up
+  const on = sess && sess.prac && document.body.classList.contains('playing');
+  PRO.sheet('<h3>今天的 ' + PRAC_FREE + ' 手打完了<button data-close>关闭</button></h3><p style="margin:0 0 14px">练习桌每天免费 ' + PRAC_FREE + ' 手，明天再来。会员不限手数，还能看每次检测的报告，单挑全部 ' + (PK.HU_PROS || []).length + ' 位职业牌手。</p><button class="pri paybtn" id="prVip">开通会员 ¥' + PRICE.all + ' 一个月</button>' + (on ? '<button class="paybtn" id="prHome" style="margin-top:8px">回首页</button>' : ''));
+  $('#prVip').onclick = function () { PRO.vip(go, '接着打'); };
+  const b = $('#prHome'); if (b) b.onclick = function () { closeSheet(); save(); showStart(); };
+}
+
 /* ---------------------------------------------------------------- the table for pro/train.js: a hand of its own session (sess.train), never saved here */
 PRO.TABLE = {
   page: function () { stopTimer(); show('train'); if (sess && sess.train) { sess = null; cur = null; state = 'idle'; } return $('#trainBody'); },
   home: showStart, tab: openTab, report: showReport, repId: repId,
   last: function () { return lsGet(LS_LAST); },
-  repOpen: function (id) { const p = payState(); return !!(p.all || p.at || (p.ids && p.ids[id])); },
+  repOpen: idOpen, pracGo: pracGo, pracLog: pracLog,
+  pracTxt: function () { const k = pracLeft(); return k === Infinity ? '会员不限手数' : k >= PRAC_FREE ? '每天免费 ' + PRAC_FREE + ' 手 · 会员不限' : k > 0 ? '今天还剩 ' + k + ' 手 · 会员不限' : '今天的 ' + PRAC_FREE + ' 手打完了 · 会员不限'; },
   // o.note: the line above the table (HTML); o.skip: the actions already decided (c.script) are there at once instead of being played out
   play: function (s, c, o) {
     stopTimer();
-    if (sess && !sess.train) { if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; save(); } resetAnalysis(); workers.forEach(function (w) { try { w.w.terminate(); } catch (e) {} }); workers = []; }
+    leaveTest();
     sess = s; cur = c; cur.hot = s.players.map(function () { return 0; }); cur.rec.hud = false; cur.rec.shown = false;
     say = {}; sayStreet = 0; barKey = ''; wasMine = false; state = 'play';
     if (cur.h.strSeat >= 0) say[cur.h.strSeat] = { text: 'straddle $' + sess.cfg.straddleAmt, agg: true };
@@ -8619,7 +8733,7 @@ PRO.TABLE = {
 const p0 = lsGet(LS_PREF); if (p0) { if (SPEED[p0.speed]) prefs.speed = p0.speed; prefs.snd = p0.snd !== false; prefs.talk = p0.talk !== false; }
 bind(); markSpeed(); markTab(tab); showStart();
 window.PRO_UI = { state: function () { return { state: state, hand: sess ? sess.recs.length : -1, toAct: cur ? cur.h.toAct : -1, pending: sess ? pendingCount() : -1 }; },
-                  act: heroAct, next: nextNow, huMatch: huStart, castGo: CAST_GO, huReplay: huReplay, huLobby: huLobby, cur: function () { return cur; }, legal: function () { return PK.legal(cur.h); }, sess: function () { return sess; }, analyses: function () { return analyses; }, newTest: newTest, openWait: openWait };
+                  act: heroAct, next: nextNow, prac: pracGo, huMatch: huStart, castGo: CAST_GO, huReplay: huReplay, huLobby: huLobby, cur: function () { return cur; }, legal: function () { return PK.legal(cur.h); }, sess: function () { return sess; }, analyses: function () { return analyses; }, newTest: newTest, openWait: openWait };
 })();
 
 </script>
