@@ -646,7 +646,11 @@ button.pri { background: linear-gradient(#dcc28c, #b8975c); border-color: #b8975
 .tcv-fan span b { position: absolute; left: 6px; top: 4px; font: 700 15px/1 var(--num); color: #26241f; } .tcv-fan span i { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-size: 30px; color: #26241f; }
 .tcv-fan span.red b, .tcv-fan span.red i { color: #b43b32; }
 @keyframes tcvFan { from { transform: rotate(0deg) translateY(10px); opacity: 0; } to { transform: rotate(calc(var(--i) * 12deg)); opacity: 1; } }
-.tcv-k { font-size: 12.5px; letter-spacing: .2em; color: var(--brass); text-align: center; }
+.tcv-k { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--brass); line-height: 1; margin-top: 2px; }
+.tcv-k span { font: 700 21px/1 "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "Noto Serif CJK SC", "SimSun", serif; letter-spacing: .14em; }
+.tcv-k b { font: 600 23px/1 var(--num); letter-spacing: .16em; background: linear-gradient(#f1dcab, #b8975c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tcv-k i { flex: none; width: 28px; height: 1px; background: linear-gradient(90deg, transparent, rgba(214,190,140,.7)); } .tcv-k i:last-child { transform: scaleX(-1); }
+@media (min-width: 761px) { .tcv-k { justify-content: flex-start; } .tcv-k i:first-child { display: none; } }
 .tcover h1 { margin: 2px 0 6px; text-align: center; font-size: clamp(40px, 12vw, 56px); font-weight: 700; letter-spacing: .12em; line-height: 1.05; }
 .tcover p { margin: 0 auto; max-width: 30em; text-align: center; color: #c9c5bc; font-size: 14px; line-height: 1.7; }
 .tcv-kpi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 14px 0 12px; border-top: 1px solid rgba(255,255,255,.08); border-bottom: 1px solid rgba(255,255,255,.08); text-align: center; }
@@ -663,6 +667,13 @@ button.tcv-go > span { display: grid; gap: 2px; min-width: 0; } button.tcv-go b 
 .tcv-svg .a1, .tcv-svg .a2, .tcv-svg .a3 { animation: tcvIn .7s cubic-bezier(.2,.8,.2,1) both; } .tcv-svg .a1 { animation-delay: .05s; } .tcv-svg .a2 { animation-delay: .16s; } .tcv-svg .a3 { animation-delay: .28s; }
 @keyframes tcvIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @media (min-width: 761px) { .tcv-fan { height: 180px; } }
+@media (max-width: 400px) { .thome button { grid-template-columns: 22px minmax(0, 1fr); column-gap: 8px; padding: 10px 10px 10px 12px; } .thome button > svg { width: 22px; height: 22px; } .thome .day { padding-left: 12px; } }
+#spot, .tcover p { text-wrap: balance; } p, small, .tsub, .fine { text-wrap: pretty; }
+#sizer { z-index: 8; }
+.tpick { display: none; }
+.rtip { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; max-width: min(280px, calc(100vw - 16px)); padding: 9px 12px 10px; border-radius: 12px; background: rgba(22,21,18,.96); border: 1px solid #4a4130; box-shadow: 0 10px 28px rgba(0,0,0,.55); font-size: 13.5px; color: var(--ink); opacity: 0; visibility: hidden; transition: opacity .12s; }
+.rtip.on { opacity: 1; visibility: visible; } .rtip > b { flex-basis: 100%; font: 600 22px/1.15 var(--num); color: #f1dcab; } .rtip span b { font-family: var(--num); font-size: 15px; } .rtip .mut { flex-basis: 100%; font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .rtip { transition: none; } } @media (max-width: 760px) { #sizer { background: #121216; } }
 @media (prefers-reduced-motion: reduce) { .tcv-svg .a1, .tcv-svg .a2, .tcv-svg .a3 { animation: none; } }
 .vip { border-color: #463d2a; } .vip .go { margin-top: 12px; } .vip .go[hidden] { display: none; }
 .viptab em { font-style: normal; color: var(--mut); } .viptab em.y { color: var(--brass); font-weight: 600; } .viptab > div:last-child { border-bottom: 0; }
@@ -7654,10 +7665,10 @@ T.hub = function (el) {
     '<g class="a2"><g transform="translate(124 20) rotate(10 32 90)" filter="url(#tcvS)">' + card('A', 'M12 2C9.2 5.8 4 8.9 4 13.2a4.1 4.1 0 0 0 6.7 3.2L9.6 21h4.8l-1.1-4.6a4.1 4.1 0 0 0 6.7-3.2C20 8.9 14.8 5.8 12 2z', 0, 1.5) + '</g></g>' +
     '<g class="a3" filter="url(#tcvS)">' + chip(70, 126, 3, '#c9a866', '#8a6d3b') + chip(206, 128, 2, '#3d8fb8', '#235b78') +
     '<path d="M64.5 104.5h11l3.5 3.6-9 7-9-7z" fill="#eafcff" opacity=".9"/></g></svg>';
-  let h = '<section class="tcover"><div class="tcv-fan" aria-hidden="true">' + fan + '</div><div class="tcv-k">洞察GTO</div><h1>训练</h1><p>按局面专项练习，每手即时给出各选项的期望值；失误自动收入错题本，翻前提供全位置策略表。</p>' +
+  let h = '<section class="tcover"><div class="tcv-fan" aria-hidden="true">' + fan + '</div><div class="tcv-k"><i></i><span>洞察</span><b>GTO</b><i></i></div><h1>训练</h1><p>按局面专项练习，每手即时给出各选项的期望值；失误自动收入错题本，翻前提供全位置策略表。</p>' +
     '<div class="tcv-kpi"><div><b>' + a.length + '<small> / 3</small></b><span>今日三题</span></div><div><b>' + n + '</b><span>连续天数</span></div><div><b>' + (nq ? pc(nc / nq) : '—') + '</b><span>累计正确率</span></div></div>' +
     '<button class="pri tcv-go" data-prac><span><b>进入无限练习桌</b><small>' + TB().pracTxt() + '</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></section><div class="thome"><button class="day" data-tr="daily"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/></svg><span><b>每日三题</b><small>' + (a.length === 3 ? '今日 ' + okd + ' / 3 对' : a.length ? '今日已做 ' + a.length + ' / 3' : '今日未开始') + (n ? ' · 连续 ' + n + ' 天' : '') + '</small></span></button>' +
-    '<button data-tr="book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h10.5a3 3 0 0 1 3 3v12H8a3 3 0 0 1-3-3z"/><path d="M5 16.5a3 3 0 0 1 3-3h10.5M9 8.5h6"/></svg><b>错题本</b><small>' + (na ? na + ' 处待改进' : '失误手牌自动记入') + '</small></button><button data-tr="ranges"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/></svg><b>常客范围表</b><small>翻前，按位置查询</small></button><button class="wide" data-tr="gto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6.5 20v-6M11 20V9M15.5 20v-9M20 20V5"/></svg><b>翻前均衡策略</b><small>近似解，全部位置与局面，现场与标准两套口径</small></button></div>' +
+    '<button data-tr="book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h10.5a3 3 0 0 1 3 3v12H8a3 3 0 0 1-3-3z"/><path d="M5 16.5a3 3 0 0 1 3-3h10.5M9 8.5h6"/></svg><b>错题本</b><small>' + (na ? na + ' 处待改进' : '失误手牌自动记入') + '</small></button><button data-tr="ranges"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/></svg><b>常客范围表</b><small>翻前，按位置查询</small></button><button class="wide" data-tr="gto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6.5 20v-6M11 20V9M15.5 20v-9M20 20V5"/></svg><b>翻前均衡策略</b><small>近似解，全位置全局面，两套口径</small></button></div>' +
     '<h3 class="sech">专项训练</h3><p class="tsub">仅练习关键局面，不影响未完成的检测和分数。每手结束后即时给出各选项的期望值。</p><div class="go">';
   const bw = w.length ? '<button class="pri" data-p="weak"><span>针对弱项</span><small>' + w.map(function (x, i) { return '<span>' + esc(SP[x.k].zh) + (i < w.length - 1 ? '、' : '') + '</span>'; }).join('<wbr>') + '</small></button>'
     : '<button disabled>针对弱项<small>' + (D && !open ? '解锁上次报告后可用' : D ? '上次关键局面全部正确' : '完成一次检测后可用') + '</small></button>';
@@ -7796,7 +7807,7 @@ function rangesPage(arg) {
     '<div class="seg tseg3">' + [['open', '率先入池'], ['vsr', '面对加注'], ['vs3', '面对 3-bet']].map(function (x) { return '<button data-f="' + x[0] + '" class="' + (rg.f === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
     '<div class="tsent">' + (rg.f === 'open' ? '前位全部弃牌，你在' + sel('tMe', meL, rg.me) : rg.f === 'vsr' ? sel('tVs', vsL, rg.vs) + '加注到 $' + t.to + '，你在' + sel('tMe', meL, rg.me) : '你在' + sel('tMe', meL, rg.me) + '开池，' + sel('tVs', vsL, rg.vs) + '加到 $' + t.to) + '</div>' +
     '<div class="tleg"><span><i class="r"></i>' + up + ' ' + t.w[0] + '%</span><span><i class="c"></i>' + call + ' ' + t.w[1] + '%</span><span><i class="f"></i>弃牌 ' + (Math.round(10 * (100 - t.w[0] - t.w[1])) / 10) + '%</span></div>' +
-    '<div class="tgrid" id="tGrid"></div><div class="tpick" id="tPick" aria-live="polite"></div><p class="tcap">右上半区为同花（s），左下半区为杂色（o），对角线为对子。点击手牌查看频率。' + (rg.f === 'vs3' ? '未纳入开池范围的牌也已列出，按持有该牌时的打法计算。' : '') + '</p>';
+    '<div class="tgrid" id="tGrid"></div><div class="tpick" id="tPick" aria-live="polite"></div><p class="tcap">右上半区为同花（s），左下半区为杂色（o），对角线为对子。悬停或点按手牌查看频率。' + (rg.f === 'vs3' ? '未纳入开池范围的牌也已列出，按持有该牌时的打法计算。' : '') + '</p>';
   const el = page(h, '训练', '返回');
   drawRange(el, t, 2, up, call, rg, '');
   el.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { rg.f = b.dataset.f; rangesPage(); }; });
@@ -7804,7 +7815,21 @@ function rangesPage(arg) {
 }
 
 /* the 13 x 13 grid and the picked hand under it; k = characters per class (2, or 3 when the table carries how often each class reaches the spot) */
+/* one floating readout shared by both range pages: follows the mouse, or sits above the finger on touch (2026-12-26) */
+function rangeTip() {
+  let d = document.getElementById('rtip');
+  if (!d) { d = document.createElement('div'); d.id = 'rtip'; d.className = 'rtip'; d.setAttribute('role', 'tooltip'); document.body.appendChild(d);
+    const off = function () { d.classList.remove('on'); };
+    document.addEventListener('pointerdown', function (e) { if (!e.target.closest || !e.target.closest('#tGrid')) off(); }, true); window.addEventListener('scroll', off, true); window.addEventListener('resize', off); }
+  return { hide: function () { d.classList.remove('on'); },
+    at: function (html, x, y, touch) { d.innerHTML = html; d.classList.add('on'); const w = d.offsetWidth, h = d.offsetHeight, m = 8;
+      let l = touch ? x - w / 2 : x + 16, t = touch ? y - h - 28 : y + 18;
+      if (l + w > innerWidth - m) l = touch ? innerWidth - m - w : x - w - 16; if (l < m) l = m;
+      if (t + h > innerHeight - m) t = y - h - 18; if (t < m) t = touch ? y + 32 : m;
+      d.style.transform = 'translate(' + Math.round(l) + 'px,' + Math.round(t) + 'px)'; } };
+}
 function drawRange(el, t, k, up, call, st, outTxt) {
+  rangeTip().hide();
   const gr = el.querySelector('#tGrid');
   let s = '<svg viewBox="0 0 338 338" role="img" aria-label="十三乘十三起手牌表">';
   for (let a = 0; a < 13; a++) for (let b = 0; b < 13; b++) {
@@ -7818,15 +7843,17 @@ function drawRange(el, t, k, up, call, st, outTxt) {
     const q = freq(t, c, k), i = PK.clsInfo(c), row = i.pair ? 12 - i.hi : i.suited ? 12 - i.hi : 12 - i.lo, col = i.pair ? 12 - i.hi : i.suited ? 12 - i.lo : 12 - i.hi, m = gr.querySelector('.sel'); st.pick = PK.clsName(c);
     m.setAttribute('x', col * 26); m.setAttribute('y', row * 26);
     const L = [[up, q.r], [call, q.c], ['弃牌', q.f]].filter(function (x) { return x[0]; });
-    el.querySelector('#tPick').innerHTML = '<b class="num">' + st.pick + '</b>' + (q.n < 4 ? '<span>' + outTxt + '</span>' : '<span>' + L.map(function (x) { return x[0] + ' <b class="num">' + x[1] + '%</b>'; }).join('</span><span>') + '</span>' + (k === 3 && q.n < 96 ? '<span class="mut">到达此局面的比例 ' + q.n + '%</span>' : ''));
+    const html = '<b class="num">' + st.pick + '</b>' + (q.n < 4 ? '<span>' + outTxt + '</span>' : '<span>' + L.map(function (x) { return x[0] + ' <b class="num">' + x[1] + '%</b>'; }).join('</span><span>') + '</span>' + (k === 3 && q.n < 96 ? '<span class="mut">到达此局面的比例 ' + q.n + '%</span>' : ''));
+    el.querySelector('#tPick').innerHTML = html; return html;
   };
-  const hit = function (ev) { const b = gr.getBoundingClientRect(), x = Math.floor(13 * (ev.clientX - b.left) / b.width), y = Math.floor(13 * (ev.clientY - b.top) / b.height); if (x < 0 || y < 0 || x > 12 || y > 12) return; show((12 - y) * 13 + (12 - x)); };
-  gr.onclick = hit; gr.onpointermove = function (ev) { if (ev.pointerType === 'mouse') hit(ev); };
+  const tip = rangeTip();
+  const hit = function (ev) { const b = gr.getBoundingClientRect(), x = Math.floor(13 * (ev.clientX - b.left) / b.width), y = Math.floor(13 * (ev.clientY - b.top) / b.height); if (x < 0 || y < 0 || x > 12 || y > 12) { tip.hide(); return; } tip.at(show((12 - y) * 13 + (12 - x)), ev.clientX, ev.clientY, ev.pointerType !== 'mouse'); };
+  gr.onclick = hit; gr.onpointermove = function (ev) { if (ev.pointerType === 'mouse') hit(ev); }; gr.onpointerleave = function (ev) { if (ev.pointerType === 'mouse') tip.hide(); };
   show(byName[st.pick] == null ? 0 : byName[st.pick]);
 }
 
 /* ---------------------------------------------------------------- the solved preflop strategy (pro/gto.js, written by pro/tools/gto_pf.js) */
-let gg = { env: 'live', f: 'open', me: 'CO', vs: 'CO', cl: 'BTN', pick: 'AJo' };
+let gg = { env: 'std', f: 'open', me: 'CO', vs: 'CO', cl: 'BTN', pick: 'AJo' };
 const GF = [['open', '率先入池'], ['vsr', '面对加注'], ['sq', '加注 + 跟注'], ['vs3', '面对 3-bet'], ['vs4', '面对 4-bet'], ['vs5', '面对全下']];
 function gtoPage(arg) {
   const G = PRO.GTO; if (!G) { T.open('train'); return; }
@@ -7857,12 +7884,12 @@ function gtoPage(arg) {
   else { up = ''; sent = '你在' + sel('me') + ' 4-bet，' + sel('vs') + '全下 ' + sz.stack + ' bb'; }
   const fold = Math.round(10 * (100 - t.w[0] - t.w[1])) / 10, base = ({ vs3: '开池范围', vs4: '3-bet 范围', vs5: '4-bet 范围' })[gg.f];
   let h = '<h1 class="th1">翻前均衡策略</h1><p class="tsub">九人桌，每人 100 bb，无前注、无 straddle。由本站求解器计算：翻前按均衡求解，翻后按胜率与实现率估算，并非完整的 GTO 解。覆盖率先入池、面对加注、挤压、面对 3-bet、4-bet 和全下的全部位置组合。</p>' +
-    '<div class="seg tseg">' + [['live', '现场 1/2'], ['std', '标准口径']].filter(function (x) { return G.env[x[0]]; }).map(function (x) { return '<button data-env="' + x[0] + '" class="' + (gg.env === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+    '<div class="seg tseg">' + [['std', '标准口径'], ['live', '现场 1/2']].filter(function (x) { return G.env[x[0]]; }).map(function (x) { return '<button data-env="' + x[0] + '" class="' + (gg.env === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
     '<div class="seg tseg6">' + GF.map(function (x) { return '<button data-f="' + x[0] + '" class="' + (gg.f === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
     '<p class="tkd">' + (gg.env === 'live' ? '开池 ' + sz.open + ' bb，即 $10；10% 抽水、封顶 $7，与本站牌桌一致。' : '开池 ' + sz.open + ' bb，无抽水，便于与常见求解器表对照。') + '</p><div class="tsent">' + sent + '</div>' +
     '<div class="tleg">' + (up ? '<span><i class="r"></i>' + up + ' ' + t.w[0] + '%</span>' : '') + (call ? '<span><i class="c"></i>' + call + ' ' + t.w[1] + '%</span>' : '') + '<span><i class="f"></i>弃牌 ' + fold + '%</span></div>' +
     (base ? '<p class="tkd">比例按' + (/^\d/.test(base) ? ' ' : '') + base + '计算，该范围占全部起手牌的 ' + t.n + '%。不在' + (/^\d/.test(base) ? ' ' : '') + base + '内的牌显示为暗色。</p>' : '') +
-    '<div class="tgrid" id="tGrid"></div><div class="tpick" id="tPick" aria-live="polite"></div><p class="tcap">右上半区为同花，左下半区为杂色，对角线为对子。点击手牌查看频率。</p>' +
+    '<div class="tgrid" id="tGrid"></div><div class="tpick" id="tPick" aria-live="polite"></div><p class="tcap">右上半区为同花，左下半区为杂色，对角线为对子。悬停或点按手牌查看频率。</p>' +
     '<details class="tmeth"><summary>计算方法与适用范围</summary>' +
     '<p>' + (gg.env === 'live' ? '现场 1/2' : '标准口径') + '的下注尺度：开池 ' + sz.open + ' bb；3-bet 有位置时为开池的 ' + sz.x3ip + ' 倍，无位置时为 ' + sz.x3oop + ' 倍，每多一位跟注者再加一个开池额；4-bet 有位置时为 3-bet 的 ' + sz.x4ip + ' 倍，无位置时为 ' + sz.x4oop + ' 倍；第五次加注为全下。</p>' +
     '<p>求解方式：对 169 种起手牌做折扣反事实遗憾最小化算法迭代 ' + E.iter + ' 轮。翻牌后不逐街求解：每个进入翻牌的底池按全下胜率、位置和牌型估算实现率结算，并扣除抽水。因此本表是翻前均衡的近似，同花连张等后续可玩性强的牌与全街求解器结果可能有几个百分点的差异。</p>' +
@@ -8358,10 +8385,11 @@ function updateTop() {
   if (sess.train) { PRO.TRAIN.top({ hand: $('#tHand'), tot: $('#tTot'), bar: $('#tBar'), net: $('#tNet') }); return; }
   if (sess.prac) {
     const v = planAll(), g = pracLog(), q = sess.players[sess.heroSeat].stack - sess.heroBought, e = $('#tNet');
-    $('#tHand').textContent = sess.prac.n + (cur && !cur.h.done ? 1 : 0); $('#tTot').textContent = ' 手'; $('#tBar').style.width = (v ? 100 : Math.min(100, 100 * g.u / PRAC_FREE)) + '%';
+    $('#tHand').textContent = sess.prac.n + (cur && !cur.h.done ? 1 : 0); $('#tTot').textContent = ' 手'; $('#tHand').previousSibling.data = '第'; $('#tBar').style.width = (v ? 100 : Math.min(100, 100 * g.u / PRAC_FREE)) + '%';
     e.textContent = (q >= 0 ? '+$' : '-$') + Math.abs(q); e.className = 'num ' + (q > 0 ? 'pos' : q < 0 ? 'neg' : ''); return;
   }
-  $('#tTot').textContent = sess.chal ? ' / ' + sess.chal.total : sess.hu ? '' : ' / ' + PRO.TOTAL;
+  $('#tTot').textContent = sess.chal ? ' / ' + sess.chal.total : sess.replay ? '' : sess.hu ? ' 手' : ' / ' + PRO.TOTAL;
+  $('#tHand').previousSibling.data = sess.replay ? '' : '第';     // replay shows 名局 alone, never 第 名局
   if (sess.hu) {
     const hn0 = (sess.chal ? sess.chal.n : sess.recs.length) + (cur && !cur.h.done ? 1 : 0), net0 = (sess.players[0].stack - sess.heroBought) / sess.cfg.bb;
     $('#tHand').textContent = sess.replay ? '名局' : hn0;
