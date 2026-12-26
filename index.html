@@ -657,8 +657,13 @@ button.tcv-go > span { display: grid; gap: 2px; min-width: 0; } button.tcv-go b 
 .thome button { grid-template-columns: 30px minmax(0, 1fr); column-gap: 10px; } .thome button > svg { grid-row: 1 / 3; width: 26px; height: 26px; fill: none; stroke: var(--brass); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; align-self: center; }
 .thome .day { justify-content: flex-start; } .thome .day > span { display: grid; gap: 1px; flex: 1; min-width: 0; text-align: left; }
 .srcl a { display: inline-block; padding: 6px 0; }
-@media (min-width: 761px) { .tcover { grid-template-columns: minmax(0, 1fr) 220px; column-gap: 20px; padding: 24px 26px 20px; } .tcv-fan { grid-column: 2; grid-row: 1 / 4; height: 170px; align-self: center; } .tcv-k, .tcover h1, .tcover p { text-align: left; margin-left: 0; } .tcv-kpi, button.tcv-go { grid-column: 1 / -1; } }
-@media (prefers-reduced-motion: reduce) { .tcv-fan span { animation: none; } }
+@media (min-width: 761px) { .tcover { grid-template-columns: minmax(0, 1fr) 300px; column-gap: 20px; padding: 24px 26px 20px; } .tcv-fan { grid-column: 2; grid-row: 1 / 4; height: 170px; align-self: center; } .tcv-k, .tcover h1, .tcover p { text-align: left; margin-left: 0; } .tcv-kpi, button.tcv-go { grid-column: 1 / -1; } }
+.tcv-fan { display: grid; place-items: center; height: 150px; }
+.tcv-svg { width: 100%; max-width: 280px; height: 100%; overflow: visible; } .tcv-svg .r { font: 700 13.5px var(--num); }
+.tcv-svg .a1, .tcv-svg .a2, .tcv-svg .a3 { animation: tcvIn .7s cubic-bezier(.2,.8,.2,1) both; } .tcv-svg .a1 { animation-delay: .05s; } .tcv-svg .a2 { animation-delay: .16s; } .tcv-svg .a3 { animation-delay: .28s; }
+@keyframes tcvIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (min-width: 761px) { .tcv-fan { height: 180px; } }
+@media (prefers-reduced-motion: reduce) { .tcv-svg .a1, .tcv-svg .a2, .tcv-svg .a3 { animation: none; } }
 .vip { border-color: #463d2a; } .vip .go { margin-top: 12px; } .vip .go[hidden] { display: none; }
 .viptab em { font-style: normal; color: var(--mut); } .viptab em.y { color: var(--brass); font-weight: 600; } .viptab > div:last-child { border-bottom: 0; }
 #spot .prn { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 30px; } #spot .prn span { white-space: nowrap; }
@@ -7636,8 +7641,20 @@ T.hub = function (el) {
   const t = tr(), w = weak(), D = lastD(), open = D && TB().repOpen(TB().repId(D)), b = book(), na = b.a.filter(function (x) { return openRep(x.r); }).length;
   const dl = daily(), a = dl.days[day()] || [], n = streak(dl), okd = a.reduce(function (x, y) { return x + y; }, 0);
   let nq = 0, nc = 0; KINDS.forEach(function (k) { const o = t.k[k]; if (o) { nq += o[0]; nc += o[1]; } });
-  const fan = [['A', '♠'], ['K', '♥'], ['Q', '♦'], ['J', '♣'], ['10', '♠']].map(function (c, i) { return '<span style="--i:' + (i - 2) + '"' + (c[1] === '♥' || c[1] === '♦' ? ' class="red"' : '') + '><b>' + c[0] + '</b><i>' + c[1] + '</i></span>'; }).join('');
-  let h = '<section class="tcover"><div class="tcv-fan" aria-hidden="true">' + fan + '</div><div class="tcv-k">德扑终极检测</div><h1>训练</h1><p>按局面专项练习，每手即时给出各选项的期望值；失误自动收入错题本，翻前提供全位置策略表。</p>' +
+  const card = function (r, d, red, big) { const c = red ? '#b8322b' : '#1f1d1a', sm = '<path d="' + d + '" fill="' + c + '"/>';
+    return '<rect width="64" height="90" rx="7" fill="url(#tcvC)" stroke="#cfc6b2" stroke-width=".8"/><rect x="5" y="5" width="54" height="80" rx="4" fill="none" stroke="' + c + '" stroke-opacity=".14" stroke-width=".7"/>' +
+      '<g fill="' + c + '"><text x="7.5" y="17" class="r">' + r + '</text><g transform="translate(6.4 20) scale(.42)">' + sm + '</g>' +
+      '<g transform="rotate(180 32 45)"><text x="7.5" y="17" class="r">' + r + '</text><g transform="translate(6.4 20) scale(.42)">' + sm + '</g></g></g>' +
+      '<g transform="translate(' + (32 - 12 * big) + ' ' + (46 - 12 * big) + ') scale(' + big + ')">' + sm + '</g>'; };
+  const chip = function (x, y, n, a, b) { let o = ''; for (let j = 0; j < n; j++) { const yy = y - j * 5.5; o += '<path d="M' + (x - 21) + ' ' + yy + 'v5a21 6.6 0 0 0 42 0v-5z" fill="' + b + '"/><ellipse cx="' + x + '" cy="' + yy + '" rx="21" ry="6.6" fill="' + a + '"/><ellipse cx="' + x + '" cy="' + yy + '" rx="21" ry="6.6" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2.2" stroke-dasharray="5 8"/><ellipse cx="' + x + '" cy="' + yy + '" rx="13" ry="4" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width=".8"/>'; } return o; };
+  const fan = '<svg class="tcv-svg" viewBox="0 0 260 150" role="img" aria-label="扑克牌与筹码"><defs><radialGradient id="tcvG" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#d6be8c" stop-opacity=".22"/><stop offset="1" stop-color="#d6be8c" stop-opacity="0"/></radialGradient>' +
+    '<linearGradient id="tcvC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf7"/><stop offset="1" stop-color="#ece5d4"/></linearGradient><filter id="tcvS" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#000" flood-opacity=".5"/></filter></defs>' +
+    '<ellipse cx="130" cy="70" rx="120" ry="70" fill="url(#tcvG)"/><ellipse cx="132" cy="138" rx="92" ry="6" fill="#000" opacity=".35"/>' +
+    '<g class="a1"><g transform="translate(96 26) rotate(-13 32 90)" filter="url(#tcvS)">' + card('K', 'M12 20.6S3.8 15.4 3.8 9.6A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 8.2 2.2c0 5.8-8.2 11-8.2 11z', 1, 1.15) + '</g></g>' +
+    '<g class="a2"><g transform="translate(124 20) rotate(10 32 90)" filter="url(#tcvS)">' + card('A', 'M12 2C9.2 5.8 4 8.9 4 13.2a4.1 4.1 0 0 0 6.7 3.2L9.6 21h4.8l-1.1-4.6a4.1 4.1 0 0 0 6.7-3.2C20 8.9 14.8 5.8 12 2z', 0, 1.5) + '</g></g>' +
+    '<g class="a3" filter="url(#tcvS)">' + chip(70, 126, 3, '#c9a866', '#8a6d3b') + chip(206, 128, 2, '#3d8fb8', '#235b78') +
+    '<path d="M64.5 104.5h11l3.5 3.6-9 7-9-7z" fill="#eafcff" opacity=".9"/></g></svg>';
+  let h = '<section class="tcover"><div class="tcv-fan" aria-hidden="true">' + fan + '</div><div class="tcv-k">洞察GTO</div><h1>训练</h1><p>按局面专项练习，每手即时给出各选项的期望值；失误自动收入错题本，翻前提供全位置策略表。</p>' +
     '<div class="tcv-kpi"><div><b>' + a.length + '<small> / 3</small></b><span>今日三题</span></div><div><b>' + n + '</b><span>连续天数</span></div><div><b>' + (nq ? pc(nc / nq) : '—') + '</b><span>累计正确率</span></div></div>' +
     '<button class="pri tcv-go" data-prac><span><b>进入无限练习桌</b><small>' + TB().pracTxt() + '</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></section><div class="thome"><button class="day" data-tr="daily"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/></svg><span><b>每日三题</b><small>' + (a.length === 3 ? '今日 ' + okd + ' / 3 对' : a.length ? '今日已做 ' + a.length + ' / 3' : '今日未开始') + (n ? ' · 连续 ' + n + ' 天' : '') + '</small></span></button>' +
     '<button data-tr="book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h10.5a3 3 0 0 1 3 3v12H8a3 3 0 0 1-3-3z"/><path d="M5 16.5a3 3 0 0 1 3-3h10.5M9 8.5h6"/></svg><b>错题本</b><small>' + (na ? na + ' 处待改进' : '失误手牌自动记入') + '</small></button><button data-tr="ranges"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/></svg><b>常客范围表</b><small>翻前，按位置查询</small></button><button class="wide" data-tr="gto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6.5 20v-6M11 20V9M15.5 20v-9M20 20V5"/></svg><b>翻前均衡策略</b><small>近似解，全部位置与局面，现场与标准两套口径</small></button></div>' +
