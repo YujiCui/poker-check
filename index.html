@@ -91,6 +91,9 @@ button.ghost { background: transparent; }
 .card.sm { width: 22px; height: 31px; } .card.sm b { font-size: 12px; } .card.sm i { font-size: 10px; }
 .card.back { background: repeating-linear-gradient(45deg, #7a2620, #7a2620 4px, #5e1c18 4px, #5e1c18 8px); border: 1px solid #a33a31; }
 .card.dim { opacity: .45; }
+.card.rabbit { opacity: .5; filter: grayscale(.55); box-shadow: none; outline: 1px dashed rgba(255,255,255,.55); outline-offset: 1px; }
+.card.deal { animation: cardDeal .28s ease-out backwards; } @keyframes cardDeal { from { opacity: 0; transform: translateY(-10px) scale(.9); } }
+#bSkip { min-height: 48px; }
 .ct { font-weight: 700; white-space: nowrap; } .ct.s0 { color: #e8e6e0; } .ct.s1 { color: #ff7a6e; } .ct.s2 { color: #7fb2ff; } .ct.s3 { color: #5fd69c; }
 #bar { background: var(--bg2); border-top: 1px solid var(--line); padding: 8px 12px 10px; min-height: 100px; position: relative; z-index: 3; flex: none; }
 #info { color: var(--mut); font-size: 13px; margin-bottom: 6px; min-height: 19px; }
@@ -152,7 +155,7 @@ button.ghost { background: transparent; }
   #acts { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 8px; align-items: stretch; }
   #raisebox { display: contents; }
   #acts button { min-width: 0; min-height: 54px; padding: 8px 6px; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #acts button kbd { display: none; }
-  #bFold { grid-column: 1; grid-row: 1; margin-right: 0; } #bCall { grid-column: 2; grid-row: 1; } #bRaise { grid-column: 3; grid-row: 1; } #bNext { grid-column: 1 / -1; grid-row: 1; }
+  #bFold { grid-column: 1; grid-row: 1; margin-right: 0; } #bCall { grid-column: 2; grid-row: 1; } #bRaise { grid-column: 3; grid-row: 1; } #bSkip { grid-column: 1 / -1; grid-row: 1; } #bNext { grid-column: 1 / -1; grid-row: 1; }
   #sizer { display: none; position: absolute; left: 6px; right: 6px; bottom: calc(100% + 6px); z-index: 4; background: rgba(18,18,22,.97); border: 1px solid var(--line); border-radius: 14px; padding: 10px; box-shadow: 0 -6px 24px rgba(0,0,0,.5); grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
   body.sizing #sizer { display: grid; }
   #sizer #presets { grid-column: 1 / -1; grid-row: 1; display: flex; gap: 6px; flex-wrap: nowrap; }
@@ -870,6 +873,7 @@ body.caston #castTalk { display: grid; grid-template-columns: 1fr 1.35fr 1.1fr 1
 .adq { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; } .adq button { min-height: 50px; padding: 0 16px; }
 .adnote { margin: 12px 0; font-size: 12px; color: var(--mut); }
 .adlink { display: flex; justify-content: center; margin-top: 22px; } .adlink button { min-height: 44px; padding: 0 18px; background: none; border: 0; color: #5f5c56; font-size: 12px; }
+.gab { font-weight: 600; color: var(--brass); }
 </style>
 </head>
 <body>
@@ -881,8 +885,6 @@ body.caston #castTalk { display: grid; grid-template-columns: 1fr 1.35fr 1.1fr 1
   <button id="bMenu" aria-label="菜单">≡</button>
 </div>
 <div id="menu">
-  <div class="lab">发牌速度</div>
-  <div class="seg" id="speedSeg"><button data-s="mid">慢</button><button data-s="fast">中</button><button data-s="max">快</button></div>
   <div class="lab">牌桌音效</div>
   <div class="seg" id="sndSeg"><button data-v="1">开</button><button data-v="0">关</button></div>
   <div class="lab">对手发言</div>
@@ -913,6 +915,7 @@ body.caston #castTalk { display: grid; grid-template-columns: 1fr 1.35fr 1.1fr 1
             <button id="bSizeX" aria-label="收起加注">收起</button>
           </div>
         </div>
+        <button id="bSkip" style="display:none">快速过牌<kbd>空格</kbd></button>
         <button id="bNext" class="pri" style="display:none">下一手<kbd>空格</kbd></button>
       </div>
     </div>
@@ -6893,7 +6896,6 @@ UI.page = function (el, id, go) {
 /* ---------------------------------------------------------------- the table
  * T holds the figure and what happened in the running match. sess.cast (saved with the match) = { talks: [{ no, st, q, say, ok }] }. */
 const T = UI.T = { id: null, c: null, f: null, sess: null, cur: null, ts: [], last: {} };
-const PACE = { mid: [1150, 700], fast: [650, 350], max: [60, 30] };            // his thinking time: [ordinary, preflop folds and hands the player has left]
 const CHAT = { zhou: 0.6, pao: 0.85, chen: 0.5, man: 0.7, han: 0.35, lin: 0.45, gu: 0.6, yan: 0.65, dou: 0.7 };
 const ASK = [['made', '你中了？', '牌不错？'], ['afford', '跟不跟得起？'], ['nice', '打得不错'], ['shove', '我可要全下了']];
 /* his greeting: the lines that speak of an earlier meeting wait until there was one, {net} is his own side of the running total */
@@ -6949,12 +6951,11 @@ T.deal = function (cur) {
   fx(T.f, 'rest', false); face(); at(220, function () { fx(T.f, 'play', 'look', {}); });
   talkRow();
 };
-/* his action o has been drawn but not played yet: say how long he takes. sp = the speed setting, out = the player is out of the hand */
-T.turn = function (cur, o, sp, out) {
-  const h = cur.h, i = h.toAct, st = h.st, pc = PACE[sp] || PACE.fast, quick = out || (st === 0 && o.t === 'f'), d = quick ? pc[1] : pc[0];
+/* his action has been drawn but not played yet: what the figure does while he thinks for ms */
+T.turn = function (cur, ms) {
+  const st = cur.h.st;
   clearTimeout(T.wt); talkRow(); fx(T.f, 'gaze', st ? 'pot' : 'cards');
-  if (d >= 600 && st > 0 && !out) fx(T.f, 'play', 'think', {});
-  return d;
+  if (ms >= 1200 && st > 0) fx(T.f, 'play', 'think', {});
 };
 /* the action a has been played; before = the pot before it */
 T.acted = function (cur, a, before) {
@@ -7407,6 +7408,8 @@ PRO.GLOSS = {
     ['复盘', 'Review', 'live', '打完后回看关键手牌，找出决策错误。']
   ]
 };
+/* short forms players say at the table, shown in brackets after the term */
+PRO.GLOSS.abbr = {"位置": "pos", "前位 / 中位 / 后位": "EP / MP / LP", "盲注位": "SB / BB", "straddle 位": "STR", "straddle": "STR", "大盲": "bb", "有效筹码": "eff", "边池": "side", "全下": "AI", "摊牌": "SD", "翻前 / 翻牌 / 转牌 / 河牌": "PF / F / T / R", "同花 / 杂色": "s / o", "口袋对": "PP", "发两次": "RIT", "过牌": "x", "下注": "B", "跟注": "c", "加注": "R", "弃牌": "F", "开池": "RFI", "隔离加注": "iso", "3-bet": "3b", "4-bet": "4b", "5-bet": "5b", "冷跟注": "CC", "平跟": "flat", "挤压": "sqz", "偷盲": "ATS", "持续下注": "cbet", "领先下注": "donk", "过牌加注": "x/r", "过牌跟注": "x/c", "延迟持续下注": "dcbet", "超池下注": "OB", "半诈唬": "semi", "价值注": "VB", "薄价值": "thin", "极化注": "polar", "范围下注": "rbet", "几何下注": "geo", "胜率": "EQ", "底池赔率": "PO", "隐含赔率": "IO", "反向隐含赔率": "RIO", "EV 兑现率": "EQR", "最低防守频率": "MDF", "弃牌率": "FE", "盈亏平衡点": "BE", "置信区间": "CI", "组合数": "combo", "阻挡牌": "blocker", "方差": "var", "纳什均衡": "NE", "范围优势": "RA", "坚果优势": "NA", "同花听牌": "FD", "两头顺": "OESD", "卡顺": "GS", "后门听牌": "BD", "超对": "OP", "顶对": "TP", "中对 / 底对": "2P / BP", "摊牌价值": "SDV", "单色牌面": "mono", "彩虹牌面": "r", "湿润牌面": "wet", "干燥牌面": "dry", "紧凶": "TAG", "松凶": "LAG", "紧弱": "Nit", "松弱": "LP", "跟注站": "CS", "常客": "reg", "3-bet 率": "3b%", "持续下注率": "cbet%", "面对持续下注弃牌率": "FCB", "筹码领先者": "CL", "奖励圈": "ITM", "推弃": "P/F", "终桌": "FT", "单挑": "HU", "短桌": "SH", "现金桌": "CG", "多人底池": "MW", "单挑底池": "HU", "单加注底池": "SRP", "3-bet 底池": "3BP", "资金管理": "BRM", "盈利": "WR"};
 
 ;
 /* pro/cover_img.js */
@@ -8178,11 +8181,11 @@ function glossPage() {
   const hl = function (s, q) { const t = esc(s); if (!q) return t; const i = s.toLowerCase().indexOf(q); return i < 0 ? t : esc(s.slice(0, i)) + '<mark>' + esc(s.slice(i, i + q.length)) + '</mark>' + esc(s.slice(i + q.length)); };
   const draw = function () {
     const q = gq.q.trim().toLowerCase(), name = {}; G.cats.forEach(function (c) { name[c[0]] = c[1]; });
-    const hit = G.items.filter(function (x) { return (q || gq.cat === 'all' || x[2] === gq.cat) && (!q || (x[0] + ' ' + x[1] + ' ' + x[3]).toLowerCase().indexOf(q) >= 0); });
-    hit.sort(function (a, b) { if (!q) return 0; const r = function (x) { return x[0].toLowerCase().indexOf(q) >= 0 ? 0 : x[1].toLowerCase().indexOf(q) >= 0 ? 1 : 2; }; return r(a) - r(b); });
+    const hit = G.items.filter(function (x) { return (q || gq.cat === 'all' || x[2] === gq.cat) && (!q || (x[0] + ' ' + (G.abbr[x[0]] || '') + ' ' + x[1] + ' ' + x[3]).toLowerCase().indexOf(q) >= 0); });
+    hit.sort(function (a, b) { if (!q) return 0; const r = function (x) { const s = (G.abbr[x[0]] || '').toLowerCase(); return s === q || x[0].toLowerCase() === q ? 0 : (x[0] + ' ' + s).toLowerCase().indexOf(q) >= 0 ? 1 : x[1].toLowerCase().indexOf(q) >= 0 ? 2 : 3; }; return r(a) - r(b); });
     let out = '', last = '';
     hit.forEach(function (x) { if (!q && x[2] !== last) { out += '<h3 class="gsec">' + name[x[2]] + '</h3>'; last = x[2]; }
-      out += '<div class="gitem"><h4>' + hl(x[0], q) + '<small>' + hl(x[1], q) + '</small></h4><p>' + hl(x[3], q) + '</p></div>'; });
+      out += '<div class="gitem"><h4>' + hl(x[0], q) + (G.abbr[x[0]] ? '<span class="gab">（' + hl(G.abbr[x[0]], q) + '）</span>' : '') + '<small>' + hl(x[1].split('，').filter(function (s) { return s.toLowerCase() !== (G.abbr[x[0]] || '').toLowerCase(); }).join('，'), q) + '</small></h4><p>' + hl(x[3], q) + '</p></div>'; });
     el.querySelector('#gList').innerHTML = (q ? '<h3 class="gsec">找到 ' + hit.length + ' 条</h3>' : '') + (out || '<p class="gnone">没有找到相关术语</p>');
   };
   inp.oninput = function () { gq.q = inp.value; draw(); };
@@ -8793,8 +8796,16 @@ const PK = window.PK, PRO = window.PRO;
 const $ = function (s) { return document.querySelector(s); };
 const esc = PRO.esc;
 const LS_HU = 'pkpro_hu_sess_v1', LS_SESS = 'pkpro_sess_v1', LS_LAST = 'pkpro_last_v1', LS_PAID = 'pkpro_paid_v1', LS_PREF = 'pkpro_pref_v1', LS_PRAC = 'pkpro_prac_v1', LS_PLOG = 'pkpro_prac_log_v1';
-/* [bot delay, delay once the hero is out, pause before the next hand, pause when the hero saw the end] */
-const SPEED = { mid: [420, 80, 1100, 2600], fast: [200, 30, 650, 1800], max: [60, 0, 350, 1300] };
+/* every table plays at a human pace: how long a seat thinks before the action o (display only, never part of the game) */
+function thinkMs(h, o) {
+  const me = h.seats[h.toAct], st = h.st, toCall = Math.max(0, h.curBet - me.bet);
+  const allin = !!o && ((o.t === 'r' && o.to >= me.stack + me.bet) || (o.t === 'c' && toCall >= me.stack));
+  let r = !o ? [1000, 2000] : allin ? [2500, 4200] : o.t === 'f' ? (st === 0 && h.pfRaises < 2 ? [700, 1300] : [1100, 2200]) :
+    o.t === 'x' ? [800, 1600] : o.t === 'c' ? (st === 0 ? [1000, 1900] : [1600, 2800]) : (st === 0 ? [1400, 2600] : [1800, 3400]);
+  const extra = (st > 0 && toCall > h.pot * 0.4 ? 700 : 0) + (st === 3 ? 400 : 0);
+  return Math.round(r[0] + extra + (r[1] - r[0]) * Math.random());
+}
+const AFTER_FOLD = 2800, AFTER_END = 3400;           // the pause before the next hand, long enough to read the board to the river
 const ST_ZH = ['翻前', '翻牌', '转牌', '河牌'];
 /* a stack is shown with a diamond instead of a dollar sign (2026-12-26); it glints every few seconds, each seat out of step */
 PRO.dia = function (k) {
@@ -8823,7 +8834,7 @@ PRO.diaFix = (function () {
   ['#top', '#main', '#trainBody', '#reportBody'].forEach(function (q) { const el = document.querySelector(q); if (el) { fix(el); mo.observe(el, { childList: true, subtree: true, characterData: true }); } });
   return fix;
 })();
-let prefs = { speed: 'fast', snd: true, talk: true, v: 3 };     // opponents act at the middle speed (button 中) by default; v3 resets older saved speeds once (2026-12-26)
+let prefs = { snd: true, talk: true };
 let sess = null, cur = null, state = 'idle', timer = null, say = {}, sayStreet = 0, saveTimer = null;
 let analyses = {}, queue = [], workers = [], useWorker = true, mainBusy = false, waiting = false;
 
@@ -9030,27 +9041,36 @@ function spotNote(d, j) {
 }
 function heroScriptedNow() { return !!(cur.script && cur.script.length && cur.script[0].s === sess.heroSeat && cur.h.toAct === sess.heroSeat); }
 function applyHeroScript() { const h = cur.h, b = snap(), n0 = h.acts.length; PK.scriptNext(cur); const a = h.acts[n0]; noteAction(sess.heroSeat, a.t, a.to, a.put, a.ai, b); }
-function heroOut() { const s = cur.h.seats[sess.heroSeat]; return s.folded || s.allIn; }
+let pend = null, skipping = false, boardSeen = 0;        // the action a seat is thinking about; true while the rest of a folded hand is dealt at once
+function canSkip() { return !!cur && state === 'play' && !cur.h.done && cur.h.seats[sess.heroSeat].folded; }
+function skipHand() {
+  if (!canSkip()) return;
+  stopTimer(); skipping = true;
+  const h = cur.h; let guard = 0;
+  if (pend) { const p = pend; pend = null; p(); }
+  while (!h.done && guard++ < 400) { if (h.toAct === sess.heroSeat) { if (heroScriptedNow()) applyHeroScript(); else break; } else botOnce(); }
+  skipping = false; step();
+}
+/* think first, then act: run() applies the action */
+function later(ms, run) { const c0 = cur; pend = run; timer = setTimeout(function () { if (cur !== c0) return; pend = null; run(); render(); step(); }, ms); }
 function step() {
   stopTimer();
   const h = cur.h;
   if (h.done) { endHand(); return; }
-  if (heroScriptedNow()) { state = 'play'; timer = setTimeout(function () { applyHeroScript(); render(); step(); }, SPEED[prefs.speed][0] || 60); return; }
+  pend = null;
+  if (heroScriptedNow()) { state = 'play'; later(thinkMs(h, cur.script[0]), applyHeroScript); render(); return; }
   if (h.toAct === sess.heroSeat) { state = 'hero'; PRO.LIVE.turn(); if (cur.rp) huNote(); if (castOn()) PRO.CASTUI.T.yourTurn(cur); render(); return; }
   if (cur.rp && !cur.rp.off && !(cur.script && cur.script.length)) {
-    state = 'play'; timer = setTimeout(function () { rpProAct(); render(); step(); }, Math.max(450, SPEED[prefs.speed][0])); return;
+    state = 'play'; later(thinkMs(h, null), rpProAct); return;
   }
   if (castOn()) { state = 'play'; castTurn(); return; }
   state = 'play';
-  const sp = SPEED[prefs.speed], d = heroOut() ? sp[1] : sp[0];
-  if (d <= 0) {
-    let guard = 0;
-    while (!h.done && guard++ < 400) { if (h.toAct === sess.heroSeat) { if (heroScriptedNow()) { applyHeroScript(); continue; } break; } botOnce(); }
-    render();
-    if (h.done) endHand(); else { state = 'hero'; render(); }
-    return;
-  }
-  timer = setTimeout(function () { botOnce(); render(); step(); }, d);
+  const i = h.toAct, sc = cur.script && cur.script.length && cur.script[0].s === i ? cur.script[0] : null;
+  const o = sc || PK.pick(PK.botDist(h, i, cur.env), sess.rnd);        // the same draw PK.botStep makes, taken before the pause
+  later(thinkMs(h, o), function () {
+    const b = snap(), n0 = h.acts.length; if (sc) PK.scriptNext(cur); else PK.act(h, o.t, o.to, o.k);
+    const a = h.acts[n0]; noteAction(i, a.t, a.to, a.put, a.ai, b);
+  });
 }
 function noteAction(i, t, to, put, ai, before) {
   if (before.st !== sayStreet) { say = {}; sayStreet = before.st; }
@@ -9059,19 +9079,19 @@ function noteAction(i, t, to, put, ai, before) {
   else if (t === 'c') text = (before.st === 0 && before.raises === 0 ? (i === cur.h.sbSeat && put < cur.h.cfg.bb ? '补齐' : 'limp') : '跟注') + ' $' + put;
   else text = ai ? '全下 $' + to : (before.cur === 0 ? '下注 $' : '加注到 $') + to;
   say[i] = { text: text, agg: t === 'r' };
-  PRO.LIVE.act(i, t, ai, cur.h.n);
+  if (!skipping) PRO.LIVE.act(i, t, ai, cur.h.n);
 }
 function snap() { const h = cur.h; return { st: h.st, cur: h.curBet, raises: h.pfRaises }; }
 function botOnce() { const h = cur.h, i = h.toAct, b = snap(), n0 = h.acts.length; PK.botStep(cur, sess.rnd); const a = h.acts[n0]; noteAction(i, a.t, a.to, a.put, a.ai, b); }
 /* a regular's turn: his action is drawn first, with the same draw PK.botStep makes, then it is played after his thinking time */
 function castTurn() {
-  const h = cur.h, i = h.toAct, c0 = cur, o = PK.pick(PK.botDist(h, i, cur.env), sess.rnd), T = PRO.CASTUI.T;
-  T.fast = prefs.speed === 'max';
-  timer = setTimeout(function () {
-    if (cur !== c0) return;
+  const h = cur.h, i = h.toAct, o = PK.pick(PK.botDist(h, i, cur.env), sess.rnd), T = PRO.CASTUI.T;
+  T.fast = false;
+  const ms = thinkMs(h, o); T.turn(cur, ms);
+  later(ms, function () {
     const b = snap(), pot = h.pot, n0 = h.acts.length; PK.act(h, o.t, o.to, o.k);
-    const a = h.acts[n0]; noteAction(i, a.t, a.to, a.put, a.ai, b); T.acted(cur, a, { cur: b.cur, pot: pot }); render(); step();
-  }, T.turn(cur, o, prefs.speed, heroOut()));
+    const a = h.acts[n0]; noteAction(i, a.t, a.to, a.put, a.ai, b); if (!skipping) T.acted(cur, a, { cur: b.cur, pot: pot });
+  });
 }
 function egg(text, big) { const el = document.createElement('div'); el.className = 'egg' + (big ? ' big' : ''); el.textContent = text; $('#table').appendChild(el); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 2300); }
 function heroAct(t, to) {
@@ -9096,9 +9116,8 @@ function endHand() {
   if (sess.prac) { pracEnd(rec); return; }
   queue.push(rec); pump();
   snapshot(); save(); render();
-  const sp = SPEED[prefs.speed];
-  if (sess.recs.length >= PRO.TOTAL) timer = setTimeout(openWait, 1400);
-  else timer = setTimeout(startHand, h.seats[hero].folded ? sp[2] : sp[3]);
+  if (sess.recs.length >= PRO.TOTAL) timer = setTimeout(openWait, AFTER_END);
+  else timer = setTimeout(startHand, h.seats[hero].folded ? AFTER_FOLD : AFTER_END);
 }
 
 /* ---------------------------------------------------------------- table rendering */
@@ -9130,8 +9149,15 @@ function render() {
   if (castOn()) html = PRO.CASTUI.seats(cur, say, over);
   $('#seats').innerHTML = html; PRO.LIVE.seats(sess, h.seats.map(function (s) { return s.folded; }), over ? -1 : h.toAct); PRO.LIVE.board(cur);
   $('#bWho').style.display = sess.hu || !PRO.CASTUI ? 'none' : '';
-  $('#board').innerHTML = h.board.map(function (c) { return card(c, 'big'); }).join('');
-  $('#pot').innerHTML = '底池 $' + h.pot + '<small>' + ST_ZH[h.st] + '</small>';
+  // a finished hand is dealt out to the river: the cards that never came are shown greyed
+  const rest = over && h.board.length < 5 ? Array.from(h.deck.slice(h.dp, h.dp + 5 - h.board.length)) : [], shown = Array.from(h.board).concat(rest);
+  if (!over && h.board.length < boardSeen) boardSeen = 0;
+  $('#board').innerHTML = shown.map(function (c, i) {
+    const x = card(c, 'big' + (i >= h.board.length ? ' rabbit' : ''));
+    return over && i >= boardSeen ? x.replace('class="', 'style="animation-delay:' + ((i - boardSeen) * 0.4).toFixed(1) + 's" class="deal ') : x;
+  }).join('');
+  boardSeen = over ? 0 : h.board.length;
+  $('#pot').innerHTML = '底池 $' + h.pot + '<small>' + (rest.length ? '灰色为未发出的牌' : ST_ZH[h.st]) + '</small>';
   let rs = '';
   if (over && R) {
     const ws = [];
@@ -9184,6 +9210,7 @@ function renderBar() {
   wasMine = mine;
   vis('#bFold', mine); vis('#bCall', mine); vis('#raisebox', mine);
   $('#bNext').style.display = state === 'over' ? '' : 'none';
+  $('#bSkip').style.display = canSkip() ? '' : 'none';
   const last = !sess.hu && !sess.prac && sess.recs.length >= PRO.TOTAL, out = sess.prac && pracLeft() <= 0, huOver = sess.hu && sess.huOver;
   $('#bNext').innerHTML = (sess.train ? '查看判定' : last ? '查看报告' : out ? '继续' : huOver ? (sess.replay ? '查看原局' : '查看总结') : '下一手') + '<kbd>空格</kbd>';
   if (!mine) {
@@ -9269,6 +9296,7 @@ function bind() {
   $('#bSizeX').onclick = function () { sizing(false); };
   $('#table').addEventListener('click', function () { if (document.body.classList.contains('sizing')) sizing(false); });
   $('#bNext').onclick = nextNow;
+  $('#bSkip').onclick = skipHand;
   $('#amt').oninput = function () { $('#slider').value = $('#amt').value; setRaiseLabel(); };
   $('#slider').oninput = function () { $('#amt').value = $('#slider').value; setRaiseLabel(); };
   $('#presets').onclick = function (e) { const b = e.target.closest('button'); if (!b) return; $('#amt').value = b.dataset.v; $('#slider').value = b.dataset.v; setRaiseLabel(); };
@@ -9279,7 +9307,6 @@ function bind() {
   $('#seats').addEventListener('click', function (e) { const b = e.target.closest('[data-who]'); if (b) whoSheet(b.dataset.who); });
   $('#bMenu').onclick = function (e) { e.stopPropagation(); $('#menu').classList.toggle('on'); markSpeed(); };
   document.addEventListener('click', function (e) { if (!e.target.closest('#menu') && e.target !== $('#bMenu')) $('#menu').classList.remove('on'); });
-  $('#speedSeg').onclick = function (e) { const b = e.target.closest('button'); if (!b) return; prefs.speed = b.dataset.s; lsSet(LS_PREF, prefs); markSpeed(); };
   [['#sndSeg', 'snd'], ['#talkSeg', 'talk']].forEach(function (p) { $(p[0]).onclick = function (e) { const b = e.target.closest('button'); if (!b) return; prefs[p[1]] = b.dataset.v === '1'; lsSet(LS_PREF, prefs); markSpeed(); if (p[1] === 'snd') PRO.SND.play('raise'); }; });
   $('#bPause').onclick = function () {
     $('#menu').classList.remove('on');
@@ -9309,7 +9336,7 @@ function bind() {
     let k = CODE[e.code] || (/^(Digit|Numpad)[1-6]$/.test(e.code || '') ? e.code.slice(-1) : String(e.key || '').toLowerCase());
     const inAmt = document.activeElement === $('#amt');
     if (k === 'enter' && !inAmt && state !== 'over') k = '';
-    if (k === ' ' || (k === 'enter' && state === 'over')) { e.preventDefault(); nextNow(); return; }
+    if (k === ' ' || (k === 'enter' && state === 'over')) { e.preventDefault(); if (canSkip()) skipHand(); else nextNow(); return; }
     if (state !== 'hero') return;
     if (k === 'f') { e.preventDefault(); if (PK.legal(cur.h).toCall > 0) heroAct('f'); }
     else if (k === 'c') { e.preventDefault(); heroAct(PK.legal(cur.h).toCall > 0 ? 'c' : 'x'); }
@@ -9319,7 +9346,7 @@ function bind() {
   });
   window.addEventListener('resize', function () { if (cur && !document.querySelector('.ov.on')) render(); });
 }
-function markSpeed() { $('#speedSeg').querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.dataset.s === prefs.speed); });
+function markSpeed() {
   [['#sndSeg', prefs.snd], ['#talkSeg', prefs.talk]].forEach(function (p) { $(p[0]).querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', (b.dataset.v === '1') === p[1]); }); });
   PRO.SND.set(prefs.snd); PRO.LIVE.talk = prefs.talk; }
 
@@ -9403,7 +9430,7 @@ function testTab() {
   let h = heroBlock() + '<div class="go" style="margin-top:16px">';
   if (sv && sv.n < PRO.TOTAL) h += '<button class="pri" id="sCont">继续检测<small>已完成 ' + sv.n + ' / ' + PRO.TOTAL + ' 手</small></button><button id="sNew">重新开始<small>从第 1 手开始</small></button>';
   else if (sv) h += '<button class="pri" id="sCont">生成报告<small>' + PRO.TOTAL + ' 手已完成</small></button><button id="sNew">放弃本次，重新开始<small>从第 1 手开始</small></button>';
-  else h += '<button class="pri" id="sNew">' + (pd ? '开始检测' : '免费开始检测') + '<small>' + PRO.TOTAL + ' 手，约 ' + Math.round(PRO.TOTAL / 5) + ' 分钟</small></button>';
+  else h += '<button class="pri" id="sNew">' + (pd ? '开始检测' : '免费开始检测') + '<small>' + PRO.TOTAL + ' 手，约 ' + Math.round(PRO.TOTAL / 3) + ' 分钟</small></button>';
   if (last && last.D) h += lastBtn(last.D, 'sLast');
   h += '</div>' + (PRO.sampleCard ? PRO.sampleCard() : '') + (PRO.CASTUI ? PRO.CASTUI.homeBlock() : '');
   if (!pd) h += '<h3 class="sech">测试内容</h3><ol class="feat">' +
@@ -9675,7 +9702,7 @@ function huEnd(rec) {
   if (sess.replay) {
     sess.huOver = true; render();
     const L = HUI.log(sess.hu); L.rp = L.rp || {}; L.rp[cur.rp.x.key] = 1; HUI.logSet(sess.hu, L);
-    timer = setTimeout(huNext, 1600); return;
+    timer = setTimeout(huNext, AFTER_END); return;
   }
   PK.huAdd(sess.huS.hero, rec, 0, sess.cfg.bb); PK.huAdd(sess.huS.pro, rec, 1, sess.cfg.bb);
   if (sess.chal) { chalEnd(rec); return; }
@@ -9684,16 +9711,14 @@ function huEnd(rec) {
   const bust = sess.players[0].stack < sess.cfg.bb || sess.players[1].stack < sess.cfg.bb;
   if (bust) sess.huOver = 'bust'; else if (HUI.trialLeft(sess.hu) <= 0) sess.huOver = 'trial';
   snapshot(); save(); render(); huNote();
-  const sp = SPEED[prefs.speed];
-  timer = setTimeout(huNext, sess.huOver ? 2200 : h.seats[0].folded ? sp[2] : sp[3]);
+  timer = setTimeout(huNext, sess.huOver ? 3000 : h.seats[0].folded ? AFTER_FOLD : AFTER_END);
 }
 /* a hand of a cast match: no trial to count; a hand that ended before the flop moves on as fast as a fold */
 function castEnd(rec) {
   if (sess.players[0].stack < sess.cfg.bb || sess.players[1].stack < sess.cfg.bb) sess.huOver = 'bust';
   PRO.CASTUI.T.end(cur, rec, !!sess.huOver);
   snapshot(); save(); render();
-  const sp = SPEED[prefs.speed];
-  timer = setTimeout(huNext, sess.huOver ? 2600 : cur.h.seats[0].folded || rec.board.length < 3 ? sp[2] : sp[3]);
+  timer = setTimeout(huNext, sess.huOver ? 3400 : cur.h.seats[0].folded || rec.board.length < 3 ? AFTER_FOLD : AFTER_END);
 }
 function huNext() {
   stopTimer();
@@ -9727,7 +9752,7 @@ function chalTab(el) {
       (prize ? '<p class="chalprize">' + prize + '</p>' : '') +
       (r.plays ? '<p class="mut" style="font-size:13px;margin:8px 0 0">已挑战 ' + r.plays + ' 次，赢 ' + r.wins + ' 次' + (r.best != null ? '，最佳成绩 ' + sgnBB(r.best) : '') + '。</p>' : '') +
       '<div class="go" style="margin-top:12px">' + (sv ? '<button class="pri" data-go="' + mode + '">继续挑战<small>已完成 ' + sv.chal.n + ' / ' + c.total + ' 手，目前 ' + sgnBB(sv.chal.net) + '</small></button><button data-new="' + mode + '">重新开始<small>本次计为失败</small></button>'
-        : '<button class="pri" data-new="' + mode + '">开始' + c.zh + '<small>' + (mode === 'ult' ? '约 3 小时，可分多次完成' : '约 10 分钟') + '</small></button>') + '</div></section>';
+        : '<button class="pri" data-new="' + mode + '">开始' + c.zh + '<small>' + (mode === 'ult' ? '约 4 小时，可分多次完成' : '约 12 分钟') + '</small></button>') + '</div></section>';
   };
   let h = '<section class="huhead"><h1>挑战作者</h1><p>与作者开发的单挑 AI 一对一对局。每手双方均从 100 bb 开始，完成规定手数后，累计净赢筹码即为获胜。免费参与。</p></section>';
   h += opt('fun', '50 手，快速体验。', '');
@@ -9763,8 +9788,7 @@ function chalEnd(rec) {
   if (sess.recs.length > 30) sess.recs.splice(0, sess.recs.length - 30);
   if (c.n >= c.total) sess.huOver = 'done';
   snapshot(); save(); render(); huNote();
-  const sp = SPEED[prefs.speed];
-  timer = setTimeout(huNext, sess.huOver ? 2200 : h.seats[0].folded ? sp[2] : sp[3]);
+  timer = setTimeout(huNext, sess.huOver ? 3000 : h.seats[0].folded ? AFTER_FOLD : AFTER_END);
 }
 function chalFinish(why) {
   stopTimer();
@@ -9866,7 +9890,7 @@ function pracEnd(rec) {
     if (sess !== s || (pracRev && pracRev.s === s && pracRev.no > no)) return;
     pracRev = { rec: rec, an: an, no: no, s: s }; if (document.body.classList.contains('playing')) { pracNote(); if (cur) render(); }
   });
-  const sp = SPEED[prefs.speed]; timer = setTimeout(startHand, h.seats[s.heroSeat].folded ? sp[2] : sp[3]);
+  timer = setTimeout(startHand, h.seats[s.heroSeat].folded ? AFTER_FOLD : AFTER_END);
 }
 function pracStop(go) {                                                  // out of diamonds: the check-in sheet
   const on = sess && sess.prac && document.body.classList.contains('playing');
@@ -9888,14 +9912,13 @@ PRO.TABLE = {
     sess = s; cur = c; cur.hot = s.players.map(function () { return 0; }); cur.rec.hud = false; cur.rec.shown = false;
     say = {}; sayStreet = 0; barKey = ''; wasMine = false; state = 'play';
     if (cur.h.strSeat >= 0) say[cur.h.strSeat] = { text: 'straddle $' + sess.cfg.straddleAmt, agg: true };
-    if (o.skip) while (cur.script && cur.script.length && !cur.h.done && cur.script[0].s === cur.h.toAct) { if (heroScriptedNow()) applyHeroScript(); else botOnce(); }
     $('#spot').innerHTML = o.note; $('#spot').classList.add('on');
     show(null); render(); step();
   }
 };
 
 /* ---------------------------------------------------------------- boot */
-const p0 = lsGet(LS_PREF); if (p0) { if (SPEED[p0.speed] && p0.v === 3) prefs.speed = p0.speed; prefs.snd = p0.snd !== false; prefs.talk = p0.talk !== false; }
+const p0 = lsGet(LS_PREF); if (p0) { prefs.snd = p0.snd !== false; prefs.talk = p0.talk !== false; }
 bind(); markSpeed(); markTab(tab); showStart();
 window.PRO_UI = { state: function () { return { state: state, hand: sess ? sess.recs.length : -1, toAct: cur ? cur.h.toAct : -1, pending: sess ? pendingCount() : -1 }; },
                   act: heroAct, next: nextNow, prac: pracGo, huMatch: huStart, castGo: CAST_GO, huReplay: huReplay, huLobby: huLobby, cur: function () { return cur; }, legal: function () { return PK.legal(cur.h); }, sess: function () { return sess; }, analyses: function () { return analyses; }, newTest: newTest, openWait: openWait };
