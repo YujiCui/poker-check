@@ -2526,8 +2526,8 @@ PK.finishHand = function (sess, cur) {
   for (let i = 0; i < n && !sess.fixedSeats; i++) {
     const p = P[i];
     if (i === hero) {
-      if (p.stack < cfg.bb) { const add = cfg.heroBuyin - p.stack; p.stack += add; p.bought += add; sess.heroBought += add; rec.events.push('你输光了，重新买入 $' + cfg.heroBuyin); }
-      else if (sess.heroAutoTop && p.stack < cfg.heroBuyin) { const add = cfg.heroBuyin - p.stack; p.stack += add; p.bought += add; sess.heroBought += add; rec.events.push('你补码 $' + add); }
+      if (p.stack < cfg.bb && !sess.prac) { const add = cfg.heroBuyin - p.stack; p.stack += add; p.bought += add; sess.heroBought += add; rec.events.push('你输光了，重新买入 $' + cfg.heroBuyin); }
+      else if (sess.heroAutoTop && !sess.prac && p.stack < cfg.heroBuyin) { const add = cfg.heroBuyin - p.stack; p.stack += add; p.bought += add; sess.heroBought += add; rec.events.push('你补码 $' + add); }
       continue;
     }
     const T = PK.TYPES[p.type];
@@ -8541,6 +8541,83 @@ PRO.QUEST.render = function (el, d, go) { render(el, d, go); mount(el); };
 })();
 
 ;
+/* pro/wallet.js */
+/* pro/wallet.js — 钻石余额与每日签到。钻石只是无限练习桌的筹码：上桌从余额里带，输赢记回余额（pro/app.js），不能兑换、不能买别的东西。
+ * 签到每天一次：普通用户 +FREE，会员 +VIP；没用完的累计。本机存储，没有服务器。 */
+(function () {
+'use strict';
+const W = PRO.WALLET = {}, LS = 'pkpro_wallet_v1', FREE = 300, VIP = 4000, MIN = 2;     // MIN: 一个大盲，低于它就发不了牌
+let mem = null;
+const key = function (t) { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function get() { let o = null; try { o = JSON.parse(localStorage.getItem(LS)); } catch (e) {} o = o || mem; return o && Array.isArray(o.days) ? o : { bal: 0, days: [] }; }
+function put(o) { mem = o; try { localStorage.setItem(LS, JSON.stringify(o)); } catch (e) {} }
+const vip = function () { return !!(PRO.planAll && PRO.planAll()); };
+W.FREE = FREE; W.VIP = VIP;
+W.bal = function () { return get().bal; };
+W.set = function (n) { const o = get(); o.bal = Math.max(0, Math.round(n)); put(o); };
+W.broke = function () { return get().bal < MIN; };
+/* what can still be claimed today: the day's amount less what was already claimed (someone who joins after signing in gets the difference) */
+function due() { const o = get(); return Math.max(0, (vip() ? VIP : FREE) - (o.days.indexOf(key(Date.now())) >= 0 ? o.amt || 0 : 0)); }
+W.signed = function () { return due() === 0; };
+W.daily = due;
+W.sign = function () {
+  const n = due(); if (!n) return 0;
+  const o = get(), k = key(Date.now()), again = o.days.indexOf(k) >= 0; o.bal += n; o.amt = (again ? o.amt || 0 : 0) + n; if (!again) o.days.push(k);
+  while (o.days.length > 60) o.days.shift(); put(o); return n;
+};
+function streak(o) { let n = 0; const d = new Date(); d.setHours(12, 0, 0, 0); if (o.days.indexOf(key(d)) < 0) d.setDate(d.getDate() - 1); while (o.days.indexOf(key(d)) >= 0) { n++; d.setDate(d.getDate() - 1); } return n; }
+W.txt = function () { return W.broke() ? (W.signed() ? '钻石已用完，明天签到再领' : '先签到领 ' + W.daily() + ' 钻石') : '用钻石上桌，输赢记回余额'; };
+
+const CSS = '.wlt{display:flex;align-items:center;gap:10px;margin:10px 0 0;padding:8px 8px 8px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.28)}' +
+  '.wlt .dia{width:18px;height:18px}.wlt b{font-size:18px;font-variant-numeric:tabular-nums}.wlt span{font-size:12.5px;color:var(--mut)}.wlt button{margin-left:auto;min-height:44px;padding:0 18px;border-radius:12px;font-weight:700}' +
+  '.sg-bal{display:flex;justify-content:center;align-items:center;gap:8px;font-size:40px;font-weight:700;font-variant-numeric:tabular-nums;margin:4px 0 2px}.sg-bal .dia{width:30px;height:30px}.sg-sub{text-align:center;color:var(--mut);font-size:13px;margin:0 0 14px}' +
+  '.sg-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:0 0 14px}.sg-week div{display:grid;justify-items:center;gap:4px;padding:8px 0;border-radius:10px;border:1px solid var(--line);font-size:11.5px;color:var(--mut)}' +
+  '.sg-week i{font-style:normal;font-size:15px;line-height:1;height:16px}.sg-week .on{border-color:var(--brass);background:rgba(205,174,114,.16);color:var(--brass)}.sg-week .today{box-shadow:0 0 0 1px var(--brass)}' +
+  '.sg-note{margin:12px 0 0;text-align:center;font-size:12.5px;color:var(--mut)}.sg-vip{margin-top:8px}';
+function css() { if (document.getElementById('wltcss')) return; const s = document.createElement('style'); s.id = 'wltcss'; s.textContent = CSS; document.head.appendChild(s); }
+
+/* the check-in sheet. after(): called once something changed; returns true when it has moved on (the sheet is not reopened). home: adds a way off the table */
+W.page = function (after, home) {
+  css();
+  if (W.broke() && W.signed()) { out(after, home); return; }
+  const o = get(), done = W.signed(), week = [];
+  for (let k = 6; k >= 0; k--) { const d = new Date(); d.setDate(d.getDate() - k); const on = o.days.indexOf(key(d)) >= 0; week.push('<div class="' + (on ? 'on' : '') + (k ? '' : ' today') + '"><i>' + (on ? '✓' : '·') + '</i>' + (k ? (d.getMonth() + 1) + '/' + d.getDate() : '今天') + '</div>'); }
+  PRO.sheet('<h3>每日签到<button data-close>关闭</button></h3><div class="sg-bal">' + PRO.dia(-1) + o.bal + '</div><p class="sg-sub">当前钻石' + (streak(o) ? ' · 连续签到 ' + streak(o) + ' 天' : '') + '</p>' +
+    '<div class="sg-week">' + week.join('') + '</div>' +
+    '<button class="pri paybtn" id="sgGo"' + (done ? ' disabled' : '') + '>' + (done ? '今日已签到，明天再来' : '签到领 ' + W.daily() + ' 钻石') + '</button>' +
+    (vip() ? '' : '<button class="paybtn sg-vip" id="sgVip">会员每天签到领 ' + VIP + ' 钻石</button>') +
+    (home ? '<button class="paybtn sg-vip" id="sgHome">返回首页</button>' : '') + '<p class="sg-note">钻石只用于无限练习桌，不能兑换或购买其他功能。</p>');
+  document.getElementById('sgGo').onclick = function () { if (W.sign() && !(after && after())) W.page(after, home); };
+  const v = document.getElementById('sgVip'); if (v) v.onclick = function () { PRO.vip(function () { if (!(after && after())) W.page(after, home); }, '继续'); };
+  const h = document.getElementById('sgHome'); if (h) h.onclick = home;
+};
+
+/* nothing left and today's diamonds already claimed: offer the membership (a member can only wait for tomorrow) */
+function out(after, home) {
+  const v = vip();
+  PRO.sheet('<h3>钻石已用完<button data-close>关闭</button></h3><div class="sg-bal">' + PRO.dia(-1) + '0</div>' +
+    '<p class="sg-sub" style="font-size:14px">' + (v ? '今天的 ' + VIP + ' 钻石已用完，明天签到再领。' : '开通会员，每天签到领 ' + VIP + ' 钻石，现在即可续桌。') + '</p>' +
+    (v ? '' : '<button class="pri paybtn" id="sgVip">开通会员 ¥' + PRO.PRICE.all + ' / 月</button>') +
+    (home ? '<button class="paybtn sg-vip" id="sgHome">返回首页</button>' : '') +
+    (v ? '' : '<p class="sg-note">不开通也可以明天签到领 ' + FREE + ' 钻石。</p>'));
+  const b = document.getElementById('sgVip'); if (b) b.onclick = function () { PRO.vip(function () { if (!(after && after())) W.page(after, home); }, '继续'); };
+  const h = document.getElementById('sgHome'); if (h) h.onclick = home;
+}
+
+/* the balance strip on the training cover */
+const hub = PRO.TRAIN.hub;
+PRO.TRAIN.hub = function (el) {
+  hub(el);
+  const go = el.querySelector('.tcv-go'); if (!go) return;
+  css();
+  const s = document.createElement('div'); s.className = 'wlt';
+  s.innerHTML = PRO.dia(-1) + '<b>' + W.bal() + '</b><span>钻石</span><button type="button"' + (W.signed() ? '' : ' class="pri"') + '>' + (W.signed() ? '已签到' : '签到 +' + W.daily()) + '</button>';
+  s.querySelector('button').onclick = function () { W.page(function () { PRO.TRAIN.hub(el); }); };
+  go.before(s);
+};
+})();
+
+;
 /* pro/app.js */
 /* pro/app.js — the paid edition: unlock, one 50-hand test, the report, the poster, the gallery.
  * The table code follows ui.js (hand flow, rendering, background analysis) without its options, portal and history. */
@@ -8550,7 +8627,6 @@ const PK = window.PK, PRO = window.PRO;
 const $ = function (s) { return document.querySelector(s); };
 const esc = PRO.esc;
 const LS_HU = 'pkpro_hu_sess_v1', LS_SESS = 'pkpro_sess_v1', LS_LAST = 'pkpro_last_v1', LS_PAID = 'pkpro_paid_v1', LS_PREF = 'pkpro_pref_v1', LS_PRAC = 'pkpro_prac_v1', LS_PLOG = 'pkpro_prac_log_v1';
-const PRAC_FREE = 10;          // hands a day at the practice table without a membership
 /* [bot delay, delay once the hero is out, pause before the next hand, pause when the hero saw the end] */
 const SPEED = { mid: [420, 80, 1100, 2600], fast: [200, 30, 650, 1800], max: [60, 0, 350, 1300] };
 const ST_ZH = ['翻前', '翻牌', '转牌', '河牌'];
@@ -8628,7 +8704,7 @@ function planPair(sel) {
   return PRO.planBtn('one', sel === 'one', '解锁本次报告', '本次检测的完整报告', PRICE.one, PRICE.was) +
     PRO.planBtn('all', sel === 'all', '月度会员', VIP_SUB(), PRICE.all);
 }
-function VIP_SUB() { return '练习桌不限手数、全部检测报告、' + (PK.HU_PROS || []).length + ' 位职业牌手单挑'; }
+function VIP_SUB() { return '每日签到 ' + PRO.WALLET.VIP + ' 钻石、全部检测报告、' + (PK.HU_PROS || []).length + ' 位职业牌手单挑'; }
 PRO.vipSub = VIP_SUB;
 
 /* ---------------------------------------------------------------- overlays and the bottom sheet */
@@ -8862,6 +8938,7 @@ function endHand() {
 /* ---------------------------------------------------------------- table rendering */
 function seatXY(i, n, rx, ry) { const th = (90 + 360 / n * i) * Math.PI / 180; return [50 + rx * Math.cos(th), 50 + ry * Math.sin(th)]; }
 function render() {
+  pracSync();
   if (!cur) return;
   const h = cur.h, rec = cur.rec, n = h.n, hero = sess.heroSeat, over = h.done, R = h.result;
   let html = '';
@@ -8946,7 +9023,7 @@ function renderBar() {
   if (!mine) {
     sizing(false);
     const ta = h.toAct;
-    $('#info').innerHTML = state === 'over' && sess.train ? PRO.TRAIN.info(handNet()) : state === 'over' ? handNet() + (huOver ? '' : last ? PRO.TOTAL + ' 手已全部完成。' : out ? '今日 ' + PRAC_FREE + ' 手已用完。' : TOUCH ? '即将发下一手，点「下一手」可跳过等待。' : '即将发下一手，按空格键或点击按钮可跳过等待。')
+    $('#info').innerHTML = state === 'over' && sess.train ? PRO.TRAIN.info(handNet()) : state === 'over' ? handNet() + (huOver ? '' : last ? PRO.TOTAL + ' 手已全部完成。' : out ? '钻石已用完。' : TOUCH ? '即将发下一手，点「下一手」可跳过等待。' : '即将发下一手，按空格键或点击按钮可跳过等待。')
       : ta >= 0 && ta !== hero && !h.done ? '等待 ' + esc(cur.rec.names[ta]) + '（' + PK.posName(h, ta) + '）行动…' : '等待其他玩家行动…';
     barKey = ''; return;
   }
@@ -8992,7 +9069,7 @@ function updateTop() {
   if (sess.train) { PRO.TRAIN.top({ hand: $('#tHand'), tot: $('#tTot'), bar: $('#tBar'), net: $('#tNet') }); return; }
   if (sess.prac) {
     const v = planAll(), g = pracLog(), q = sess.players[sess.heroSeat].stack - sess.heroBought, e = $('#tNet');
-    $('#tHand').textContent = sess.prac.n + (cur && !cur.h.done ? 1 : 0); $('#tTot').textContent = ' 手'; $('#tHand').previousSibling.data = '第'; $('#tBar').style.width = (v ? 100 : Math.min(100, 100 * g.u / PRAC_FREE)) + '%';
+    $('#tHand').textContent = sess.prac.n + (cur && !cur.h.done ? 1 : 0); $('#tTot').textContent = ' 手'; $('#tHand').previousSibling.data = '第'; $('#tBar').style.width = '100%';
     e.textContent = (q >= 0 ? '+$' : '-$') + Math.abs(q); e.className = 'num ' + (q > 0 ? 'pos' : q < 0 ? 'neg' : ''); return;
   }
   $('#tTot').textContent = sess.chal ? ' / ' + sess.chal.total : sess.replay ? '' : sess.hu ? ' 手' : ' / ' + PRO.TOTAL;
@@ -9042,7 +9119,7 @@ function bind() {
     $('#menu').classList.remove('on');
     if (sess && sess.train) { PRO.TRAIN.quit(); return; }
     if (state === 'hero' || state === 'play') {
-      PRO.sheet('<h3>暂停？<button data-close>取消</button></h3><p style="margin:0 0 14px">当前这一手尚未完成，将作废；返回后从下一手继续。' + (sess.prac && !planAll() ? '本手已计入今日的 ' + PRAC_FREE + ' 手。' : '') + '</p><button class="pri paybtn" id="pauseOk">暂停</button>');
+      PRO.sheet('<h3>暂停？<button data-close>取消</button></h3><p style="margin:0 0 14px">当前这一手尚未完成，将作废；返回后从下一手继续。' + (sess.prac ? '本手已投入的钻石不退回。' : '') + '</p><button class="pri paybtn" id="pauseOk">暂停</button>');
       $('#pauseOk').onclick = function () { closeSheet(); stopTimer(); save(); huLeave(); };
       return;
     }
@@ -9144,7 +9221,7 @@ function meTab() {
 /* what a membership gives, next to what everybody has */
 function vipRows() {
   return '<div class="hutab viptab"><div class="th"><span></span><span>非会员</span><span>会员</span></div>' +
-    [['练习桌', '每日 ' + PRAC_FREE + ' 手', '不限手数'], ['检测报告', '¥' + PRICE.one + ' 一份', '每次提供'], ['职业牌手单挑', '¥' + PRO.HU.PRICE + ' 一位', '全部 ' + (PK.HU_PROS || []).length + ' 位'], ['名局重演', '首手免费', '全部开放']].map(function (r) {
+    [['练习桌钻石', '签到每天 ' + PRO.WALLET.FREE, '签到每天 ' + PRO.WALLET.VIP], ['检测报告', '¥' + PRICE.one + ' 一份', '每次提供'], ['职业牌手单挑', '¥' + PRO.HU.PRICE + ' 一位', '全部 ' + (PK.HU_PROS || []).length + ' 位'], ['名局重演', '首手免费', '全部开放']].map(function (r) {
       return '<div><span>' + r[0] + '</span><em>' + r[1] + '</em><em class="y">' + r[2] + '</em></div>'; }).join('') + '</div>';
 }
 function vipCard() {
@@ -9564,10 +9641,13 @@ function huFinish(why) {
 /* ---------------------------------------------------------------- 「无限练习桌」 (2026-12-16)
  * The same 1/2 table as the test, without key spots and without an end; the player is topped up to 100 bb. Every hand goes to the analyzer (train.js T.judge),
  * the line above the table says what the last judged hand cost and opens its page, and the mistakes go into the book. Members play as much as they like,
- * everybody else PRAC_FREE hands a day; a hand counts when it is dealt. sess.prac = { n: hands played at this table }.
+ * everybody plays from the diamond wallet (pro/wallet.js), no hand limit. sess.prac = { n: hands played at this table }.
  * LS_PLOG: d day and u hands dealt on it without a membership; N, net, bad, loss: all hands ever (net and loss in bb). */
 function pracLog() { const v = lsGet(LS_PLOG), o = v && typeof v === 'object' ? v : { N: 0, net: 0, bad: 0, loss: 0 }, d = PRO.TRAIN.day(); if (o.d !== d) { o.d = d; o.u = 0; } return o; }
-function pracLeft() { return planAll() ? Infinity : Math.max(0, PRAC_FREE - pracLog().u); }
+function pracLeft() { return PRO.WALLET.broke() ? 0 : Infinity; }           // the practice table is paid for in diamonds (pro/wallet.js)
+/* diamonds = rest of the wallet + what is in front of the hero; written after every action, so leaving mid-hand does not give the bet back */
+var pracRest = 0, pracCur = null;
+function pracSync() { if (sess && sess.prac && cur && cur === pracCur) { PRO.WALLET.set(pracRest + cur.h.seats[sess.heroSeat].stack); const e = $('#prBal'); if (e) e.textContent = PRO.WALLET.bal(); } }
 function leaveTest() {                                                  // a paused test is written out and its workers stop before another table takes over
   if (!sess || sess.train) return;
   if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; save(); }
@@ -9591,14 +9671,15 @@ function pracNew() {
   pracRev = null; resetAnalysis(); snapshot(); save(); show(null); startHand();
 }
 function pracDeal() {
-  if (pracLeft() <= 0) { pracStop(startHand); return; }
-  if (!planAll()) { const g = pracLog(); g.u++; lsSet(LS_PLOG, g); }
-  deal(null);
+  if (PRO.WALLET.broke()) { pracStop(startHand); return; }
+  const p = sess.players[sess.heroSeat], bal = PRO.WALLET.bal(), take = Math.min(bal, Math.max(p.stack, sess.cfg.heroBuyin)), d = take - p.stack;      // topped up to 100 bb as far as the wallet goes
+  p.stack = take; p.bought += d; sess.heroBought += d; sess.heroAutoTop = false; pracRest = bal - take;
+  deal(null); pracCur = cur; pracSync();
 }
 function pracNote() {
   const el = $('#spot'), v = pracRev && pracRev.s === sess ? pracRev : null; let L = 0;
   if (v) v.an.decisions.forEach(function (D) { if (PK.countedLoss(D)) L += D.loss / sess.cfg.bb; });
-  el.innerHTML = '<div class="prn"><span><b>练习桌</b>　' + (planAll() ? '不限手数' : '今日第 ' + pracLog().u + ' / ' + PRAC_FREE + ' 手') + '</span>' + (v ? '<button id="prRev" type="button">第 ' + v.no + ' 手' + (L ? '<em>损失 ' + L.toFixed(1) + ' bb</em>' : '<em class="y">决策正确</em>') + '</button>' : '') + '</div>';
+  el.innerHTML = '<div class="prn"><span><b>练习桌</b>　余额 ' + PRO.dia(-1) + '<u id="prBal" style="text-decoration:none">' + PRO.WALLET.bal() + '</u></span>' + (v ? '<button id="prRev" type="button">第 ' + v.no + ' 手' + (L ? '<em>损失 ' + L.toFixed(1) + ' bb</em>' : '<em class="y">决策正确</em>') + '</button>' : '') + '</div>';
   el.classList.add('on');
   const b = $('#prRev'); if (b) b.onclick = function () { PRO.TRAIN.review(v.rec, v.an, '练习桌 · 第 ' + v.no + ' 手', pracBack); };
 }
@@ -9618,11 +9699,10 @@ function pracEnd(rec) {
   });
   const sp = SPEED[prefs.speed]; timer = setTimeout(startHand, h.seats[s.heroSeat].folded ? sp[2] : sp[3]);
 }
-function pracStop(go) {                                                  // the free hands of the day are used up
+function pracStop(go) {                                                  // out of diamonds: the check-in sheet
   const on = sess && sess.prac && document.body.classList.contains('playing');
-  PRO.sheet('<h3>今日 ' + PRAC_FREE + ' 手已用完<button data-close>关闭</button></h3><p style="margin:0 0 14px">练习桌每日免费 ' + PRAC_FREE + ' 手，次日恢复。会员不限手数，并可查看每次检测的完整报告、单挑全部 ' + (PK.HU_PROS || []).length + ' 位职业牌手。</p><button class="pri paybtn" id="prVip">开通会员 ¥' + PRICE.all + ' 一个月</button>' + (on ? '<button class="paybtn" id="prHome" style="margin-top:8px">返回首页</button>' : ''));
-  $('#prVip').onclick = function () { PRO.vip(go, '继续'); };
-  const b = $('#prHome'); if (b) b.onclick = function () { closeSheet(); save(); showStart(); };
+  PRO.WALLET.page(function () { if (!PRO.WALLET.broke()) { closeSheet(); go(); return true; } if (!on) showStart(); return false; },
+    on ? function () { closeSheet(); save(); showStart(); } : null);
 }
 
 /* ---------------------------------------------------------------- the table for pro/train.js: a hand of its own session (sess.train), never saved here */
@@ -9631,7 +9711,7 @@ PRO.TABLE = {
   home: showStart, tab: openTab, report: showReport, repId: repId,
   last: function () { return lsGet(LS_LAST); },
   repOpen: idOpen, pracGo: pracGo, pracLog: pracLog,
-  pracTxt: function () { const k = pracLeft(); return k === Infinity ? '会员不限手数' : k >= PRAC_FREE ? '每日免费 ' + PRAC_FREE + ' 手 · 会员不限' : k > 0 ? '今日剩余 ' + k + ' 手 · 会员不限' : '今日 ' + PRAC_FREE + ' 手已用完 · 会员不限'; },
+  pracTxt: function () { return PRO.WALLET.txt(); },
   // o.note: the line above the table (HTML); o.skip: the actions already decided (c.script) are there at once instead of being played out
   play: function (s, c, o) {
     stopTimer();
