@@ -8701,7 +8701,11 @@ D.unpack = function (s) {
 };
 function copy(text, btn, box) {
   const ok = function () { btn.textContent = '已复制'; };
-  const manual = function () { if (box) { box.value = text; box.focus(); box.select(); } try { if (document.execCommand('copy')) { ok(); return; } } catch (e) {} btn.textContent = '请长按文字复制'; };
+  const manual = function () {
+    let t = box || $('#dkOut'); if (!t) { t = document.createElement('textarea'); t.id = 'dkOut'; t.className = 'dk-ta'; t.readOnly = true; btn.parentNode.insertAdjacentElement('afterend', t); }      // a table has no text box of its own
+    t.value = text; t.focus(); t.select();
+    try { if (document.execCommand('copy')) { ok(); if (!box) t.remove(); return; } } catch (e) {} btn.textContent = '请长按下方文字复制';
+  };
   if (navigator.clipboard) navigator.clipboard.writeText(text).then(ok, manual); else manual();
 }
 D.card = function () {
@@ -8716,10 +8720,11 @@ D.card = function () {
 
 /* ---------------------------------------------------------------- tables that can be taken away: copy (tab separated) or a CSV file */
 const safe = function (v) { const s = String(v == null ? '' : v); return /^[=+\-@]/.test(s) ? "'" + s : s; };
-function exportRow() { return '<div class="dk-row"><button id="dkTsv">复制表格</button><button id="dkCsv">下载 CSV</button></div>'; }
+const canFile = window === window.top;      // the artifact viewer shows the page in a frame and drops downloads, so no CSV button there
+function exportRow() { return '<div class="dk-row"><button id="dkTsv">复制表格</button>' + (canFile ? '<button id="dkCsv">下载 CSV</button>' : '') + '</div>'; }
 function exportWire(name, rows) {
   $('#dkTsv').onclick = function () { copy(rows().map(function (r) { return r.map(function (v) { return safe(v).replace(/[\t\n]/g, ' '); }).join('\t'); }).join('\n'), $('#dkTsv')); };
-  $('#dkCsv').onclick = function () {
+  if (canFile) $('#dkCsv').onclick = function () {
     const csv = '\ufeff' + rows().map(function (r) { return r.map(function (v) { return '"' + safe(v).replace(/"/g, '""') + '"'; }).join(','); }).join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = name + '.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
   };
