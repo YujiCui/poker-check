@@ -4168,7 +4168,7 @@ const HRP = 'HighRollPoker 直播现金局追踪（只统计播出的手牌，�
 PK.PROS = [
   // ---------------- 紧凶
   { id: 'seidel', name: 'Erik Seidel', zh: '埃里克·赛德尔', cat: 'tag', sub: '稳健型', from: '美国', wiki: 'Erik Seidel', r5: [2, 3, 2, 2, 2], conf: 'high',
-    known: '10 条 WSOP 金手链，名人堂（2010）', style: '入池少、耐心，几十年不靠花招靠少犯错。', sig: '1988 年主赛事决赛手被陈强慢打坚果顺子，那一手进了电影《赌王之王》。', data: '风格来自 PokerNews、Card Player 报道，无公开数据' },
+    known: '10 条 WSOP 金手链，名人堂（2010）', style: '入池少、耐心，几十年不靠花招靠少犯错。', sig: '1988 年主赛事决赛手被陈强慢打坚果顺子，那一手进了电影《Rounders》。', data: '风格来自 PokerNews、Card Player 报道，无公开数据' },
   { id: 'stwang', name: 'Zuo "ST" Wang', zh: '王左（ST Wang）', cat: 'tag', sub: '紧手慢打型', from: '中国北京，常驻香港', r5: [2, 2, 3, 2, 3], conf: 'medium',
     known: '港澳、新加坡高额现金局常客；2026 年济州 KPC 赢下约 503 万美元的直播史最大底池', style: 'Triton 常客里入池最少的一位，强牌慢打、河牌才发力；他说打紧是他认为最优的策略，不是偏好。', sig: '对臧书奴那手：前位平跟入池，一路跟注，河牌全下加注，亮出坚果顺子。',
     data: HRP + '：VPIP 31 / PFR 11，137 小时（不含 KPC 那一手）。翻前加注偏少，按数据更接近陷阱型' },
@@ -4250,7 +4250,7 @@ PK.PROS = [
   { id: 'tonyg', name: 'Tony G', zh: '托尼·G', cat: 'snake', sub: '牌桌心理战', from: '立陶宛/澳大利亚', wiki: 'Antanas Guoga', r5: [4, 4, 4, 4, 3], conf: 'medium',
     known: '电视大局常客，最出名的牌桌嘴炮', style: '松凶加牌桌对话，专门挑对手情绪。', sig: '', data: HRP + '：VPIP 41 / PFR 20，246 小时；风格来自 PokerNews' },
   { id: 'chan', name: 'Johnny Chan', zh: '陈强尼', cat: 'trap', sub: '慢打诱敌', from: '美国（广东台山出生）', wiki: 'Johnny Chan', r5: [3, 3, 3, 3, 3], conf: 'medium',
-    known: '1987、1988 WSOP 主赛连冠，10 条金手链，名人堂', style: '会聊天、重视牌桌形象，招牌是慢打设陷阱。', sig: '1988 主赛决赛翻牌中坚果顺子过牌，等赛德尔全下；那手牌进了电影《赌王之王》。', data: '风格来自 PokerNews，无公开数据' },
+    known: '1987、1988 WSOP 主赛连冠，10 条金手链，名人堂', style: '会聊天、重视牌桌形象，招牌是慢打设陷阱。', sig: '1988 主赛决赛翻牌中坚果顺子过牌，等赛德尔全下；那手牌进了电影《Rounders》。', data: '风格来自 PokerNews，无公开数据' },
   { id: 'hellmuth', name: 'Phil Hellmuth', zh: '菲尔·赫穆斯', cat: 'nit', sub: '读人型紧手', from: '美国', wiki: 'Phil Hellmuth', r5: [2, 2, 2, 2, 1], conf: 'medium',
     known: '17 条 WSOP 金手链（纪录），1989 主赛冠军，名人堂', style: '靠读人（他叫白魔法）而不是理论，以大弃牌出名；直播现金局里翻前加注偏少。', sig: '凭读牌弃掉 QQ。',
     data: HRP + '：VPIP 39 / PFR 17，637 小时；整场直播（HCL、LATB）里 PFR 只有 9；风格来自 PokerNews' },
@@ -7239,7 +7239,7 @@ PRO.GLOSS = {
     ['踢脚', 'Kicker', 'rule', '牌型相同时用来比大小的剩余牌。AK 和 AQ 都中了 A，K 踢脚赢 Q 踢脚。'],
     ['坚果', 'Nuts', 'rule', '当前牌面上可能的最大牌。'],
     ['牌型大小', 'Hand Rankings', 'rule', '从大到小：同花顺、四条、葫芦、同花、顺子、三条、两对、一对、高牌。'],
-    ['抽水', 'Rake', 'rule', '赌场从每个底池里抽取的费用。现场常见 10%、设封顶，很多场子不见翻牌不抽。抽水越高，边缘牌越不值得玩。'],
+    ['抽水', 'Rake', 'rule', '场地方从每个底池里抽取的费用。现场常见 10%、设封顶，很多场子不见翻牌不抽。抽水越高，边缘牌越不值得玩。'],
     ['封顶', 'Rake Cap', 'rule', '单个底池最多抽多少。'],
     ['bb/100', '每百手赢多少大盲', 'rule', '衡量胜率的通用单位：平均每打 100 手赢或输多少个大盲。'],
     ['手', 'Hand', 'rule', '从发牌到底池分出的一局。'],
@@ -7392,7 +7392,7 @@ PRO.GLOSS = {
 
     // ---------------------------------------------------------------- live and slang
     ['现金桌', 'Cash Game', 'live', '筹码直接代表现金、可随时入座离开的牌局。'],
-    ['现场', 'Live', 'live', '在实体赌场打的牌，速度约每小时 25 到 30 手，玩家整体比线上松。'],
+    ['现场', 'Live', 'live', '在实体牌桌上打的牌，速度约每小时 25 到 30 手，玩家整体比线上松。'],
     ['发牌员', 'Dealer', 'live', '负责洗牌、发牌、管理底池的工作人员。按钮位也常被叫作「庄位」。'],
     ['小费', 'Tip', 'live', '现场赢下底池后给发牌员的小额筹码，属于实际成本。'],
     ['大额筹码规则', 'Oversized Chip', 'live', '面对下注时，不作声明只推出一枚面额更大的筹码，通常只算跟注。想加注要先说出口。'],
@@ -8299,7 +8299,7 @@ function levels(d) {
   return [
     Object.assign({ id: 's75', t: '检测 75 分', sub: '完成一次 ' + d.total + ' 手检测，得分 75 分以上', n: 1, go: 'test', act: '去检测' }, sc(75)),
     { id: 'd10', t: '每日三题 连续 10 天', sub: '每天答完当日三题，连续 10 天不间断', n: 1, go: 'daily', act: '去答题', cur: Math.min(10, d.streak), goal: 10, done: d.streak >= 10, txt: '最长连续 ' + d.streak + ' 天' + (d.now && d.now !== d.streak ? '，当前 ' + d.now + ' 天' : '') + ' / 10 天' },
-    Object.assign({ id: 's80', t: '检测 80 分', sub: '检测得分 80 分以上，与赌场常客同级', n: 1, go: 'test', act: '去检测' }, sc(80)),
+    Object.assign({ id: 's80', t: '检测 80 分', sub: '检测得分 80 分以上，与现场常客同级', n: 1, go: 'test', act: '去检测' }, sc(80)),
     { id: 'p1k', t: '练习桌 1000 手', sub: '无限练习桌累计打满 1000 个有效手：主动投过钱，且底池 10 bb 以上', n: 1, go: 'prac', act: '去练习', cur: Math.min(1000, d.prac), goal: 1000, done: d.prac >= 1000, txt: '有效手 ' + d.prac + ' / 1000' },
     Object.assign({ id: 's90', t: '检测 90 分', sub: '检测得分 90 分以上，职业水准', n: 1, go: 'test', act: '去检测' }, sc(90)),
     { id: 'au', t: '1000 手战胜作者', sub: '终极挑战打满 1000 手，累计净赢筹码', n: 5, go: 'author', act: '去挑战', cur: a.wins ? 1000 : a.n || 0, goal: 1000, done: !!a.wins, boss: 1,
