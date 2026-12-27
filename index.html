@@ -9157,7 +9157,7 @@ function render() {
     return over && i >= boardSeen ? x.replace('class="', 'style="animation-delay:' + ((i - boardSeen) * 0.4).toFixed(1) + 's" class="deal ') : x;
   }).join('');
   boardSeen = over ? 0 : h.board.length;
-  $('#pot').innerHTML = '底池 $' + h.pot + '<small>' + (rest.length ? '灰色为未发出的牌' : ST_ZH[h.st]) + '</small>';
+  $('#pot').innerHTML = '底池 $' + h.pot + '<small>' + ST_ZH[h.st] + '</small>';
   let rs = '';
   if (over && R) {
     const ws = [];
