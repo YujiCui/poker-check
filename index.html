@@ -946,6 +946,13 @@ body.caston #castTalk { display: grid; grid-template-columns: 1fr 1.35fr 1.1fr 1
 <div id="hu" class="ov"><div class="wrap" id="huBody"></div></div>
 <div id="train" class="ov"><div class="wrap" id="trainBody"></div></div>
 <div id="sheet"><div class="box" id="sheetBox"></div></div>
+<script>/* 管理员试玩模式（pro/desk.js）：本标签页内把玩家数据改读写 demo: 前缀的键；pkpro_admin_ 开头的前台记录仍用原键 */
+(function () {
+  try { if (sessionStorage.getItem('pk_demo') !== '1') return; var P = Storage.prototype, L = window.localStorage; } catch (e) { return; }
+  window.PK_DEMO = true;
+  ['getItem', 'setItem', 'removeItem'].forEach(function (m) { var f = P[m]; P[m] = function (k, v) { var a = Array.prototype.slice.call(arguments); if (this === L && /^pk/.test(k) && !/^pkpro_admin_/.test(k)) a[0] = 'demo:' + k; return f.apply(this, a); }; });
+})();
+</script>
 <script id="pk-lib" type="text/plain">/* core.js */
 /* core.js — cards, RNG, 5-7 card evaluator, board percentile tables, draws, preflop classes.
  * Card encoding: c = rank*4 + suit, rank 0..12 = 2..A, suit 0..3 = s h d c.
@@ -8293,7 +8300,7 @@ const esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, 
 const B32 = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 function h32(s) { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
 function dev(o) { if (!o.dev) { let r = ''; for (let i = 0; i < 6; i++) r += B32[Math.floor(Math.random() * 32)]; o.dev = r; } return o.dev; }
-function code(o, id, k, at) { let h = h32(dev(o) + '|' + id + '|' + k + '|' + at), s = ''; for (let i = 0; i < 6; i++) { s += B32[h & 31]; h = (h >>> 5) ^ Math.imul(h, 2654435761) >>> 0; } return 'GT-' + o.dev.slice(0, 3) + s.slice(0, 3) + '-' + s.slice(3) + B32[h32(s + o.dev) & 31]; }
+function code(o, id, k, at) { let h = h32(dev(o) + '|' + id + '|' + k + '|' + at), s = ''; for (let i = 0; i < 6; i++) { s += B32[h & 31]; h = (h >>> 5) ^ Math.imul(h, 2654435761) >>> 0; } return (window.PK_DEMO ? 'TEST-' : 'GT-') + o.dev.slice(0, 3) + s.slice(0, 3) + '-' + s.slice(3) + B32[h32(s + o.dev) & 31]; }
 const fmt = function (t) { const d = new Date(t); return (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日 ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); };
 
 /* d = { best, streak, now, prac, total, author: { wins, plays, best, n, net } } from pro/app.js */
@@ -8319,7 +8326,7 @@ const ICON = {
 };
 function tix(o) { const out = []; Object.keys(o.got).forEach(function (id) { const g = o.got[id]; g.codes.forEach(function (c, k) { out.push({ id: id, k: k, c: c, at: g.at, used: g.used[k] || 0, t: g.t }); }); }); return out.sort(function (a, b) { return (a.used ? 1 : 0) - (b.used ? 1 : 0) || b.at - a.at || a.k - b.k; }); }
 function stub(x, big) {
-  return '<div class="qtk' + (x.used ? ' used' : '') + (big ? ' big' : '') + '"' + (big ? '' : ' data-tk="' + x.id + '|' + x.k + '" role="button" tabindex="0"') + '><div class="qtk-l"><small>俱乐部免费门票</small><b>' + esc(x.t) + '</b>' +
+  return '<div class="qtk' + (x.used ? ' used' : '') + (big ? ' big' : '') + '"' + (big ? '' : ' data-tk="' + x.id + '|' + x.k + '" role="button" tabindex="0"') + '><div class="qtk-l"><small>' + (x.c.indexOf('TEST-') === 0 ? '测试票 · 不可核销' : '俱乐部免费门票') + '</small><b>' + esc(x.t) + '</b>' +
     '<span class="qcode">' + esc(x.c) + '</span><em>' + (x.used ? '已核销 · ' + fmt(x.used) : '领取于 ' + fmt(x.at)) + '</em></div><div class="qtk-r"><span>ADMIT</span><b>1</b></div>' + (x.used ? '<i class="qstamp">已核销</i>' : '') + '</div>';
 }
 
@@ -8458,7 +8465,8 @@ function panel(back) {
   const iss = get(LS_ISS, []);
   PRO.sheet('<h3>激活码管理<button data-close>关闭</button></h3>' +
     '<div class="adstat"><div><b class="num">' + C.n + '</b><span>码池总数</span></div><div><b class="num">' + iss.length + '</b><span>本机已发放</span></div><div><b class="num">' + (C.n - iss.length) + '</b><span>本机未发放</span></div></div>' +
-    '<h4 class="adh">随机生成</h4><div class="adseg">' + [1, 5, 10, 50].map(function (n) { return '<button data-n="' + n + '">' + n + ' 个</button>'; }).join('') + '</div>' +
+    '<div class="dk-grid"><button id="adDemo" class="pri">' + (window.PK_DEMO ? '退出试玩模式' : '进入试玩模式') + '</button><button id="adPl">玩家档案</button><button id="adRd">门票核销</button><button id="adLg">发码记录</button></div>' +
+    '<h4 class="adh">随机生成</h4><input id="adTo" class="acin" maxlength="24" placeholder="领取人（选填）" aria-label="领取人" style="margin-bottom:8px;letter-spacing:0;text-transform:none"><div class="adseg">' + [1, 5, 10, 50].map(function (n) { return '<button data-n="' + n + '">' + n + ' 个</button>'; }).join('') + '</div>' +
     '<div id="adOut"></div>' +
     '<h4 class="adh">查询激活码</h4><div class="adq"><input id="adQ" class="acin" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="adQGo">查询</button></div><p id="adQMsg" class="acmsg" role="status"></p>' +
     '<p class="adnote">每个码兑换一张俱乐部免费门票。生成的码从 ' + C.n + ' 个码池中随机抽取，本机记录已发放的码，避免重复发放；完整码表由管理员另行保管。</p>' +
@@ -8468,10 +8476,13 @@ function panel(back) {
     while (pick.length < n && have.size + pick.length < C.n) { const i = Math.floor(Math.random() * C.n); if (!have.has(i) && pick.indexOf(i) < 0) pick.push(i); }
     const cs = []; for (const i of pick) cs.push(fmt(await codeAt(i)));
     put(LS_ISS, Array.from(have).concat(pick));
+    PRO.DESK.logIssued(pick.map(function (i, k) { return { i: i, code: cs[k] }; }), $('#adTo').value.trim());
     $('#adOut').innerHTML = '<div class="adcodes">' + cs.map(function (c, k) { return '<div><span class="num">#' + (pick[k] + 1) + '</span><code>' + c + '</code></div>'; }).join('') + '</div><button id="adCopy" class="pri" style="width:100%;min-height:44px">复制 ' + cs.length + ' 个激活码</button>';
     const st = document.querySelectorAll('.adstat b'); st[1].textContent = have.size + pick.length; st[2].textContent = C.n - have.size - pick.length;
     $('#adCopy').onclick = function () { const t = cs.join('\n'), b2 = $('#adCopy'); const ok = function () { b2.textContent = '已复制'; }; if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, function () { sel(); }); else sel(); function sel() { const r = document.createRange(); r.selectNodeContents($('.adcodes')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b2.textContent = '已选中，请手动复制'; } };
   }; });
+  $('#adDemo').onclick = function () { if (window.PK_DEMO) PRO.DESK.exit(); else if (!PRO.DESK.enter()) $('#adDemo').textContent = '当前页面不支持'; };
+  $('#adPl').onclick = function () { PRO.DESK.players(); }; $('#adRd').onclick = PRO.DESK.redeem; $('#adLg').onclick = PRO.DESK.issued;
   $('#adQGo').onclick = async function () {
     const c = norm($('#adQ').value), m = $('#adQMsg');
     if (c.length !== 12) { m.className = 'acmsg bad'; m.textContent = '激活码为 12 位。'; return; }
@@ -8553,9 +8564,9 @@ function get() { let o = null; try { o = JSON.parse(localStorage.getItem(LS)); }
 function put(o) { mem = o; try { localStorage.setItem(LS, JSON.stringify(o)); } catch (e) {} }
 const vip = function () { return !!(PRO.planAll && PRO.planAll()); };
 W.FREE = FREE; W.VIP = VIP;
-W.bal = function () { return get().bal; };
+W.bal = function () { return window.PK_DEMO ? 99999 : get().bal; };      // 试玩模式：钻石不限
 W.set = function (n) { const o = get(); o.bal = Math.max(0, Math.round(n)); put(o); };
-W.broke = function () { return get().bal < MIN; };
+W.broke = function () { return W.bal() < MIN; };
 /* what can still be claimed today: the day's amount less what was already claimed (someone who joins after signing in gets the difference) */
 function due() { const o = get(); return Math.max(0, (vip() ? VIP : FREE) - (o.days.indexOf(key(Date.now())) >= 0 ? o.amt || 0 : 0)); }
 W.signed = function () { return due() === 0; };
@@ -8614,6 +8625,170 @@ PRO.TRAIN.hub = function (el) {
   s.innerHTML = PRO.dia(-1) + '<b>' + W.bal() + '</b><span>钻石</span><button type="button"' + (W.signed() ? '' : ' class="pri"') + '>' + (W.signed() ? '已签到' : '签到 +' + W.daily()) + '</button>';
   s.querySelector('button').onclick = function () { W.page(function () { PRO.TRAIN.hub(el); }); };
   go.before(s);
+};
+})();
+
+;
+/* pro/desk.js */
+/* pro/desk.js — 前台工具：管理员试玩模式、会员档案（玩家出示 → 前台登记）、门票核销登记、发码记录。
+ * 没有服务器：这里的一切只存在当前设备。玩家的情况靠玩家自己生成的档案码带过来，是生成那一刻的快照。
+ * 试玩模式由 index.html 开头的脚本把玩家数据键改到 demo: 前缀下（pkpro_admin_ 开头的前台记录除外）。 */
+(function () {
+'use strict';
+const D = PRO.DESK = {}, DEMO = !!window.PK_DEMO;
+const K_TIME = 'pkpro_time_v1', K_NAME = 'pkpro_name_v1', K_ROSTER = 'pkpro_admin_players_v1', K_REDEEM = 'pkpro_admin_redeem_v1', K_LOG = 'pkpro_admin_log_v1';
+const MEM = {};
+function get(k, d) { let v = null; try { v = localStorage.getItem(k); } catch (e) {} if (v == null) v = MEM[k]; try { return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+function put(k, v) { const s = JSON.stringify(v); MEM[k] = s; try { localStorage.setItem(k, s); return true; } catch (e) { return false; } }
+const esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+const $ = function (s) { return document.querySelector(s); };
+const fmt = function (t) { if (!t) return '—'; const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+const dur = function (s) { const m = Math.round((s || 0) / 60); return m < 60 ? m + ' 分钟' : Math.floor(m / 60) + ' 小时 ' + (m % 60) + ' 分'; };
+function hash(s) { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
+
+const CSS = '#demobar{flex:none;display:flex;align-items:center;justify-content:center;gap:12px;height:36px;background:#7a2f26;color:#ffe9e4;font-size:13px;font-weight:600}#demobar button{min-height:28px;padding:0 12px;font-size:12.5px;border-radius:8px;border:1px solid #ffb4a6;background:none;color:#fff}' +
+  'body.demo .ov{top:36px}.dk-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}.dk-grid button{min-height:52px;font-weight:700}' +
+  '.dk-ta{width:100%;box-sizing:border-box;min-height:78px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:12px/1.5 ui-monospace,Consolas,monospace;word-break:break-all;resize:vertical}' +
+  '.dk-list{display:grid;gap:8px;margin:12px 0 0}.dk-item{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.7}.dk-item summary{cursor:pointer;min-height:44px;display:grid;align-content:center;list-style:none}.dk-item summary::-webkit-details-marker{display:none}.dk-item summary b{font-size:15px}.dk-item summary span{color:var(--mut);font-size:12.5px}.dk-item code{word-break:break-all}' +
+  '.dk-row{display:flex;gap:8px;margin:10px 0 0}.dk-row button,.dk-row input{min-height:44px}.dk-row button{flex:1}.dk-row input{flex:1;min-width:0}.dk-row input+button{flex:none;padding:0 18px}.dk-empty{color:var(--mut);font-size:13px;text-align:center;margin:14px 0}';
+(function () { const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); })();
+
+/* ---------------------------------------------------------------- time spent: counted while the page is in view and touched within the last 3 minutes */
+let seen = Date.now(), last = Date.now();
+['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (t) { addEventListener(t, function () { seen = Date.now(); }, { passive: true, capture: true }); });
+setInterval(function () {
+  const now = Date.now(), d = Math.min(30, (now - last) / 1000); last = now;
+  if (document.visibilityState !== 'visible' || now - seen > 180000) return;
+  const o = get(K_TIME, null) || { s: 0, since: now }; o.s += d; o.at = now; put(K_TIME, o);
+}, 10000);
+
+/* ---------------------------------------------------------------- 试玩模式 */
+D.enter = function () {
+  try {
+    Object.keys(localStorage).forEach(function (k) { if (k.indexOf('demo:') === 0) localStorage.removeItem(k); });
+    localStorage.setItem('demo:pkpro_paid_v1', JSON.stringify({ all: { at: Date.now(), m: 'chal' } }));      // every paid thing open
+    sessionStorage.setItem('pk_demo', '1');
+  } catch (e) { return false; }
+  location.reload(); return true;
+};
+D.exit = function () { try { sessionStorage.removeItem('pk_demo'); } catch (e) {} location.reload(); };
+if (DEMO) {
+  document.body.classList.add('demo');
+  const b = document.createElement('div'); b.id = 'demobar'; b.innerHTML = '<span>管理员试玩模式 · 不计入玩家数据</span><button type="button">退出</button>';
+  document.body.insertBefore(b, document.body.firstChild); b.querySelector('button').onclick = D.exit;
+}
+
+/* ---------------------------------------------------------------- the player's own record */
+function level() {
+  const a = (get('pkpro_paid_v1', {}) || {}).all; if (!a) return { l: '非会员', u: 0 };
+  if (!a.until && a.m === 'chal') return { l: '永久会员', u: 0 };
+  const u = a.until || (a.at || 0) + 30 * 864e5; return u > Date.now() ? { l: '月度会员', u: u } : { l: '非会员（已过期）', u: u };
+}
+D.record = function () {
+  let uid = get('pkpro_uid_v1', null); if (!uid) { uid = Math.random().toString(36).slice(2, 8).toUpperCase(); put('pkpro_uid_v1', uid); }
+  const t = get(K_TIME, { s: 0 }), lv = level(), hist = get('pkpro_hist_v1', []) || [], lastD = (get('pkpro_last_v1', null) || {}).D;
+  const q = get('pkpro_quest_v1', { got: {} }) || { got: {} }, pl = get('pkpro_prac_log_v1', {}) || {}, used = get('pkpro_codes_used_v1', {}) || {};
+  const tk = []; Object.keys(q.got || {}).forEach(function (id) { const g = q.got[id]; g.codes.forEach(function (c, k) { tk.push([c, g.t, g.at, g.used[k] || 0]); }); });
+  let best = null; hist.forEach(function (e) { if (e.s != null && (best == null || e.s > best)) best = e.s; });
+  return { id: uid, n: get(K_NAME, '') || '', at: Date.now(), sec: Math.round(t.s || 0), since: t.since || Date.now(), lv: lv.l, until: lv.u, tests: hist.length, last: lastD && lastD.score != null ? lastD.score : null, best: best,
+    month: PRO.BOARD ? PRO.BOARD.mine().total : null, hands: pl.N || 0, valid: pl.Q || 0, dia: PRO.WALLET ? PRO.WALLET.bal() : 0, tk: tk, codes: Object.keys(used).map(function (c) { return [c, used[c]]; }) };
+};
+const pack = function (o) { const b = btoa(unescape(encodeURIComponent(JSON.stringify(o)))); return 'PK1.' + b + '.' + hash('pk|' + b); };
+D.unpack = function (s) {
+  const m = /PK1\.([A-Za-z0-9+/=]+)\.([0-9a-f]{8})/.exec(String(s || '').replace(/\s+/g, ''));
+  if (!m || hash('pk|' + m[1]) !== m[2]) return null;
+  try { const o = JSON.parse(decodeURIComponent(escape(atob(m[1])))); return o && typeof o.id === 'string' && Array.isArray(o.tk) && Array.isArray(o.codes) ? o : null; } catch (e) { return null; }
+};
+function copy(text, btn, box) {
+  const ok = function () { btn.textContent = '已复制'; };
+  const manual = function () { if (box) { box.value = text; box.focus(); box.select(); } try { if (document.execCommand('copy')) { ok(); return; } } catch (e) {} btn.textContent = '请长按文字复制'; };
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(ok, manual); else manual();
+}
+D.card = function () {
+  const draw = function () { return pack(D.record()); };
+  PRO.sheet('<h3>我的会员档案<button data-close>关闭</button></h3><p style="margin:0 0 10px;font-size:13.5px;color:var(--mut)">复制下面的档案码发给俱乐部前台，用于登记时长、会员、评分和门票。</p>' +
+    '<label class="acl">昵称<input id="dkName" maxlength="16" value="' + esc(get(K_NAME, '')) + '" placeholder="前台认得出的称呼"></label><textarea id="dkCode" class="dk-ta" readonly aria-label="档案码">' + draw() + '</textarea>' +
+    '<button id="dkCopy" class="pri paybtn" style="margin-top:10px">复制档案码</button>');
+  const nm = $('#dkName'), ta = $('#dkCode');
+  nm.oninput = function () { put(K_NAME, nm.value.trim()); ta.value = draw(); $('#dkCopy').textContent = '复制档案码'; };
+  $('#dkCopy').onclick = function () { copy(draw(), $('#dkCopy'), ta); };
+};
+
+/* ---------------------------------------------------------------- tables that can be taken away: copy (tab separated) or a CSV file */
+const safe = function (v) { const s = String(v == null ? '' : v); return /^[=+\-@]/.test(s) ? "'" + s : s; };
+function exportRow() { return '<div class="dk-row"><button id="dkTsv">复制表格</button><button id="dkCsv">下载 CSV</button></div>'; }
+function exportWire(name, rows) {
+  $('#dkTsv').onclick = function () { copy(rows().map(function (r) { return r.map(function (v) { return safe(v).replace(/[\t\n]/g, ' '); }).join('\t'); }).join('\n'), $('#dkTsv')); };
+  $('#dkCsv').onclick = function () {
+    const csv = '\ufeff' + rows().map(function (r) { return r.map(function (v) { return '"' + safe(v).replace(/"/g, '""') + '"'; }).join(','); }).join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = name + '.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  };
+}
+const back = '<button id="dkBack" class="ghost" style="width:100%;min-height:44px;margin-top:10px">返回后台</button>';
+function wireBack() { $('#dkBack').onclick = function () { PRO.ADMIN.open(); }; }
+
+/* ---------------------------------------------------------------- 玩家档案 */
+D.players = function (msg) {
+  const R = get(K_ROSTER, {}) || {}, L = Object.keys(R).map(function (k) { return R[k]; }).sort(function (a, b) { return b.at - a.at; });
+  const item = function (p) {
+    const open = p.tk.filter(function (t) { return !t[3]; }).length;
+    return '<details class="dk-item"><summary><b>' + esc(p.n || '未填昵称') + ' <span>#' + esc(p.id) + '</span></b><span>' + esc(p.lv) + ' · 玩了 ' + dur(p.sec) + ' · 最高 ' + (p.best == null ? '—' : esc(p.best)) + ' 分</span></summary>' +
+      '<div>会员：' + esc(p.lv) + (p.until ? '，到期 ' + fmt(p.until).slice(0, 10) : '') + '</div><div>使用时长：' + dur(p.sec) + '（自 ' + fmt(p.since).slice(0, 10) + ' 起）</div>' +
+      '<div>评分：最近 ' + (p.last == null ? '—' : esc(p.last)) + ' / 最高 ' + (p.best == null ? '—' : esc(p.best)) + ' / 本月 ' + (p.month == null ? '—' : esc(Number(p.month).toFixed(1))) + '，检测 ' + esc(p.tests) + ' 次</div>' +
+      '<div>练习桌：' + esc(p.hands) + ' 手（有效手 ' + esc(p.valid) + '），余额 ' + esc(p.dia) + ' 钻石</div>' +
+      '<div>门票：' + p.tk.length + ' 张（' + open + ' 张未核销）' + p.tk.map(function (t) { return '<br><code>' + esc(t[0]) + '</code> ' + esc(t[1]) + (t[3] ? ' · 已核销' : ''); }).join('') + '</div>' +
+      '<div>兑换过的激活码：' + (p.codes.length ? p.codes.map(function (c) { return '<br><code>' + esc(c[0]) + '</code> ' + fmt(c[1]); }).join('') : '无') + '</div>' +
+      '<div style="color:var(--mut)">档案生成于 ' + fmt(p.at) + '</div></details>';
+  };
+  PRO.sheet('<h3>玩家档案<button data-close>关闭</button></h3><p style="margin:0 0 8px;font-size:13px;color:var(--mut)">请玩家在「我的」页打开「我的会员档案」，把档案码发给你，粘贴到下面。同一玩家再次登记会更新原记录。</p>' +
+    '<textarea id="dkIn" class="dk-ta" placeholder="PK1.…" aria-label="粘贴档案码"></textarea><div class="dk-row"><button id="dkAdd" class="pri">登记</button></div><p id="dkMsg" class="acmsg ' + (msg ? 'good' : '') + '" role="status">' + esc(msg || '') + '</p>' +
+    (L.length ? '<div class="dk-list">' + L.map(item).join('') + '</div>' + exportRow() : '<p class="dk-empty">还没有登记过玩家。</p>') + back);
+  wireBack();
+  $('#dkAdd').onclick = function () {
+    const o = D.unpack($('#dkIn').value), m = $('#dkMsg');
+    if (!o) { m.className = 'acmsg bad'; m.textContent = '档案码不完整或被改过，请让玩家重新复制。'; return; }
+    const r = get(K_ROSTER, {}) || {}, had = r[o.id]; if (had && had.at > o.at) { m.className = 'acmsg bad'; m.textContent = '这份档案比已登记的旧，未覆盖。'; return; }
+    r[o.id] = o; if (!put(K_ROSTER, r)) { m.className = 'acmsg bad'; m.textContent = '本机存储已满，未能保存。'; return; }
+    D.players((had ? '已更新：' : '已登记：') + (o.n || '#' + o.id));
+  };
+  if (L.length) exportWire('玩家档案', function () {
+    return [['昵称', '编号', '会员', '到期', '使用时长(分钟)', '最近分', '最高分', '本月分', '检测次数', '练习手数', '有效手', '钻石', '门票', '激活码', '档案时间']].concat(L.map(function (p) {
+      return [p.n, p.id, p.lv, p.until ? fmt(p.until).slice(0, 10) : '', Math.round(p.sec / 60), p.last, p.best, p.month == null ? '' : Number(p.month).toFixed(1), p.tests, p.hands, p.valid, p.dia,
+        p.tk.map(function (t) { return t[0] + (t[3] ? '(已核销)' : ''); }).join(' '), p.codes.map(function (c) { return c[0]; }).join(' '), fmt(p.at)];
+    }));
+  });
+};
+
+/* ---------------------------------------------------------------- 门票核销 */
+D.redeem = function () {
+  const R = get(K_REDEEM, {}) || {}, L = Object.keys(R).sort(function (a, b) { return R[b].at - R[a].at; });
+  PRO.sheet('<h3>门票核销<button data-close>关闭</button></h3><p style="margin:0 0 8px;font-size:13px;color:var(--mut)">输入玩家出示的票号。同一张票在本机只能核销一次，请固定用一台设备核销。</p>' +
+    '<div class="dk-row" style="margin-top:0"><input id="dkT" class="acin" placeholder="GT-XXXXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="票号"><button id="dkGo" class="pri">核销</button></div>' +
+    '<p id="dkMsg" class="acmsg" role="status"></p><h4 class="adh">已核销 ' + L.length + ' 张</h4>' +
+    (L.length ? '<div class="dk-list">' + L.slice(0, 30).map(function (c) { return '<div class="dk-item"><code>' + esc(c) + '</code><br><span style="color:var(--mut)">' + fmt(R[c].at) + (R[c].who ? ' · ' + esc(R[c].who) : '') + '</span></div>'; }).join('') + '</div>' + exportRow() : '<p class="dk-empty">暂无核销记录。</p>') + back);
+  wireBack();
+  const go = function () {
+    const c = $('#dkT').value.toUpperCase().replace(/\s+/g, ''), m = $('#dkMsg'), bad = function (t) { m.className = 'acmsg bad'; m.textContent = t; };
+    if (c.indexOf('TEST-') === 0) return bad('这是试玩模式的测试票，不能核销。');
+    if (!/^GT-[0-9A-Z]{6}-[0-9A-Z]{4}$/.test(c)) return bad('票号格式不对，应为 GT-XXXXXX-XXXX。');
+    const r = get(K_REDEEM, {}) || {}; if (r[c]) return bad('这张票已于 ' + fmt(r[c].at) + ' 核销过。');
+    const ro = get(K_ROSTER, {}) || {}, who = Object.keys(ro).map(function (k) { return ro[k]; }).find(function (p) { return p.tk.some(function (t) { return t[0] === c; }); });
+    r[c] = { at: Date.now(), who: who ? who.n || '#' + who.id : '' };
+    if (!put(K_REDEEM, r)) return bad('本机存储已满，未能保存。');
+    D.redeem(); const n = $('#dkMsg'); n.className = 'acmsg good'; n.textContent = '核销成功：' + c + (who ? '（' + (who.n || '#' + who.id) + '）' : '（未登记过的玩家，请当面核对手机上的门票）');
+  };
+  $('#dkGo').onclick = go; $('#dkT').onkeydown = function (e) { if (e.key === 'Enter') go(); };
+  if (L.length) exportWire('门票核销', function () { return [['票号', '核销时间', '玩家']].concat(L.map(function (c) { return [c, fmt(R[c].at), R[c].who]; })); });
+};
+
+/* ---------------------------------------------------------------- 发码记录 */
+D.logIssued = function (list, to) { const L = get(K_LOG, []) || []; list.forEach(function (x) { L.push({ i: x.i, code: x.code, at: Date.now(), to: to || '' }); }); put(K_LOG, L); };
+D.issued = function () {
+  const L = (get(K_LOG, []) || []).slice().reverse();
+  PRO.sheet('<h3>发码记录<button data-close>关闭</button></h3><p style="margin:0 0 8px;font-size:13px;color:var(--mut)">本机生成过 ' + L.length + ' 个激活码。</p>' +
+    (L.length ? '<div class="dk-list">' + L.slice(0, 50).map(function (x) { return '<div class="dk-item"><code>' + esc(x.code) + '</code><br><span style="color:var(--mut)">#' + esc(x.i + 1) + ' · ' + fmt(x.at) + (x.to ? ' · 给 ' + esc(x.to) : ' · 未填领取人') + '</span></div>'; }).join('') + '</div>' + exportRow() : '<p class="dk-empty">暂无记录。</p>') + back);
+  wireBack();
+  if (L.length) exportWire('发码记录', function () { return [['序号', '激活码', '领取人', '生成时间']].concat(L.map(function (x) { return [x.i + 1, x.code, x.to, fmt(x.at)]; })); });
 };
 })();
 
@@ -9214,9 +9389,10 @@ function meTab() {
   const l = $('#mLast'); if (l) l.onclick = function () { showReport(last.D); };
   $('#sGal').onclick = function () { openGallery('a', showStart); };
   $('#mVip').onclick = function () { PRO.vip(showStart); };
-  el.insertAdjacentHTML('beforeend', '<div class="go" style="margin-top:14px"><button id="mCode">输入激活码<small>兑换俱乐部免费门票</small></button></div><div class="adlink"><button id="mAdm">内部登录</button></div>');
+  el.insertAdjacentHTML('beforeend', '<div class="go" style="margin-top:14px"><button id="mCode">输入激活码<small>兑换俱乐部免费门票</small></button></div><div class="go" style="margin-top:8px"><button id="mCard">我的会员档案<small>发给前台登记时长、评分和门票</small></button></div><div class="adlink"><button id="mAdm">内部登录</button></div>');
   $('#mCode').onclick = function () { PRO.ADMIN.redeem(showStart); };
   $('#mAdm').onclick = function () { PRO.ADMIN.open(); };
+  $('#mCard').onclick = function () { PRO.DESK.card(); };
 }
 /* what a membership gives, next to what everybody has */
 function vipRows() {
