@@ -8304,7 +8304,7 @@ function levels(d) {
     Object.assign({ id: 's75', t: '检测 75 分', sub: '完成一次 ' + d.total + ' 手检测，得分 75 分以上', n: 1, go: 'test', act: '去检测' }, sc(75)),
     { id: 'd10', t: '每日三题 连续 10 天', sub: '每天答完当日三题，连续 10 天不间断', n: 1, go: 'daily', act: '去答题', cur: Math.min(10, d.streak), goal: 10, done: d.streak >= 10, txt: '最长连续 ' + d.streak + ' 天' + (d.now && d.now !== d.streak ? '，当前 ' + d.now + ' 天' : '') + ' / 10 天' },
     Object.assign({ id: 's80', t: '检测 80 分', sub: '检测得分 80 分以上，与赌场常客同级', n: 1, go: 'test', act: '去检测' }, sc(80)),
-    { id: 'p1k', t: '练习桌 1000 手', sub: '无限练习桌累计打满 1000 手', n: 1, go: 'prac', act: '去练习', cur: Math.min(1000, d.prac), goal: 1000, done: d.prac >= 1000, txt: '已打 ' + d.prac + ' 手 / 1000 手' },
+    { id: 'p1k', t: '练习桌 1000 手', sub: '无限练习桌累计打满 1000 个有效手：主动投过钱，且底池 10 bb 以上', n: 1, go: 'prac', act: '去练习', cur: Math.min(1000, d.prac), goal: 1000, done: d.prac >= 1000, txt: '有效手 ' + d.prac + ' / 1000' },
     Object.assign({ id: 's90', t: '检测 90 分', sub: '检测得分 90 分以上，职业水准', n: 1, go: 'test', act: '去检测' }, sc(90)),
     { id: 'au', t: '1000 手战胜作者', sub: '终极挑战打满 1000 手，累计净赢筹码', n: 5, go: 'author', act: '去挑战', cur: a.wins ? 1000 : a.n || 0, goal: 1000, done: !!a.wins, boss: 1,
       txt: a.wins ? '已战胜作者' : a.n ? '进行中 ' + a.n + ' / 1000 手，目前 ' + (a.net > 0 ? '+' : a.net < 0 ? '−' : '') + Math.abs(Math.round(a.net * 10) / 10) + ' bb' : a.plays ? '已挑战 ' + a.plays + ' 次，尚未获胜' : '尚未挑战' }
@@ -9202,7 +9202,7 @@ function showStart() {
 function questTab() {
   const qi = PRO.TRAIN.questInfo(), last = lsGet(LS_LAST), r = chalRec().ult || {}, sv = chalSaved('ult');
   let best = qi.best; if (last && last.D && last.D.score != null && (best == null || last.D.score > best)) best = last.D.score;
-  PRO.QUEST.render($('#pgQuest'), { best: best, streak: qi.streak, now: qi.now, prac: pracLog().N || 0, total: PRO.TOTAL,
+  PRO.QUEST.render($('#pgQuest'), { best: best, streak: qi.streak, now: qi.now, prac: pracLog().Q || 0, total: PRO.TOTAL,
     author: { wins: r.wins || 0, plays: r.plays || 0, n: sv ? sv.chal.n : 0, net: sv ? sv.chal.net : 0 } }, function (k) {
     if (k === 'test' || k === 'author') tabAt(k, true); else if (k === 'prac') pracGo(); else if (k === 'daily') PRO.TRAIN.open('daily');
   });
@@ -9686,7 +9686,9 @@ function pracNote() {
 function pracBack() { show(null); render(); if (state === 'over') startHand(); else step(); }
 function pracEnd(rec) {
   const s = sess, h = cur.h, no = ++s.prac.n, acted = rec.acts.some(function (a) { return a.s === s.heroSeat; }), g = pracLog();
-  g.N++; g.net = Math.round(10 * (g.net + rec.result.net[s.heroSeat] / s.cfg.bb)) / 10; lsSet(LS_PLOG, g);
+  g.N++; g.net = Math.round(10 * (g.net + rec.result.net[s.heroSeat] / s.cfg.bb)) / 10;
+  if (rec.result.total >= 10 * s.cfg.bb && rec.acts.some(function (a) { return a.s === s.heroSeat && (a.t === 'c' || a.t === 'r'); })) g.Q = (g.Q || 0) + 1;      // counts for the club ticket: own money in, pot of 10 bb or more (uncalled part already returned)
+  lsSet(LS_PLOG, g);
   if (s.recs.length > 12) s.recs.splice(0, s.recs.length - 12);
   snapshot(); save(); render();
   if (acted) PRO.TRAIN.judge(rec, s.seed % 100000, function (an) {
