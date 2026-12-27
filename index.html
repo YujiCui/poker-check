@@ -647,7 +647,7 @@ button.pri { background: linear-gradient(#dcc28c, #b8975c); border-color: #b8975
 @keyframes tcvArt { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
 .tcover h1.tcv-k { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; margin: -10px 0 8px; line-height: 1; white-space: nowrap; }
 .tcv-k span, .tcv-k b { background: linear-gradient(180deg, #fbeecb 8%, #d9bd80 52%, #a98a52 96%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 6px rgba(0,0,0,.55)); }
-.tcv-k span { padding: 2px 0; font: 900 clamp(32px, 9.6vw, 42px)/1.15 "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "Noto Serif CJK SC", "SimSun", serif; letter-spacing: .1em; }
+.tcv-k span { padding: 2px 0; font: 700 clamp(30px, 9vw, 40px)/1.15 Georgia, "Times New Roman", "Noto Serif", serif; letter-spacing: .04em; }
 .tcv-k b { font: 700 clamp(36px, 10.8vw, 47px)/1 var(--num); letter-spacing: .1em; }
 .tcv-k i { flex: 1; max-width: 44px; height: 1px; background: linear-gradient(90deg, transparent, rgba(214,190,140,.8)); } .tcv-k i:last-child { transform: scaleX(-1); }
 .tcover p { margin: 0 auto; max-width: 30em; text-align: center; color: #c9c5bc; font-size: 14px; line-height: 1.7; }
@@ -862,6 +862,9 @@ body.caston #castTalk { display: grid; grid-template-columns: 1fr 1.35fr 1.1fr 1
 .qrule { margin-top: 22px; padding: 14px 16px; border-radius: 14px; background: rgba(255,255,255,.03); border: 1px solid var(--line); } .qrule h3 { margin: 0 0 6px; font-size: 14px; } .qrule ul { margin: 0; padding-left: 18px; font-size: 12px; color: var(--mut); } .qrule li { margin: 3px 0; }
 @media (prefers-reduced-motion: reduce) { .qlv.ready .qnode span, .qwin b, .qburst i { animation: none; } }
 #tabs button { font-size: 11.5px; }
+/* 闯关 stands out in the bar: felt-green label and ring, brass when it is the open tab */
+#tabs button[data-tab="quest"] { color: var(--jade); font-weight: 600; margin: 4px 3px; min-height: 48px; border-radius: 12px; background: rgba(28,127,89,.1); box-shadow: inset 0 0 0 1px rgba(28,127,89,.55); }
+#tabs button[data-tab="quest"][aria-current] { color: var(--brass); background: rgba(133,100,26,.1); box-shadow: inset 0 0 0 1px var(--brass); }
 .acin { width: 100%; min-height: 50px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); font: 600 19px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; }
 .acin:focus { outline: 2px solid var(--brass); outline-offset: 1px; }
 .acmsg { min-height: 20px; margin: 8px 0 10px; font-size: 13px; } .acmsg.bad { color: var(--red); } .acmsg.good { color: var(--jade); }
@@ -7866,6 +7869,7 @@ function cells(D, E) {
   return c.length ? '<div class="tcell">' + c.map(function (x) { return '<div><small>' + esc(x[0]) + '</small><b class="num">' + x[1] + '</b><small>' + esc(x[2]) + '</small></div>'; }).join('') + '</div>' : '';
 }
 function chartLink(D, rec) {
+  return '';
   const c = chartOf(D, rec); if (!c) return '';
   return '<button class="tlink" data-tr="ranges" data-arg="' + esc([c.f, c.me, c.vs, D.hand || PK.clsName(PK.cls(rec.deck[2 * rec.heroSeat], rec.deck[2 * rec.heroSeat + 1]))].join('|')) + '">查看常客在此局面的范围表</button>';
 }
@@ -7982,10 +7986,10 @@ T.hub = function (el) {
   const t = tr(), w = weak(), D = lastD(), open = D && TB().repOpen(TB().repId(D)), b = book(), na = b.a.filter(function (x) { return openRep(x.r); }).length;
   const dl = daily(), a = dl.days[day()] || [], n = streak(dl), okd = a.reduce(function (x, y) { return x + y; }, 0);
   let nq = 0, nc = 0; KINDS.forEach(function (k) { const o = t.k[k]; if (o) { nq += o[0]; nc += o[1]; } });
-  let h = '<section class="tcover"><img class="tcv-art" alt="" width="1200" height="740" src="' + PRO.COVER + '"><h1 class="tcv-k"><i></i><span>洞察</span><b>GTO</b><i></i></h1><p>按局面专项练习，每手即时给出各选项的期望值；失误自动收入错题本，翻前提供全位置策略表。</p>' +
+  let h = '<section class="tcover"><img class="tcv-art" alt="" width="1200" height="740" src="' + PRO.COVER + '"><h1 class="tcv-k"><i></i><span>Discern</span><b>GTO</b><i></i></h1><p>按局面专项练习，每手即时给出各选项的期望值；失误自动收入错题本，翻前提供全位置策略表。</p>' +
     '<div class="tcv-kpi"><div><b>' + a.length + '<small> / 3</small></b><span>今日三题</span></div><div><b>' + n + '</b><span>连续天数</span></div><div><b>' + (nq ? pc(nc / nq) : '—') + '</b><span>累计正确率</span></div></div>' +
     '<button class="pri tcv-go" data-prac><span><b>进入无限练习桌</b><small>' + TB().pracTxt() + '</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></section><div class="thome"><button class="wide feat" data-tr="gto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6.5 20v-6M11 20V9M15.5 20v-9M20 20V5"/></svg><b>翻前均衡策略 GTO</b><small>近似解，全位置全局面</small></button><button class="wide feat jade" data-tr="dict"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5M9 8h7M9 11.5h5"/></svg><b>德扑词典</b><small>' + (PRO.GLOSS ? PRO.GLOSS.items.length + ' 个术语，' : '') + '中英文可搜索</small></button><button class="day" data-tr="daily"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/></svg><span><b>每日三题</b><small>' + (a.length === 3 ? '今日 ' + okd + ' / 3 对' : a.length ? '今日已做 ' + a.length + ' / 3' : '今日未开始') + (n ? ' · 连续 ' + n + ' 天' : '') + '</small></span></button>' +
-    '<button data-tr="book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h10.5a3 3 0 0 1 3 3v12H8a3 3 0 0 1-3-3z"/><path d="M5 16.5a3 3 0 0 1 3-3h10.5M9 8.5h6"/></svg><b>错题本</b><small>' + (na ? na + ' 处待改进' : '失误手牌自动记入') + '</small></button><button data-tr="ranges"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/></svg><b>常客范围表</b><small>翻前，按位置查询</small></button></div>' +
+    '<button class="wide" data-tr="book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h10.5a3 3 0 0 1 3 3v12H8a3 3 0 0 1-3-3z"/><path d="M5 16.5a3 3 0 0 1 3-3h10.5M9 8.5h6"/></svg><b>错题本</b><small>' + (na ? na + ' 处待改进' : '失误手牌自动记入') + '</small></button></div>' +
     '<h3 class="sech">专项训练</h3><p class="tsub">仅练习关键局面，不影响未完成的检测和分数。每手结束后即时给出各选项的期望值。</p><div class="go">';
   const bw = w.length ? '<button class="pri" data-p="weak"><span>针对弱项</span><small>' + w.map(function (x, i) { return '<span>' + esc(SP[x.k].zh) + (i < w.length - 1 ? '、' : '') + '</span>'; }).join('<wbr>') + '</small></button>'
     : '<button disabled>针对弱项<small>' + (D && !open ? '解锁上次报告后可用' : D ? '上次关键局面全部正确' : '完成一次检测后可用') + '</small></button>';
@@ -8236,7 +8240,7 @@ function gtoPage(arg) {
     '<p>求解方式：对 169 种起手牌做折扣反事实遗憾最小化算法迭代 ' + E.iter + ' 轮。翻牌后不逐街求解：每个进入翻牌的底池按全下胜率、位置和牌型估算实现率结算，并扣除抽水。因此本表是翻前均衡的近似，同花连张等后续可玩性强的牌与全街求解器结果可能有几个百分点的差异。</p>' +
     '<p>校准：有位置与无位置的实现率参照公开的 6 人桌 100 bb 求解器开池表校准，按身后剩余人数对应九人桌座位。标准口径下按钮开池约 41%、关煞约 26%，大盲面对按钮开池防守约 53%，与参考表的 42%、28%、52% 相差在几个百分点内。</p>' +
     '<p>两套口径：「现场 1/2」按本站牌桌设定，开池 5 bb，抽水 10%、封顶 3.5 bb 即 $7，不见翻牌不抽水；「标准口径」开池 2.5 bb、无抽水，与常见求解器表的设定一致。开池越大、抽水越重，边缘牌的开池和跟注越少。</p>' +
-    '<p>未包含的行动：limp 与小盲补齐、冷跟 3-bet、冷 4-bet、两位以上跟注者后的挤压。实战中对手偏离均衡时，按对手类型调整往往收益更高，可参考「常客范围表」和各对手的应对策略。</p></details>';
+    '<p>未包含的行动：limp 与小盲补齐、冷跟 3-bet、冷 4-bet、两位以上跟注者后的挤压。实战中对手偏离均衡时，按对手类型调整往往收益更高，可参考各对手的应对策略。</p></details>';
   const el = page(h, '训练', '返回');
   drawRange(el, t, k, ({ open: '开池', vsr: '3-bet', sq: '挤压', vs3: '4-bet', vs4: '全下' })[gg.f] || '', call, gg, base ? '不在' + (/^\d/.test(base) ? ' ' : '') + base + '内' : '');
   el.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { gg.f = b.dataset.f; gtoPage(); }; });
@@ -8251,7 +8255,7 @@ const LEAK_KIND = { pf_loose_call: 'fcPre', pf_flat: 'fcPre', pf_tight: 'fcPre',
  * regular's opening table; a leak with mistakes in the book also gets a door to them */
 T.leakLink = function (k) {
   const kind = SP[k] ? k : LEAK_KIND[k], n = SP[k] ? 0 : book().a.filter(function (x) { return x.c === k && openRep(x.r); }).length;
-  return '<span class="tlinks">' + (kind ? '<button class="tlink" data-tr="drill" data-arg="' + kind + '">练「' + esc(SP[kind].zh) + '」</button>' : PK.LEAKS[k] ? '<button class="tlink" data-tr="ranges" data-arg="open|CO">查看常客开池表</button>' : '') +
+  return '<span class="tlinks">' + (kind ? '<button class="tlink" data-tr="drill" data-arg="' + kind + '">练「' + esc(SP[kind].zh) + '」</button>' : '') +
     (n ? '<button class="tlink" data-tr="book" data-arg="' + esc(k) + '">重练 ' + n + ' 处失误</button>' : '') + '</span>';
 };
 T.open = function (p, arg) {
@@ -8568,7 +8572,7 @@ W.sign = function () {
 function streak(o) { let n = 0; const d = new Date(); d.setHours(12, 0, 0, 0); if (o.days.indexOf(key(d)) < 0) d.setDate(d.getDate() - 1); while (o.days.indexOf(key(d)) >= 0) { n++; d.setDate(d.getDate() - 1); } return n; }
 W.txt = function () { return W.broke() ? (W.signed() ? '钻石已用完，明天签到再领' : '先签到领 ' + W.daily() + ' 钻石') : '用钻石上桌，输赢记回余额'; };
 
-const CSS = '.wlt{display:flex;align-items:center;gap:10px;margin:10px 0 0;padding:8px 8px 8px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.28)}' +
+const CSS = '.wlt{display:flex;align-items:center;gap:10px;margin:12px 0;padding:8px 8px 8px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.28)}' +
   '.wlt .dia{width:18px;height:18px}.wlt b{font-size:18px;font-variant-numeric:tabular-nums}.wlt span{font-size:12.5px;color:var(--mut)}.wlt button{margin-left:auto;min-height:44px;padding:0 18px;border-radius:12px;font-weight:700}' +
   '.sg-bal{display:flex;justify-content:center;align-items:center;gap:8px;font-size:40px;font-weight:700;font-variant-numeric:tabular-nums;margin:4px 0 2px}.sg-bal .dia{width:30px;height:30px}.sg-sub{text-align:center;color:var(--mut);font-size:13px;margin:0 0 14px}' +
   '.sg-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:0 0 14px}.sg-week div{display:grid;justify-items:center;gap:4px;padding:8px 0;border-radius:10px;border:1px solid var(--line);font-size:11.5px;color:var(--mut)}' +
@@ -8604,16 +8608,15 @@ function out(after, home) {
   const h = document.getElementById('sgHome'); if (h) h.onclick = home;
 }
 
-/* the balance strip on the training cover */
-const hub = PRO.TRAIN.hub;
-PRO.TRAIN.hub = function (el) {
-  hub(el);
-  const go = el.querySelector('.tcv-go'); if (!go) return;
-  css();
-  const s = document.createElement('div'); s.className = 'wlt';
-  s.innerHTML = PRO.dia(-1) + '<b>' + W.bal() + '</b><span>钻石</span><button type="button"' + (W.signed() ? '' : ' class="pri"') + '>' + (W.signed() ? '已签到' : '签到 +' + W.daily()) + '</button>';
-  s.querySelector('button').onclick = function () { W.page(function () { PRO.TRAIN.hub(el); }); };
-  go.before(s);
+/* the balance row on 「我的」; app.js wires its button (#mSign) */
+W.card = function () { css(); return '<div class="wlt">' + PRO.dia(-1) + '<b>' + W.bal() + '</b><span>钻石</span><button type="button" id="mSign"' + (W.signed() ? '' : ' class="pri"') + '>' + (W.signed() ? '已签到' : '签到 +' + W.daily()) + '</button></div>'; };
+
+/* the daily pop-up: the check-in sheet opens by itself over the home pages while today's diamonds are unclaimed, at most once a day per visit */
+let popped = '';
+W.greet = function (after) {
+  const k = key(Date.now()), start = document.getElementById('start'), sheet = document.getElementById('sheet');
+  if (window.PK_DEMO || popped === k || W.signed() || !start.classList.contains('on') || sheet.classList.contains('on')) return;
+  popped = k; W.page(function () { after(); });
 };
 })();
 
@@ -8803,7 +8806,7 @@ function thinkMs(h, o) {
   let r = !o ? [1000, 2000] : allin ? [2500, 4200] : o.t === 'f' ? (st === 0 && h.pfRaises < 2 ? [700, 1300] : [1100, 2200]) :
     o.t === 'x' ? [800, 1600] : o.t === 'c' ? (st === 0 ? [1000, 1900] : [1600, 2800]) : (st === 0 ? [1400, 2600] : [1800, 3400]);
   const extra = (st > 0 && toCall > h.pot * 0.4 ? 700 : 0) + (st === 3 ? 400 : 0);
-  return Math.round(r[0] + extra + (r[1] - r[0]) * Math.random());
+  return Math.round((r[0] + extra + (r[1] - r[0]) * Math.random()) / 2);
 }
 const AFTER_FOLD = 2800, AFTER_END = 3400;           // the pause before the next hand, long enough to read the board to the river
 const ST_ZH = ['翻前', '翻牌', '转牌', '河牌'];
@@ -9042,13 +9045,23 @@ function spotNote(d, j) {
 function heroScriptedNow() { return !!(cur.script && cur.script.length && cur.script[0].s === sess.heroSeat && cur.h.toAct === sess.heroSeat); }
 function applyHeroScript() { const h = cur.h, b = snap(), n0 = h.acts.length; PK.scriptNext(cur); const a = h.acts[n0]; noteAction(sess.heroSeat, a.t, a.to, a.put, a.ai, b); }
 let pend = null, skipping = false, boardSeen = 0;        // the action a seat is thinking about; true while the rest of a folded hand is dealt at once
-function canSkip() { return !!cur && state === 'play' && !cur.h.done && cur.h.seats[sess.heroSeat].folded; }
+/* 快速过牌: after folding it deals the rest at once. Before the hero's turn it gives the hand up too: checks when that is free, folds to a bet.
+ * Not on drills, replays or a key spot of the test, where the hero's decision is the point of the hand. */
+function canSkip() {
+  if (!cur || state !== 'play' || cur.h.done) return false;
+  return cur.h.seats[sess.heroSeat].folded || !(sess.train || sess.replay || (cur.script && cur.script.length));
+}
 function skipHand() {
   if (!canSkip()) return;
-  stopTimer(); skipping = true;
-  const h = cur.h; let guard = 0;
+  const h = cur.h, me = h.seats[sess.heroSeat];
+  if (!me.folded && performance.now() < cur.skipAt) return;       // a double tap on the last hand must not give up this one
+  stopTimer(); skipping = true; let guard = 0;
   if (pend) { const p = pend; pend = null; p(); }
-  while (!h.done && guard++ < 400) { if (h.toAct === sess.heroSeat) { if (heroScriptedNow()) applyHeroScript(); else break; } else botOnce(); }
+  while (!h.done && guard++ < 400) {
+    if (h.toAct !== sess.heroSeat) botOnce();
+    else if (heroScriptedNow()) applyHeroScript();
+    else { const t = PK.legal(h).toCall > 0 ? 'f' : 'x', b = snap(), n0 = h.acts.length; PK.act(h, t, undefined, 'h'); const a = h.acts[n0]; noteAction(sess.heroSeat, a.t, a.to, a.put, a.ai, b); }
+  }
   skipping = false; step();
 }
 /* think first, then act: run() applies the action */
@@ -9211,6 +9224,7 @@ function renderBar() {
   vis('#bFold', mine); vis('#bCall', mine); vis('#raisebox', mine);
   $('#bNext').style.display = state === 'over' ? '' : 'none';
   $('#bSkip').style.display = canSkip() ? '' : 'none';
+  if (canSkip()) { const me = h.seats[hero]; if (!cur.skipAt) cur.skipAt = performance.now() + 500; $('#bSkip').innerHTML = me.folded || !me.stack ? '快速过牌<kbd>空格</kbd>' : '快速过牌（放弃本手）'; }
   const last = !sess.hu && !sess.prac && sess.recs.length >= PRO.TOTAL, out = sess.prac && pracLeft() <= 0, huOver = sess.hu && sess.huOver;
   $('#bNext').innerHTML = (sess.train ? '查看判定' : last ? '查看报告' : out ? '继续' : huOver ? (sess.replay ? '查看原局' : '查看总结') : '下一手') + '<kbd>空格</kbd>';
   if (!mine) {
@@ -9336,7 +9350,7 @@ function bind() {
     let k = CODE[e.code] || (/^(Digit|Numpad)[1-6]$/.test(e.code || '') ? e.code.slice(-1) : String(e.key || '').toLowerCase());
     const inAmt = document.activeElement === $('#amt');
     if (k === 'enter' && !inAmt && state !== 'over') k = '';
-    if (k === ' ' || (k === 'enter' && state === 'over')) { e.preventDefault(); if (canSkip()) skipHand(); else nextNow(); return; }
+    if (k === ' ' || (k === 'enter' && state === 'over')) { e.preventDefault(); if (canSkip() && cur.h.seats[sess.heroSeat].folded) skipHand(); else nextNow(); return; }
     if (state !== 'hero') return;
     if (k === 'f') { e.preventDefault(); if (PK.legal(cur.h).toCall > 0) heroAct('f'); }
     else if (k === 'c') { e.preventDefault(); heroAct(PK.legal(cur.h).toCall > 0 ? 'c' : 'x'); }
@@ -9402,7 +9416,7 @@ function questTab() {
 }
 function meTab() {
   const el = $('#pgMe'), last = lsGet(LS_LAST), col = PRO.colGet(), all = planAll(), pd = reportsAll();
-  PRO.TRAIN.me(el, (all || pd ? '<span class="paid">' + (all ? '会员' : '已解锁完整报告') + '</span>' : ''), vipCard() + '<div class="go mego">' + (last && last.D ? lastBtn(last.D, 'mLast') : '') +
+  PRO.TRAIN.me(el, (all || pd ? '<span class="paid">' + (all ? '会员' : '已解锁完整报告') + '</span>' : ''), PRO.WALLET.card() + vipCard() + '<div class="go mego">' + (last && last.D ? lastBtn(last.D, 'mLast') : '') +
     '<button id="sGal">我的图鉴<small>' + Object.keys(col.animals).length + ' / ' + Object.keys(PK.FINE).length + ' 种动物 · ' + Object.keys(col.pros).length + ' / ' + PK.PROS.length + ' 位牌手</small></button></div>');
   const l = $('#mLast'); if (l) l.onclick = function () { showReport(last.D); };
   $('#sGal').onclick = function () { openGallery('a', showStart); };
@@ -9411,6 +9425,7 @@ function meTab() {
   $('#mCode').onclick = function () { PRO.ADMIN.redeem(showStart); };
   $('#mAdm').onclick = function () { PRO.ADMIN.open(); };
   $('#mCard').onclick = function () { PRO.DESK.card(); };
+  $('#mSign').onclick = function () { PRO.WALLET.page(showStart); };
 }
 /* what a membership gives, next to what everybody has */
 function vipRows() {
@@ -9920,6 +9935,8 @@ PRO.TABLE = {
 /* ---------------------------------------------------------------- boot */
 const p0 = lsGet(LS_PREF); if (p0) { prefs.snd = p0.snd !== false; prefs.talk = p0.talk !== false; }
 bind(); markSpeed(); markTab(tab); showStart();
+const greet = function () { PRO.WALLET.greet(showStart); };
+greet(); document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') greet(); });
 window.PRO_UI = { state: function () { return { state: state, hand: sess ? sess.recs.length : -1, toAct: cur ? cur.h.toAct : -1, pending: sess ? pendingCount() : -1 }; },
                   act: heroAct, next: nextNow, prac: pracGo, huMatch: huStart, castGo: CAST_GO, huReplay: huReplay, huLobby: huLobby, cur: function () { return cur; }, legal: function () { return PK.legal(cur.h); }, sess: function () { return sess; }, analyses: function () { return analyses; }, newTest: newTest, openWait: openWait };
 })();
