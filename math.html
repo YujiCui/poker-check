@@ -4,7 +4,7 @@
 <title>分数背后的数学</title>
 <meta name="claude:search" content="德扑终极检测的评分说明页：用蒙特卡洛模拟和回归校准解释分数怎么来。每一节先给结论，可以点开看公式、图表和原始数据。深绿牌室配色，适合手机阅读。">
 <style>
-:root{color-scheme:dark;--bg:#0a1411;--bg2:#0e1a16;--panel:#13221d;--panel2:#182b25;--line:#24392f;--ink:#f2eee6;--mut:#9aaba2;--brass:#d8b469;--s1:#bd9549;--s2:#4f8be0;--red:#e5483d;--jade:#3cbf8c;
+:root{color-scheme:light;--bg:#d9d3c5;--bg2:#dfdacd;--panel:#e6e1d5;--panel2:#d8d1c2;--line:#bdb5a3;--ink:#29261f;--mut:#565147;--brass:#8d6c1b;--s1:#906a16;--s2:#3571c3;--red:#cb2c26;--jade:#00875d;
 --num:"Barlow Condensed","DIN Alternate",Bahnschrift,"Arial Narrow",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:16px}
@@ -13,11 +13,11 @@ a{color:var(--brass)}
 .wrap{max-width:860px;margin:0 auto;padding:16px 16px 48px}
 .back{display:inline-flex;align-items:center;min-height:44px;font-size:15px;text-decoration:none;color:var(--mut)}
 h1{font-size:clamp(28px,7.4vw,44px);line-height:1.12;margin:6px 0 12px;font-weight:800}
-.lead{color:#d9d3c6;margin:0 0 18px;font-size:16.5px}
+.lead{color:#322e24;margin:0 0 18px;font-size:16.5px}
 .num{font-family:var(--num);font-variant-numeric:tabular-nums}
-.hero{background:radial-gradient(ellipse at 70% 0%,#1f5a45 0%,#123428 55%,#0e1a16 100%);border:1px solid var(--line);border-radius:20px;padding:16px 14px 10px}
-.hero h2{font-size:15px;font-weight:600;margin:0 0 4px;color:#e3dcc8}
-.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;color:#d9d3c6;margin:2px 0 6px}
+.hero{background:radial-gradient(ellipse at 70% 0%,#b0d0c2 0%,#b8decd 55%,#ddd8cb 100%);border:1px solid var(--line);border-radius:20px;padding:16px 14px 10px}
+.hero h2{font-size:15px;font-weight:600;margin:0 0 4px;color:#2d2718}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;color:#322e24;margin:2px 0 6px}
 .legend i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
 svg.ch{display:block;width:100%;height:230px;overflow:visible}
 svg.ch text{fill:var(--mut);font-size:12px;font-family:system-ui,sans-serif}
@@ -191,8 +191,8 @@ function hist(svg) {
   const Wd = svg.clientWidth, Ht = svg.clientHeight; if (!Wd) return; svg.innerHTML = '';
   const H = DATA.hist, n = H.a.length, L = 34, Rm = 8, Tp = 8, Bm = 24, w = (Wd - L - Rm) / n, mx = Math.max.apply(null, H.a.concat(H.b)) * 1.1;
   const y = function (v) { return Tp + (Ht - Tp - Bm) * (1 - v / mx); }, x = function (i) { return L + i * w; };
-  for (let g = 0; g <= mx; g += 0.05) { el(svg, 'line', { x1: L, x2: Wd - Rm, y1: y(g), y2: y(g), stroke: '#24392f', 'stroke-width': 1 }); el(svg, 'text', { x: L - 6, y: y(g) + 4, 'text-anchor': 'end' }, Math.round(g * 100) + '%'); }
-  [[H.a, '#bd9549'], [H.b, '#4f8be0']].forEach(function (s, si) {
+  for (let g = 0; g <= mx; g += 0.05) { el(svg, 'line', { x1: L, x2: Wd - Rm, y1: y(g), y2: y(g), stroke: '#cdc7bb', 'stroke-width': 1 }); el(svg, 'text', { x: L - 6, y: y(g) + 4, 'text-anchor': 'end' }, Math.round(g * 100) + '%'); }
+  [[H.a, '#906a16'], [H.b, '#3571c3']].forEach(function (s, si) {
     let d = 'M' + x(0) + ' ' + y(0);
     s[0].forEach(function (v, i) { d += ' L' + x(i) + ' ' + y(v) + ' L' + x(i + 1) + ' ' + y(v); });
     d += ' L' + x(n) + ' ' + y(0);
@@ -209,12 +209,12 @@ function dec(svg) {
   const C = DATA.dec.slice().sort(function (a, b) { return b.ev - a.ev; }), L = 96, Rm = 52, rowH = 44, Tp = 8;
   let lo = 0, hi = 0; C.forEach(function (c) { lo = Math.min(lo, c.ev - 2 * c.se); hi = Math.max(hi, c.ev + 2 * c.se); }); lo = Math.floor(lo / 10) * 10; hi = Math.ceil(hi / 10) * 10 || 10;
   const x = function (v) { return L + (Wd - L - Rm) * (v - lo) / (hi - lo); };
-  for (let g = lo; g <= hi; g += 10) { el(svg, 'line', { x1: x(g), x2: x(g), y1: Tp, y2: Tp + C.length * rowH, stroke: g === 0 ? '#93a49b' : '#24392f', 'stroke-dasharray': g === 0 ? '3 3' : '' }); el(svg, 'text', { x: x(g), y: Tp + C.length * rowH + 16, 'text-anchor': 'middle' }, g > 0 ? '+' + g : g < 0 ? '−' + (-g) : '0'); }
+  for (let g = lo; g <= hi; g += 10) { el(svg, 'line', { x1: x(g), x2: x(g), y1: Tp, y2: Tp + C.length * rowH, stroke: g === 0 ? '#4f5e56' : '#c0d9cc', 'stroke-dasharray': g === 0 ? '3 3' : '' }); el(svg, 'text', { x: x(g), y: Tp + C.length * rowH + 16, 'text-anchor': 'middle' }, g > 0 ? '+' + g : g < 0 ? '−' + (-g) : '0'); }
   C.forEach(function (c, i) {
     const yy = Tp + i * rowH + rowH / 2, nm = c.t === 'f' ? '弃牌' : c.t === 'c' ? '跟注' : c.t === 'x' ? '过牌' : '加注到 ' + (+c.to).toFixed(1);
     el(svg, 'text', { x: 0, y: yy + 4, class: 'lb' }, nm);
     if (c.se > 0) el(svg, 'line', { x1: x(c.ev - 2 * c.se), x2: x(c.ev + 2 * c.se), y1: yy, y2: yy, stroke: '#bd9549', 'stroke-width': 2, 'stroke-linecap': 'round' });
-    tip(el(svg, 'circle', { cx: x(c.ev), cy: yy, r: 6, fill: c.ev === DATA.best ? '#3cbf8c' : '#bd9549', stroke: '#13221d', 'stroke-width': 2 }), nm + '：' + fmt(c.ev) + ' bb ± ' + (2 * c.se).toFixed(1));
+    tip(el(svg, 'circle', { cx: x(c.ev), cy: yy, r: 6, fill: c.ev === DATA.best ? '#00875d' : '#906a16', stroke: '#d4cfc2', 'stroke-width': 2 }), nm + '：' + fmt(c.ev) + ' bb ± ' + (2 * c.se).toFixed(1));
     el(svg, 'text', { x: Wd, y: yy + 4, 'text-anchor': 'end', class: 'lb' }, fmt(c.ev));
   });
 }
@@ -223,15 +223,15 @@ function fit(svg) {
   const Wd = svg.clientWidth, Ht = svg.clientHeight; if (!Wd) return; svg.innerHTML = '';
   const P = DATA.rows, L = 30, Rm = 10, Tp = 10, Bm = 26, x0 = -120, x1 = 35, y0 = 20, y1 = 100;
   const x = function (v) { return L + (Wd - L - Rm) * (Math.max(x0, Math.min(x1, v)) - x0) / (x1 - x0); }, y = function (v) { return Tp + (Ht - Tp - Bm) * (1 - (v - y0) / (y1 - y0)); };
-  for (let g = y0; g <= y1; g += 20) { el(svg, 'line', { x1: L, x2: Wd - Rm, y1: y(g), y2: y(g), stroke: '#24392f' }); el(svg, 'text', { x: L - 6, y: y(g) + 4, 'text-anchor': 'end' }, g); }
+  for (let g = y0; g <= y1; g += 20) { el(svg, 'line', { x1: L, x2: Wd - Rm, y1: y(g), y2: y(g), stroke: '#cdc7bb' }); el(svg, 'text', { x: L - 6, y: y(g) + 4, 'text-anchor': 'end' }, g); }
   for (let g = -120; g <= 20; g += Wd < 420 ? 40 : 20) el(svg, 'text', { x: x(g), y: Ht - 6, 'text-anchor': 'middle' }, g > 0 ? '+' + g : g < 0 ? '−' + (-g) : '0');
   let d = ''; for (let v = x0; v <= x1; v += 1) d += (d ? ' L' : 'M') + x(v) + ' ' + y(lift(20 + 80 / (1 + Math.exp((DATA.ref - v) / 36.1))));
   el(svg, 'path', { d: d, fill: 'none', stroke: '#6f7f77', 'stroke-width': 2, 'stroke-dasharray': '5 4' });
   const show = { '电脑常客': 1, '同桌常客': 1, '娱乐玩家': 1, '跟注站': 1, '疯子': 1, '短码玩家': 1, '过度弃牌': 1 };
   P.forEach(function (p) {
     el(svg, 'line', { x1: x(p.wr0), x2: x(p.wr), y1: y(p.old), y2: y(p.neu), stroke: '#93a49b', 'stroke-opacity': 0.5 });
-    tip(el(svg, 'circle', { cx: x(p.wr0), cy: y(p.old), r: 5, fill: '#13221d', stroke: '#4f8be0', 'stroke-width': 2 }), p.zh + '：当时胜率 ' + fmt(p.wr0) + '，旧分数 ' + p.old.toFixed(1));
-    tip(el(svg, 'circle', { cx: x(p.wr), cy: y(p.neu), r: 5.5, fill: '#bd9549', stroke: '#13221d', 'stroke-width': 2 }), p.zh + '：胜率 ' + fmt(p.wr) + '，新分数 ' + p.neu.toFixed(1));
+    tip(el(svg, 'circle', { cx: x(p.wr0), cy: y(p.old), r: 5, fill: '#dbd6c9', stroke: '#4f8be0', 'stroke-width': 2 }), p.zh + '：当时胜率 ' + fmt(p.wr0) + '，旧分数 ' + p.old.toFixed(1));
+    tip(el(svg, 'circle', { cx: x(p.wr), cy: y(p.neu), r: 5.5, fill: '#906a16', stroke: '#d4cfc2', 'stroke-width': 2 }), p.zh + '：胜率 ' + fmt(p.wr) + '，新分数 ' + p.neu.toFixed(1));
   });
   const placed = [];
   P.filter(function (p) { return show[p.zh]; }).forEach(function (p) {
