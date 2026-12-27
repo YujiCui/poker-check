@@ -7821,6 +7821,7 @@ function settle(J, c) {
     return;
   }
   const n = addMistakes(bk, rec, an, c.seed, ''); if (an.decisions.some(PK.countedLoss)) bookSave(bk); J.added = n;
+  if (!c.redo && PRO.BOARD) PRO.BOARD.add(J.key && J.ok ? 1 : 0, an.decisions.filter(function (D) { return D.x >= fx && PK.countedLoss(D); }).length);      // monthly training points (pro/board.js)
   if (c.mode === 'daily') { if (!c.redo) dailyAdd(c.daily, J.ok); return; }
   if (!c.redo) { trAdd(c.kind, J.ok); if (R && R.mode === 'drill') { R.n++; if (J.ok) R.ok++; } }
 }
@@ -7987,7 +7988,7 @@ T.hub = function (el) {
     '<path d="M64.5 104.5h11l3.5 3.6-9 7-9-7z" fill="#eafcff" opacity=".9"/></g></svg>';
   let h = '<section class="tcover"><div class="tcv-fan" aria-hidden="true">' + fan + '</div><div class="tcv-k"><i></i><span>洞察</span><b>GTO</b><i></i></div><h1>训练</h1><p>按局面专项练习，每手即时给出各选项的期望值；失误自动收入错题本，翻前提供全位置策略表。</p>' +
     '<div class="tcv-kpi"><div><b>' + a.length + '<small> / 3</small></b><span>今日三题</span></div><div><b>' + n + '</b><span>连续天数</span></div><div><b>' + (nq ? pc(nc / nq) : '—') + '</b><span>累计正确率</span></div></div>' +
-    '<button class="pri tcv-go" data-prac><span><b>进入无限练习桌</b><small>' + TB().pracTxt() + '</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></section><div class="thome"><button class="wide feat" data-tr="gto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6.5 20v-6M11 20V9M15.5 20v-9M20 20V5"/></svg><b>翻前均衡策略</b><small>近似解，全位置全局面，两套口径</small></button><button class="wide feat jade" data-tr="dict"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5M9 8h7M9 11.5h5"/></svg><b>德扑词典</b><small>' + (PRO.GLOSS ? PRO.GLOSS.items.length + ' 个术语，' : '') + '中英文可搜索</small></button><button class="day" data-tr="daily"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/></svg><span><b>每日三题</b><small>' + (a.length === 3 ? '今日 ' + okd + ' / 3 对' : a.length ? '今日已做 ' + a.length + ' / 3' : '今日未开始') + (n ? ' · 连续 ' + n + ' 天' : '') + '</small></span></button>' +
+    '<button class="pri tcv-go" data-prac><span><b>进入无限练习桌</b><small>' + TB().pracTxt() + '</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></section><div class="thome"><button class="wide feat" data-tr="gto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6.5 20v-6M11 20V9M15.5 20v-9M20 20V5"/></svg><b>翻前均衡策略 GTO</b><small>近似解，全位置全局面</small></button><button class="wide feat jade" data-tr="dict"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5M9 8h7M9 11.5h5"/></svg><b>德扑词典</b><small>' + (PRO.GLOSS ? PRO.GLOSS.items.length + ' 个术语，' : '') + '中英文可搜索</small></button><button class="day" data-tr="daily"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/></svg><span><b>每日三题</b><small>' + (a.length === 3 ? '今日 ' + okd + ' / 3 对' : a.length ? '今日已做 ' + a.length + ' / 3' : '今日未开始') + (n ? ' · 连续 ' + n + ' 天' : '') + '</small></span></button>' +
     '<button data-tr="book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h10.5a3 3 0 0 1 3 3v12H8a3 3 0 0 1-3-3z"/><path d="M5 16.5a3 3 0 0 1 3-3h10.5M9 8.5h6"/></svg><b>错题本</b><small>' + (na ? na + ' 处待改进' : '失误手牌自动记入') + '</small></button><button data-tr="ranges"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/></svg><b>常客范围表</b><small>翻前，按位置查询</small></button></div>' +
     '<h3 class="sech">专项训练</h3><p class="tsub">仅练习关键局面，不影响未完成的检测和分数。每手结束后即时给出各选项的期望值。</p><div class="go">';
   const bw = w.length ? '<button class="pri" data-p="weak"><span>针对弱项</span><small>' + w.map(function (x, i) { return '<span>' + esc(SP[x.k].zh) + (i < w.length - 1 ? '、' : '') + '</span>'; }).join('<wbr>') + '</small></button>'
@@ -8479,6 +8480,64 @@ function panel(back) {
   };
   $('#adOut2').onclick = function () { M = null; document.getElementById('sheet').classList.remove('on'); if (back) back(); };
 }
+})();
+
+;
+/* pro/board.js */
+/* pro/board.js — 「闯关」页的月度排行榜。分数 = 检测底分 + 训练加分。榜上其他玩家是固定的示例数据（没有服务器）；只有「我」这一行是本机算的。
+ * 底分：本月每次检测分 + 两场 65 分的平均，打满 2 次上榜。加分：练习桌 / 专项训练每 PER 手最优决策 +1，每个失误决策扣 COST，结果限在 0 到 CAP。
+ * pro/app.js（练习桌）和 pro/train.js（专项、每日三题）判完一手调用 PRO.BOARD.add(最优手数, 失误决策数)。 */
+(function () {
+'use strict';
+const B = PRO.BOARD = {}, LS = 'pkpro_board_v1', LS_HIST = 'pkpro_hist_v1';
+const PER = 10, COST = 0.2, CAP = 10, MIN = 2, PAD = 2, PADS = 65;
+let mem = null, open = false;
+const month = function () { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+function read(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+function tally() { const o = read(LS) || mem; return o && o.m === month() ? { m: o.m, n: o.n || 0, x: o.x || 0 } : { m: month(), n: 0, x: 0 }; }
+B.add = function (good, bad) { const o = tally(); o.n += good || 0; o.x += bad || 0; mem = o; try { localStorage.setItem(LS, JSON.stringify(o)); } catch (e) {} };
+B.mine = function () {
+  const h = read(LS_HIST), m = month(), t = (Array.isArray(h) ? h : []).filter(function (e) { return e.s != null && String(e.d).slice(0, 7) === m; });
+  const k = t.length, c = tally(), n = c.n, x = c.x, bonus = Math.max(0, Math.min(CAP, Math.round(10 * (Math.floor(n / PER) - COST * x)) / 10));
+  const base = k >= MIN ? (t.reduce(function (a, e) { return a + e.s; }, 0) + PAD * PADS) / (k + PAD) : null;
+  return { k: k, n: n, x: x, bonus: bonus, base: base, total: base == null ? null : base + bonus };
+};
+/* [name, tests, base, bonus] */
+const DEMO = [['老周', 11, 80.6, 10], ['Nina', 9, 79.4, 9], ['大飞', 14, 78.9, 8], ['阿坤', 6, 79.1, 6], ['Kevin', 8, 76.2, 7], ['小满', 5, 74.8, 8], ['虎哥', 12, 76.9, 4], ['Lulu', 4, 73.5, 5], ['木木', 3, 71.2, 6], ['阿杰', 2, 69.8, 3]]
+  .map(function (r) { return { name: r[0], k: r[1], base: r[2], bonus: r[3], total: r[2] + r[3] }; });
+
+const CSS = '.lb{margin:0 0 22px;padding:16px 14px 12px;border-radius:18px;border:1px solid var(--line);background:var(--panel)}' +
+  '.lb h2{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:19px}.lb h2 em{font-style:normal;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mut)}.lb h2 small{margin-left:auto;font-size:13px;font-weight:400;color:var(--mut)}' +
+  '.lbme{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:12px 14px;border-radius:14px;border:1px solid var(--brass);background:linear-gradient(135deg,#3a2f19,#1d1a13)}' +
+  '.lbme b{font-size:16px}.lbme span{grid-column:1;font-size:13px;color:#cfc8b8;line-height:1.5}.lbme strong{grid-column:2;grid-row:1/4;font-size:32px;color:#f4dfae;font-variant-numeric:tabular-nums}' +
+  '.lb ol{list-style:none;margin:8px 0 0;padding:0}.lb li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:44px;padding:4px 6px;border-bottom:1px solid var(--line)}' +
+  '.lb li i{font-style:normal;text-align:center;font-weight:700;color:var(--mut);font-variant-numeric:tabular-nums}.lb li:nth-child(-n+3) i{color:var(--brass)}.lb li b{font-weight:600;font-size:14.5px}.lb li small{display:block;font-weight:400;font-size:12px;color:var(--mut)}.lb li strong{font-size:17px;font-variant-numeric:tabular-nums}.lb li.me{background:rgba(205,174,114,.14);border-radius:10px}' +
+  '.lbmore{display:block;width:100%;min-height:44px;margin:8px 0 0;font-size:14px}.lbrule{margin:8px 2px 0;font-size:12.5px;line-height:1.6;color:var(--mut)}';
+
+function html() {
+  const me = B.mine(), ranked = me.total != null;
+  const rows = DEMO.concat(ranked ? [{ name: '我', k: me.k, base: me.base, bonus: me.bonus, total: me.total, me: 1 }] : []).sort(function (a, b) { return b.total - a.total; });
+  const rank = rows.findIndex(function (r) { return r.me; }) + 1;
+  const next = '本月最优 ' + me.n + ' 手，失误 ' + me.x + ' 次' + (me.bonus >= CAP ? '，加分已满' : '');
+  let show = rows.slice(0, open ? rows.length : 5).map(function (r, i) { return { r: r, i: i }; });
+  if (!open && rank > 5) show.push({ r: rows[rank - 1], i: rank - 1 });
+  return '<h2>本月排行榜<em>示例</em><small>' + (new Date().getMonth() + 1) + ' 月</small></h2>' +
+    '<div class="lbme"><b>' + (ranked ? '我的排名 第 ' + rank + ' 名' : '暂未上榜') + '</b>' +
+    '<span>' + (ranked ? '检测底分 ' + me.base.toFixed(1) + ' + 训练加分 ' + me.bonus : '本月检测 ' + me.k + ' / ' + MIN + ' 次，已攒训练加分 ' + me.bonus) + '</span>' +
+    '<span>' + next + '</span><strong>' + (ranked ? me.total.toFixed(1) : '—') + '</strong></div>' +
+    '<ol>' + show.map(function (x) { const r = x.r; return '<li' + (r.me ? ' class="me"' : '') + '><i>' + (x.i + 1) + '</i><b>' + r.name + '<small>底分 ' + r.base.toFixed(1) + ' + 加分 ' + r.bonus + ' · 检测 ' + r.k + ' 次</small></b><strong>' + r.total.toFixed(1) + '</strong></li>'; }).join('') + '</ol>' +
+    '<button class="ghost lbmore" type="button">' + (open ? '收起' : '查看全部') + '</button>' +
+    '<p class="lbrule">月度分 = 检测底分 + 训练加分，每月重新计算。底分：本月各次检测分与两场 ' + PADS + ' 分取平均，检测满 ' + MIN + ' 次上榜。加分：练习桌、专项训练和每日三题中，每 ' + PER + ' 手最优决策 +1，每个失误决策扣 ' + COST + ' 分，训练加分限在 0 到 ' + CAP + ' 分之间；直接弃牌和免费过牌的手不算最优手。</p>';
+}
+function mount(el) {
+  const hero = el.querySelector('.qhero'); if (!hero) return;
+  if (!document.getElementById('lbcss')) { const st = document.createElement('style'); st.id = 'lbcss'; st.textContent = CSS; document.head.appendChild(st); }
+  const s = document.createElement('section'); s.className = 'lb';
+  const draw = function () { s.innerHTML = html(); s.querySelector('.lbmore').onclick = function () { open = !open; draw(); }; };
+  draw(); hero.after(s);
+}
+const render = PRO.QUEST.render;
+PRO.QUEST.render = function (el, d, go) { render(el, d, go); mount(el); };
 })();
 
 ;
@@ -9406,7 +9465,7 @@ function huNext() {
 }
 /* ---------------------------------------------------------------- 「挑战作者」 (2026-12-14)
  * Heads-up against the author AI (hu/author_hu.js). Both stacks go back to 100 bb before every hand, so the result is the chips won over a
- * fixed number of hands. The ultimate challenge (1000 hands) won -> a membership without an end (worth PRICE.life). It can be paused and resumed;
+ * fixed number of hands. The ultimate challenge (1000 hands) won -> 5 club tickets, claimed on the 闯关 page (pro/quest.js). It can be paused and resumed;
  * giving up counts as a loss. Only the last hands are kept with the session (1000 full records would not fit the browser storage). */
 const CHAL = { fun: { id: 'author_fun', total: 50, zh: '娱乐挑战' }, ult: { id: 'author_ult', total: 1000, zh: '终极挑战' } }, LS_CHAL = 'pkpro_chal_v1';
 function chalRec() { const v = lsGet(LS_CHAL); return v && typeof v === 'object' ? v : {}; }
@@ -9428,7 +9487,7 @@ function chalTab(el) {
   };
   let h = '<section class="huhead"><h1>挑战作者</h1><p>与作者开发的单挑 AI 一对一对局。每手双方均从 100 bb 开始，完成规定手数后，累计净赢筹码即为获胜。免费参与。</p></section>';
   h += opt('fun', '50 手，快速体验。', '');
-  h += opt('ult', '1000 手，长样本可大幅降低运气的影响。可中途暂停，下次继续；放弃计为失败。', '完成 1000 手且累计净赢筹码，即可永久解锁全部功能（价值 ¥' + PRICE.life + '）。' + (vipUntil() === Infinity ? '你已获得该奖励，再次获胜仅记录战绩。' : ''));
+  h += opt('ult', '1000 手，长样本可大幅降低运气的影响。可中途暂停，下次继续；放弃计为失败。', '完成 1000 手且累计净赢筹码，奖励俱乐部免费门票 5 张，在「闯关」页领取，每位玩家限领一次。' + (PRO.QUEST._state().got.au ? '你已领取该奖励，再次获胜仅记录战绩。' : ''));
   h += '<h3 class="sech">其他单挑对手</h3><div class="go" style="margin-top:0"><button id="sHU" class="hubtn">单挑职业牌手<small>' + (PK.HU_PROS || []).length + (all ? ' 位 · 已全部开放' : ' 位 · 每位 ¥' + PRO.HU.PRICE + ' · 会员免费') + '</small></button></div>';
   h += '<section class="cardx" style="margin-top:26px"><h2>作者 AI 的决策方法<small>理论依据</small></h2><ul class="pts" style="margin:0;padding-left:18px;font-size:14px">' +
     '<li><b>翻前：单挑标准频率。</b>小盲开池约 78%、limp 约 10%；大盲面对 2.5 bb 开池防守约 68%、3-bet 约 13%，按牌力排序取范围。</li>' +
@@ -9466,24 +9525,24 @@ function chalEnd(rec) {
 function chalFinish(why) {
   stopTimer();
   const c = sess.chal, id = sess.hu, X = PK.huNumbers(sess.huS.pro), Y = PK.huNumbers(sess.huS.hero);
-  const won = why === 'done' && c.net > 0, prize = won && c.mode === 'ult' && vipUntil() !== Infinity;
+  const won = why === 'done' && c.net > 0, tkGot = !!PRO.QUEST._state().got.au, prize = won && c.mode === 'ult' && !tkGot;
   chalLog(c.mode, c.net, won);
-  if (prize) PRO.buyAll('chal');
   lsDel(huKey(id));
   const pct = function (v) { return v == null ? '—' : Math.round(v) + '%'; };
   const head = why === 'quit' ? '已放弃本次挑战' : won ? '挑战成功' : c.net === 0 ? '平局，未达到获胜条件' : '挑战失败';
   let h = '<div class="r-top"><span class="t">挑战作者 · ' + CHAL[c.mode].zh + '</span><button id="chBack" class="ghost">返回</button></div>' +
     '<section class="pcard husum"><div class="you">' + head + '</div><div class="nm num" style="font-size:44px;color:' + (c.net >= 0 ? 'var(--jade)' : 'var(--red)') + '">' + sgnBB(c.net) + '</div>' +
     '<div class="mut">' + c.n + ' / ' + c.total + ' 手' + (c.n ? '，每百手 ' + sgnBB(100 * c.net / c.n) : '') + '</div>' +
-    (prize ? '<p class="chalprize" style="margin-top:12px">已永久解锁全部功能（价值 ¥' + PRICE.life + '）：练习桌不限手数，每次检测的完整报告，所有职业牌手的单挑和名局重演。</p>' : won && c.mode === 'ult' ? '<p class="mut">你已永久解锁全部功能，本次结果计入战绩。</p>' : '') + '</section>';
+    (prize ? '<p class="chalprize" style="margin-top:12px">已获得俱乐部免费门票 5 张，请到「闯关」页领取。</p>' : won && c.mode === 'ult' ? '<p class="mut">门票奖励已领取过，本次结果计入战绩。</p>' : '') + '</section>';
   h += '<section class="cardx"><h2>本局双方数据<small>' + c.n + ' 手</small></h2><div class="hutab"><div class="th"><span></span><span>作者 AI</span><span>你</span></div>';
   [['入池率 VPIP', 'vpip'], ['翻前加注 PFR', 'pfr'], ['小盲开池', 'sbOpen'], ['大盲防守', 'bbDefend'], ['大盲 3-bet', 'bb3'], ['翻牌持续下注', 'cbet'], ['翻后主动率', 'afq']].forEach(function (r) {
     h += '<div><span>' + r[0] + '</span><b class="ai">' + pct(X[r[1]]) + '</b><b class="me">' + pct(Y[r[1]]) + '</b></div>';
   });
-  h += '</div></section><div class="go">' + (c.mode === 'fun' ? '<button class="pri" id="chUlt">挑战终极 1000 手<small>获胜永久解锁全部功能</small></button><button id="chAgain">再挑战 50 手</button>' : '<button class="pri" id="chAgain">再次挑战<small>1000 手</small></button>') + '<button id="chHome2">返回首页</button></div>';
+  h += '</div></section><div class="go">' + (c.mode === 'fun' ? '<button class="pri" id="chUlt">挑战终极 1000 手<small>获胜奖励门票 5 张</small></button><button id="chAgain">再挑战 50 手</button>' : (prize ? '<button class="pri" id="chTk">去闯关页领取门票<small>5 张</small></button><button id="chAgain">再次挑战<small>1000 手</small></button>' : '<button class="pri" id="chAgain">再次挑战<small>1000 手</small></button>')) + '<button id="chHome2">返回首页</button></div>';
   show('hu'); $('#huBody').innerHTML = h;
   const mode = c.mode;
   $('#chBack').onclick = chalPage; $('#chHome2').onclick = showStart;
+  if ($('#chTk')) $('#chTk').onclick = function () { PRO.goTab('quest'); };
   $('#chAgain').onclick = function () { chalStart(mode); };
   const u = $('#chUlt'); if (u) u.onclick = function () { chalStart('ult'); };
   sess = null; cur = null; state = 'idle';
@@ -9552,6 +9611,7 @@ function pracEnd(rec) {
   if (acted) PRO.TRAIN.judge(rec, s.seed % 100000, function (an) {
     if (!an || an.error) return;
     const c = an.decisions.filter(PK.countedLoss); PRO.TRAIN.keep(rec, an, s.seed % 100000);
+    if (PRO.BOARD) PRO.BOARD.add(!c.length && an.decisions.length && rec.acts.some(function (x) { return x.s === s.heroSeat && !x.sc && (x.t === 'c' || x.t === 'r'); }) ? 1 : 0, c.length);      // monthly training points (pro/board.js)
     if (c.length) { const q = pracLog(); q.bad += c.length; c.forEach(function (D) { q.loss = Math.round(100 * (q.loss + D.loss / s.cfg.bb)) / 100; }); lsSet(LS_PLOG, q); }
     if (sess !== s || (pracRev && pracRev.s === s && pracRev.no > no)) return;
     pracRev = { rec: rec, an: an, no: no, s: s }; if (document.body.classList.contains('playing')) { pracNote(); if (cur) render(); }
