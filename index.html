@@ -653,8 +653,8 @@ button.pri { background: linear-gradient(#d8be88, #b8975c); border-color: #b8975
 .pracgo { margin: 0 0 8px; } .tact.one { grid-template-columns: 1fr; }
 /* ---------- the training cover: the club logo over the day's numbers */
 .tcover { position: relative; overflow: hidden; display: grid; gap: 4px; margin: 0 0 14px; padding: 0 16px 16px; border-radius: 22px; border: 1px solid rgba(212,188,138,0.24); background: #ded9cc; box-shadow: inset 0 1px 0 rgba(227,222,209,0.05), 0 24px 48px -30px rgba(0,0,0,0.3); }
-.tcover h1.tcv-logo { margin: 0; padding: 20px 0 2px; line-height: 0; }
-.tcv-logo img { display: block; width: min(250px, 72%); height: auto; margin: 0 auto; animation: tcvArt .9s ease-out both; }
+.tcover h1.tcv-logo { margin: 0; padding: 12px 0 0; line-height: 0; }
+.tcv-logo img { display: block; width: min(168px, 48%); height: auto; margin: 0 auto; animation: tcvArt .9s ease-out both; }
 @keyframes tcvArt { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
 .tcv-kpi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 14px 0 0; border: 1px solid rgba(212,188,138,0.18); border-radius: 14px; background: linear-gradient(180deg, rgba(227,222,209,0.045), rgba(227,222,209,0.015)); text-align: center; }
 .tcv-kpi div { padding: 10px 0 9px; } .tcv-kpi div + div { border-left: 1px solid rgba(0,0,0,0.064); }
@@ -5788,7 +5788,7 @@ PRO.sampleCard = function () {
   const D = PRO.SAMPLE; if (!D) return '';
   css();
   return '<button type="button" class="samplecard" data-sample><span class="se" aria-hidden="true">' + PRO.aimg(D.animal) + '</span>' +
-    '<span class="sx"><b>样例报告</b><small>分数、牌手动物、最接近的职业牌手、三项改进重点</small></span>' +
+    '<span class="sx"><b>样例报告</b></span>' +
     '<span class="sc"><b>' + D.score + '</b><small>样例</small></span></button>';
 };
 PRO.openSample = function () {
@@ -6995,7 +6995,7 @@ UI.who = function (id, seated) {
 /* ---------------------------------------------------------------- the home page block */
 UI.homeBlock = function () {
   return '<h3 class="sech">九种对手</h3><button class="castband" data-cast-home><span class="cbrow">' + CAST.map(function (c) { return pic(c); }).join('') + '</span>' +
-    '<span class="cbtx"><b>了解对手，再开始单挑</b><small>检测桌的全部对手类型，单挑免费</small></span></button>';
+    '<span class="cbtx"><b>了解对手，再开始单挑</b></span></button>';
 };
 UI.bindHome = function (el, go) { const b = el.querySelector('[data-cast-home]'); if (b) b.onclick = go.lobby; };
 
@@ -9591,7 +9591,7 @@ const PROMO = [
 ];
 (function initPromo() {
   const track = $('#promoTrack'), dots = $('#promoDots'); if (!track) return;
-  track.innerHTML = PROMO.map(function (p) { return '<button class="promo-card" data-ad="' + p.ad + '"><b>' + esc(p.t) + '</b><small>' + esc(p.s()) + '</small></button>'; }).join('');
+  track.innerHTML = PROMO.map(function (p) { return '<button class="promo-card" data-ad="' + p.ad + '"><b>' + esc(p.t) + '</b></button>'; }).join('');
   dots.innerHTML = PROMO.map(function () { return '<i></i>'; }).join('');
   const dotEls = dots.querySelectorAll('i');
   let i = 0, timer = null;
@@ -9630,7 +9630,7 @@ function meTab() {
   const l = $('#mLast'); if (l) l.onclick = function () { showReport(last.D); };
   $('#sGal').onclick = function () { openGallery('a', showStart); };
   $('#mVip').onclick = function () { PRO.vip(showStart); };
-  el.insertAdjacentHTML('beforeend', '<div class="go" style="margin-top:14px"><button id="mCode">输入激活码<small>兑换俱乐部免费门票</small></button></div><div class="go" style="margin-top:8px"><button id="mCard">我的会员档案<small>发给前台登记时长、评分和门票</small></button></div><div class="adlink"><button id="mAdm">内部登录</button></div>');
+  el.insertAdjacentHTML('beforeend', '<div class="go" style="margin-top:14px"><button id="mCode">输入激活码</button></div><div class="go" style="margin-top:8px"><button id="mCard">我的会员档案</button></div><div class="adlink"><button id="mAdm">内部登录</button></div>');
   $('#mCode').onclick = function () { PRO.ADMIN.redeem(showStart); };
   $('#mAdm').onclick = function () { PRO.ADMIN.open(); };
   $('#mCard').onclick = function () { PRO.DESK.card(); };
@@ -9652,9 +9652,9 @@ function testTab() {
   const el = $('#startBody'), pd = reportsAll();
   const sv = savedInfo(), last = lsGet(LS_LAST);
   let h = heroBlock() + '<div class="go" style="margin-top:16px">';
-  if (sv && sv.n < PRO.TOTAL) h += '<button class="pri" id="sCont">继续检测<small>已完成 ' + sv.n + ' / ' + PRO.TOTAL + ' 手</small></button><button id="sNew">重新开始<small>从第 1 手开始</small></button>';
-  else if (sv) h += '<button class="pri" id="sCont">生成报告<small>' + PRO.TOTAL + ' 手已完成</small></button><button id="sNew">放弃本次，重新开始<small>从第 1 手开始</small></button>';
-  else h += '<button class="pri" id="sNew">' + (pd ? '开始检测' : '免费开始检测') + '<small>' + PRO.TOTAL + ' 手，约 ' + Math.round(PRO.TOTAL / 3) + ' 分钟</small></button>';
+  if (sv && sv.n < PRO.TOTAL) h += '<button class="pri" id="sCont">继续检测<small>已完成 ' + sv.n + ' / ' + PRO.TOTAL + ' 手</small></button><button id="sNew">重新开始</button>';
+  else if (sv) h += '<button class="pri" id="sCont">生成报告<small>' + PRO.TOTAL + ' 手已完成</small></button><button id="sNew">放弃本次，重新开始</button>';
+  else h += '<button class="pri" id="sNew">' + (pd ? '开始检测' : '免费开始检测') + '</button>';
   if (last && last.D) h += lastBtn(last.D, 'sLast');
   h += '</div>' + (PRO.sampleCard ? PRO.sampleCard() : '') + (PRO.CASTUI ? PRO.CASTUI.homeBlock() : '');
   if (!pd) h += '<h3 class="sech">测试内容</h3><ol class="feat">' +
@@ -9976,7 +9976,7 @@ function chalTab(el) {
       (prize ? '<p class="chalprize">' + prize + '</p>' : '') +
       (r.plays ? '<p class="mut" style="font-size:13px;margin:8px 0 0">已挑战 ' + r.plays + ' 次，赢 ' + r.wins + ' 次' + (r.best != null ? '，最佳成绩 ' + sgnBB(r.best) : '') + '。</p>' : '') +
       '<div class="go" style="margin-top:12px">' + (sv ? '<button class="pri" data-go="' + mode + '">继续挑战<small>已完成 ' + sv.chal.n + ' / ' + c.total + ' 手，目前 ' + sgnBB(sv.chal.net) + '</small></button><button data-new="' + mode + '">重新开始<small>本次计为失败</small></button>'
-        : '<button class="pri" data-new="' + mode + '">开始' + c.zh + '<small>' + (mode === 'ult' ? '约 4 小时，可分多次完成' : '约 12 分钟') + '</small></button>') + '</div></section>';
+        : '<button class="pri" data-new="' + mode + '">开始' + c.zh + '</button>') + '</div></section>';
   };
   let h = '<section class="huhead"><h1>挑战作者</h1><p>与作者开发的单挑 AI 一对一对局。每手双方均从 100 bb 开始，完成规定手数后，累计净赢筹码即为获胜。免费参与。</p></section>';
   h += opt('fun', '50 手，快速体验。', '');
