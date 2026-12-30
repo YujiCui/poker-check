@@ -109,6 +109,7 @@ button.ghost { background: transparent; }
 #presets button { min-width: 0; min-height: 36px; padding: 4px 9px; font-size: 12.5px; }
 #slider { width: 150px; accent-color: var(--brass); }
 #sizer { display: contents; }
+#szCards { display: none; }
 #bSizeX { display: none; }
 #side { width: 320px; border-left: 1px solid var(--line); background: var(--bg2); display: flex; flex-direction: column; min-height: 0; }
 #side h2 { font-size: 13px; margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--line); color: var(--mut); font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
@@ -156,16 +157,19 @@ button.ghost { background: transparent; }
   #raisebox { display: contents; }
   #acts button { min-width: 0; min-height: 54px; padding: 8px 6px; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #acts button kbd { display: none; }
   #bFold { grid-column: 1; grid-row: 1; margin-right: 0; } #bCall { grid-column: 2; grid-row: 1; } #bRaise { grid-column: 3; grid-row: 1; } #bSkip { grid-column: 1 / -1; grid-row: 1; } #bNext { grid-column: 1 / -1; grid-row: 1; }
-  #sizer { display: none; position: absolute; left: 6px; right: 6px; bottom: calc(100% + 6px); z-index: 4; background: rgba(18,18,22,0.36); border: 1px solid var(--line); border-radius: 14px; padding: 10px; box-shadow: 0 -6px 24px rgba(0,0,0,0.15); grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+  #sizer { display: none; position: absolute; left: 6px; right: 6px; bottom: calc(100% + 6px); z-index: 4; background: rgba(18,18,22,0.36); border: 1px solid var(--line); border-radius: 14px; padding: 10px; box-shadow: 0 -6px 24px rgba(0,0,0,0.15); grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; }
   body.sizing #sizer { display: grid; }
+  #szCards { display: flex; gap: 3px; grid-column: 1; grid-row: 2; } #szCards .card { width: 31px; height: 44px; margin: 0; } #szCards .card b { font-size: 16px; } #szCards .card i { font-size: 13px; }
+  #acts #bSkip.give { justify-self: start; align-self: center; min-height: 44px; padding: 6px 14px; font-size: 13px; font-weight: 500; color: var(--mut); background: transparent; border-color: var(--line); }
+  #acts #bSkip.give.sure { color: var(--red); border-color: var(--red); font-weight: 700; }
   #sizer #presets { grid-column: 1 / -1; grid-row: 1; display: flex; gap: 6px; flex-wrap: nowrap; }
   #presets button, #acts #presets button { flex: 1; min-height: 44px; padding: 6px 2px; font-size: 13px; }
   #amt { display: none; }
-  #slider { grid-column: 1; grid-row: 2; width: 100%; -webkit-appearance: none; appearance: none; height: 44px; background: transparent; }
-  #slider::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--panel2); }
+  #slider { grid-column: 2; grid-row: 2; width: 100%; -webkit-appearance: none; appearance: none; height: 44px; background: transparent; }
+  #slider::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--line); }
   #slider::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -12px; border-radius: 50%; background: var(--brass); border: 3px solid #0a1c13; }
   #slider::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: var(--brass); border: 3px solid #0a1c13; }
-  #acts #bSizeX { display: block; grid-column: 2; grid-row: 2; min-height: 44px; font-size: 13px; padding: 4px 12px; }
+  #acts #bSizeX { display: block; grid-column: 3; grid-row: 2; min-height: 44px; font-size: 13px; padding: 4px 12px; }
   .seat.hero .cards { height: 46px; } .seat.hero .card { width: 34px; height: 47px; } .seat.hero .card b { font-size: 17px; } .seat.hero .card i { font-size: 14px; }
   .seat.acting .plate { border-color: var(--brass); box-shadow: 0 0 0 2px var(--brass); }
   #spot { margin: 4px 6px 0; padding: 5px 9px; font-size: 12px; line-height: 1.4; } #spot .more { display: none; } #spot .m { display: inline; }
@@ -1067,6 +1071,7 @@ button.pri { background: #d9b66a; border-color: #c9a352; color: #1d1608; }
           <button id="bRaise" class="pri">加注<kbd>R</kbd></button>
           <div id="sizer">
             <input id="amt" type="number" min="0" step="1" aria-label="加注金额" enterkeyhint="done">
+            <div id="szCards" aria-label="你的手牌"></div>
             <input id="slider" type="range" min="0" max="100" step="1" aria-label="加注金额滑杆">
             <div id="presets"></div>
             <button id="bSizeX" aria-label="收起加注">收起</button>
@@ -9267,6 +9272,11 @@ function skipHand() {
   if (!canSkip()) return;
   const h = cur.h, me = h.seats[sess.heroSeat];
   if (!me.folded && performance.now() < cur.skipAt) return;       // a double tap on the last hand must not give up this one
+  if (!me.folded && me.stack) {                                   // one tap must never fold a live hand
+    const now = performance.now(), c0 = cur;
+    if (!(cur.sure > now)) { cur.sure = now + 3000; cur.sureFrom = now + 350; renderBar(); setTimeout(function () { if (cur === c0 && state === 'play') renderBar(); }, 3050); return; }
+    if (now < cur.sureFrom) return;
+  }
   stopTimer(); skipping = true; let guard = 0;
   if (pend) { const p = pend; pend = null; p(); }
   while (!h.done && guard++ < 400) {
@@ -9465,7 +9475,12 @@ function renderBar() {
   vis('#bFold', mine); vis('#bCall', mine); vis('#raisebox', mine);
   $('#bNext').style.display = state === 'over' ? '' : 'none';
   $('#bSkip').style.display = canSkip() ? '' : 'none';
-  if (canSkip()) { const me = h.seats[hero]; if (!cur.skipAt) cur.skipAt = performance.now() + 500; $('#bSkip').innerHTML = me.folded || !me.stack ? '快速过牌<kbd>空格</kbd>' : '快速过牌（放弃本手）'; }
+  if (canSkip()) {                                                  // still holding cards: a small button that asks twice
+    const me = h.seats[hero], live = !me.folded && !!me.stack, sure = live && cur.sure > performance.now();
+    if (!cur.skipAt) cur.skipAt = performance.now() + 500;
+    $('#bSkip').classList.toggle('give', live); $('#bSkip').classList.toggle('sure', sure);
+    $('#bSkip').innerHTML = !live ? '快速过牌<kbd>空格</kbd>' : sure ? '再点一次，放弃本手' : '快速过牌（放弃本手）';
+  }
   const last = !sess.hu && !sess.prac && sess.recs.length >= PRO.TOTAL, out = sess.prac && pracLeft() <= 0, huOver = sess.hu && sess.huOver;
   $('#bNext').innerHTML = (sess.train ? '查看判定' : last ? '查看报告' : out ? '继续' : huOver ? (sess.replay ? '查看原局' : '查看总结') : '下一手') + '<kbd>空格</kbd>';
   if (!mine) {
@@ -9480,6 +9495,7 @@ function renderBar() {
   let info = '<span class="l1"><span class="turn">轮到你</span><b class="lab">' + esc(lab) + '</b><span class="stk">筹码 <b>' + PRO.dia(-1) + s.stack + '</b></span></span>' +
     '<span class="l2">底池 <b>$' + h.pot + '</b>' + (L.toCall > 0 ? '<i>·</i>需跟注 <b>$' + L.toCall + '</b><i>·</i>需要 ' + pc(L.toCall / (h.pot + L.toCall)) + ' 胜率' : '') + '</span>';
   $('#info').innerHTML = info;
+  $('#szCards').innerHTML = PRO.cardHTML(s.h1) + PRO.cardHTML(s.h2);    // the sizing panel on a phone lies over the player's own cards
   vis('#bFold', L.toCall > 0);
   // unraised preflop: the call is a limp (or the small blind completing), named the way the seat bubbles and the hand log name it
   const limp = h.st === 0 && h.pfRaises === 0 && L.toCall > 0, cw = limp ? (L.toCall < h.cfg.bb && hero === h.sbSeat ? '补齐 $' : 'limp $') : '跟注 $';
