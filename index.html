@@ -460,6 +460,7 @@ button.pri { background: linear-gradient(#d8be88, #b8975c); border-color: #b8975
   .shero .fan span em { font-size: 11px; letter-spacing: 0; }
 }
 @media (max-width: 400px) { .shero .fan span { --gap: 52px; width: 56px; height: 80px; margin-left: -28px; } .shero .fan span u { font-size: 26px; } .shero .fan span em { font-size: 10.5px; } }
+.shero { grid-template-columns: minmax(0, 1fr); min-height: 0; } .shero .fan { order: -1; height: 158px; } .shero .fan span { bottom: 26px; }   /* one column at every width: side by side, the fanned cards covered the text */
 @media (max-width: 340px) { .shero .fan span { --gap: 46px; width: 50px; height: 72px; margin-left: -25px; } .shero .fan span u { font-size: 23px; } .shero .fan span em { font-size: 10px; } }
 
 /* start: action rows */
@@ -705,6 +706,8 @@ button.tcv-go > span { display: grid; gap: 2px; min-width: 0; } button.tcv-go b 
 .seat.av.acting .face { border-color: var(--brass); } .seat.av.winner .face { border-color: var(--jade); }
 #bPeek { position: absolute; z-index: 3; right: 6px; top: 6px; min-height: 44px; padding: 0 12px; display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--brass); border-radius: 999px; background: var(--panel); color: var(--brass); font-size: 13px; font-weight: 600; }
 #bPeek[hidden] { display: none; } #bPeek .dia { width: 14px; height: 14px; }
+#bPeek span { white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; }
+@media (max-width: 400px) { #bPeek { flex-direction: column; justify-content: center; gap: 0; padding: 0 7px; border-radius: 12px; font-size: 12px; line-height: 1.3; } }
 .seat.peek .cards .card, .copp .cc.peek .card { box-shadow: 0 0 0 1.5px var(--brass); }
 #bWho { position: absolute; z-index: 3; left: 4px; top: 4px; min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--mut); font-size: 13px; text-decoration: underline; text-underline-offset: 4px; }
 .who { display: grid; gap: 2px; } .whr { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 8px; border-radius: 12px; } .whr.on { background: var(--panel2); box-shadow: inset 0 0 0 1px #5a4c30; } .whr .cpic { width: 64px; }
@@ -5518,7 +5521,7 @@ PRO.renderReport = function (el, D, opts) {
     const bits = []; if (opts.fresh.animal) bits.push(D.animal.zh); if (opts.fresh.pro && D.pro) bits.push(D.pro.zh);
     h += '<div class="cardx" style="border-color:var(--brass);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span>图鉴新收录：<b>' + esc(bits.join('、')) + '</b></span><button id="rGal2" class="ghost" style="min-height:36px">查看</button></div>';
   }
-  if (D.peek && !opts.sample) h += '<p class="mut" style="font-size:13px;margin:0 0 10px">有 ' + D.peek + ' 手看过对手底牌，这几手的决定带着额外信息，分数可能偏高，仅供参考。</p>';
+  if (D.peek && !opts.sample) h += '<p class="mut" style="font-size:13px;margin:0 0 10px">有 ' + D.peek + ' 手偷看过对手底牌，这几手的决定带着额外信息，分数可能偏高，仅供参考。</p>';
   if (D.failed) h += '<p class="mut" style="font-size:13px;margin:0 0 10px">有 ' + D.failed + ' 手未能完成分析，不计入评分，输赢仍计入。</p>';
   h += playerCard(D) + proSection(D) + abilities(D) + spots(D) + fixes(D) + stats(D) + money(D) + (PRO.CASTUI && !opts.sample ? PRO.CASTUI.tableReveal(D) : '') + method(D);
   if (!opts.sample) h += '<div class="ract"><button class="pri" id="rPoster">生成海报</button><button id="rGal">我的图鉴</button><button id="rAgain">重新检测</button></div>';
@@ -8705,7 +8708,7 @@ PRO.QUEST.render = function (el, d, go) { render(el, d, go); mount(el); };
 
 ;
 /* pro/wallet.js */
-/* pro/wallet.js — 钻石余额与每日签到。钻石只是无限练习桌的筹码：上桌从余额里带，输赢记回余额（pro/app.js），不能兑换、不能买别的东西。
+/* pro/wallet.js — 钻石与每日签到。钻石只是无限练习桌的筹码：上桌时从钱包带，下桌时记回钱包（pro/app.js），不能兑换、不能买别的东西。
  * 签到每天一次：普通用户 +FREE，会员 +VIP；没用完的累计。本机存储，没有服务器。 */
 (function () {
 'use strict';
@@ -8729,7 +8732,7 @@ W.sign = function () {
   while (o.days.length > 60) o.days.shift(); put(o); return n;
 };
 function streak(o) { let n = 0; const d = new Date(); d.setHours(12, 0, 0, 0); if (o.days.indexOf(key(d)) < 0) d.setDate(d.getDate() - 1); while (o.days.indexOf(key(d)) >= 0) { n++; d.setDate(d.getDate() - 1); } return n; }
-W.txt = function () { return W.broke() ? (W.signed() ? '钻石已用完，明天签到再领' : '先签到领 ' + W.daily() + ' 钻石') : '用钻石上桌，输赢记回余额'; };
+W.txt = function () { return W.broke() ? (W.signed() ? '钻石已用完，明天签到再领' : '先签到领 ' + W.daily() + ' 钻石') : '用钻石上桌练习'; };
 
 const CSS = '.wlt{display:flex;align-items:center;gap:10px;margin:12px 0;padding:8px 8px 8px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,0.062)}' +
   '.wlt .dia{width:18px;height:18px}.wlt b{font-size:18px;font-variant-numeric:tabular-nums}.wlt span{font-size:12.5px;color:var(--mut)}.wlt button{margin-left:auto;min-height:44px;padding:0 18px;border-radius:12px;font-weight:700}' +
@@ -8749,7 +8752,7 @@ W.page = function (after, home) {
     '<div class="sg-week">' + week.join('') + '</div>' +
     '<button class="pri paybtn" id="sgGo"' + (done ? ' disabled' : '') + '>' + (done ? '今日已签到，明天再来' : '签到领 ' + W.daily() + ' 钻石') + '</button>' +
     (vip() ? '' : '<button class="paybtn sg-vip" id="sgVip">会员每天签到领 ' + VIP + ' 钻石</button>') +
-    (home ? '<button class="paybtn sg-vip" id="sgHome">返回首页</button>' : '') + '<p class="sg-note">钻石用于无限练习桌和看对手底牌，不能兑换或购买其他功能。</p>');
+    (home ? '<button class="paybtn sg-vip" id="sgHome">返回首页</button>' : '') + '<p class="sg-note">钻石用于无限练习桌和偷偷看牌，不能兑换或购买其他功能。</p>');
   document.getElementById('sgGo').onclick = function () { if (W.sign() && !(after && after())) W.page(after, home); };
   const v = document.getElementById('sgVip'); if (v) v.onclick = function () { PRO.vip(function () { if (!(after && after())) W.page(after, home); }, '继续'); };
   const h = document.getElementById('sgHome'); if (h) h.onclick = home;
@@ -8891,7 +8894,7 @@ D.players = function (msg) {
     return '<details class="dk-item"><summary><b>' + esc(p.n || '未填昵称') + ' <span>#' + esc(p.id) + '</span></b><span>' + esc(p.lv) + ' · 玩了 ' + dur(p.sec) + ' · 最高 ' + (p.best == null ? '—' : esc(p.best)) + ' 分</span></summary>' +
       '<div>会员：' + esc(p.lv) + (p.until ? '，到期 ' + fmt(p.until).slice(0, 10) : '') + '</div><div>使用时长：' + dur(p.sec) + '（自 ' + fmt(p.since).slice(0, 10) + ' 起）</div>' +
       '<div>评分：最近 ' + (p.last == null ? '—' : esc(p.last)) + ' / 最高 ' + (p.best == null ? '—' : esc(p.best)) + ' / 本月 ' + (p.month == null ? '—' : esc(Number(p.month).toFixed(1))) + '，检测 ' + esc(p.tests) + ' 次</div>' +
-      '<div>练习桌：' + esc(p.hands) + ' 手（有效手 ' + esc(p.valid) + '），余额 ' + esc(p.dia) + ' 钻石</div>' +
+      '<div>练习桌：' + esc(p.hands) + ' 手（有效手 ' + esc(p.valid) + '），持有 ' + esc(p.dia) + ' 钻石</div>' +
       '<div>门票：' + p.tk.length + ' 张（' + open + ' 张未核销）' + p.tk.map(function (t) { return '<br><code>' + esc(t[0]) + '</code> ' + esc(t[1]) + (t[3] ? ' · 已核销' : ''); }).join('') + '</div>' +
       '<div>兑换过的激活码：' + (p.codes.length ? p.codes.map(function (c) { return '<br><code>' + esc(c[0]) + '</code> ' + fmt(c[1]); }).join('') : '无') + '</div>' +
       '<div style="color:var(--mut)">档案生成于 ' + fmt(p.at) + '</div></details>';
@@ -9344,26 +9347,26 @@ function endHand() {
 
 /* ---------------------------------------------------------------- table rendering */
 function seatXY(i, n, rx, ry) { const th = (90 + 360 / n * i) * Math.PI / 180; return [50 + rx * Math.cos(th), 50 + ry * Math.sin(th)]; }
-/* 看牌：花 PEEK 钻石看本手所有还没弃牌的对手的底牌，只管这一手。练习桌从桌外余额（pracRest）扣，桌上的筹码不动；其余桌子直接扣钱包。
+/* 偷偷看牌：花 PEEK 钻石看本手所有还没弃牌的对手的底牌，只管这一手。练习桌从桌外钻石（pracRest）扣，桌上的筹码不动；其余桌子直接扣钱包。
  * 手牌记录上留 peek 标记，检测报告据此注明（pro/data.js D.peek） */
 const PEEK = PRO.PEEK = 10;
 function peekRest() { return sess.prac ? pracRest : PRO.WALLET.bal(); }
 function peekBtn() {
   const b = $('#bPeek'); if (!b) return;
   const can = !!(cur && sess && !cur.h.done && !cur.peek && !sess.replay && state !== 'setup' && state !== 'idle');
-  b.hidden = !can; if (can) b.innerHTML = '看牌 ' + PRO.dia(-1) + PEEK;
+  b.hidden = !can; if (can) b.innerHTML = '<span>偷偷看牌</span><span>' + PRO.dia(-1) + PEEK + '</span>';
 }
 function peekAsk() {
   if (!cur || !sess || cur.h.done || cur.peek) return;
   const scored = !!(sess.pro && !sess.prac && !sess.train && !sess.hu);
   if (peekRest() < PEEK) {
-    PRO.sheet('<h3>钻石不足<button data-close>关闭</button></h3><p style="margin:0 0 14px">看牌要 ' + PEEK + ' 钻石，' + (sess.prac ? '桌外还剩 ' : '你还有 ') + peekRest() + '。' + (sess.prac ? '桌上的筹码不能用来看牌。' : '') + '每天签到可以领钻石。</p><button class="pri paybtn" id="pkSign">去签到</button>');
+    PRO.sheet('<h3>钻石不足<button data-close>关闭</button></h3><p style="margin:0 0 14px">偷偷看牌要 ' + PEEK + ' 钻石，' + (sess.prac ? '桌外还剩 ' : '你还有 ') + peekRest() + '。' + (sess.prac ? '桌上的筹码不能用来偷看。' : '') + '每天签到可以领钻石。</p><button class="pri paybtn" id="pkSign">去签到</button>');
     $('#pkSign').onclick = function () { PRO.WALLET.page(function () { return false; }); };
     return;
   }
-  PRO.sheet('<h3>看对手底牌<button data-close>取消</button></h3><p style="margin:0 0 10px">花 ' + PRO.dia(-1) + PEEK + ' 钻石，看本手所有还没弃牌的对手的底牌。只对这一手有效。</p>' +
-    (scored ? '<p class="mut" style="margin:0 0 10px">这是计分的检测：看过牌的手会在报告里注明，分数可能偏高。</p>' : '') +
-    '<p class="mut" style="margin:0 0 14px">' + (sess.prac ? '桌外钻石 ' : '钻石 ') + peekRest() + '</p><button class="pri paybtn" id="pkOk">花 ' + PEEK + ' 钻石看牌</button>');
+  PRO.sheet('<h3>偷偷看牌<button data-close>取消</button></h3><p style="margin:0 0 10px">花 ' + PRO.dia(-1) + PEEK + ' 钻石，看本手所有还没弃牌的对手的底牌。只对这一手有效。</p>' +
+    (scored ? '<p class="mut" style="margin:0 0 10px">这是计分的检测：偷看过牌的手会在报告里注明，分数可能偏高。</p>' : '') +
+    '<p class="mut" style="margin:0 0 14px">' + (sess.prac ? '桌外钻石 ' : '钻石 ') + peekRest() + '</p><button class="pri paybtn" id="pkOk">花 ' + PEEK + ' 钻石偷偷看牌</button>');
   $('#pkOk').onclick = function () {
     closeSheet();
     if (!cur || cur.h.done || cur.peek || peekRest() < PEEK) return;
@@ -10039,7 +10042,7 @@ function chalTab(el) {
   let h = '<section class="huhead"><h1>挑战作者</h1><p>与作者开发的单挑 AI 一对一对局。每手双方均从 100 bb 开始，完成规定手数后，累计净赢筹码即为获胜。免费参与。</p></section>';
   h += opt('fun', '50 手，快速体验。', '');
   h += opt('ult', '1000 手，长样本可大幅降低运气的影响。可中途暂停，下次继续；放弃计为失败。', '完成 1000 手且累计净赢筹码，奖励俱乐部免费门票 5 张，在「闯关」页领取，每位玩家限领一次。' + (PRO.QUEST._state().got.au ? '你已领取该奖励，再次获胜仅记录战绩。' : ''));
-  h += '<h3 class="sech">其他单挑对手</h3><div class="go" style="margin-top:0"><button id="sHU" class="hubtn">单挑职业牌手<small>' + (PK.HU_PROS || []).length + (all ? ' 位 · 已全部开放' : ' 位 · 每位 ¥' + PRO.HU.PRICE + ' · 会员免费') + '</small></button></div>';
+  h += '<h3 class="sech">其他单挑对手</h3><div class="go" style="margin-top:0"><button id="sHU" class="hubtn">单挑职业牌手</button></div>';
   h += '<section class="cardx" style="margin-top:26px"><h2>作者 AI 的决策方法<small>理论依据</small></h2><ul class="pts" style="margin:0;padding-left:18px;font-size:14px">' +
     '<li><b>翻前：单挑标准频率。</b>小盲开池约 78%、limp 约 10%；大盲面对 2.5 bb 开池防守约 68%、3-bet 约 13%，按牌力排序取范围。</li>' +
     '<li><b>翻后：逐项计算期望值。</b>根据你本手的下注路线做贝叶斯推断，估计你的手牌范围，再对每个选项各模拟 160 到 480 次，选择期望值最高的一项。</li>' +
@@ -10152,7 +10155,7 @@ function pracDeal() {
 function pracNote() {
   const el = $('#spot'), v = pracRev && pracRev.s === sess ? pracRev : null; let L = 0;
   if (v) v.an.decisions.forEach(function (D) { if (PK.countedLoss(D)) L += D.loss / sess.cfg.bb; });
-  el.innerHTML = '<div class="prn"><span><b>练习桌</b>　余额 ' + PRO.dia(-1) + '<u id="prBal" style="text-decoration:none">' + PRO.WALLET.bal() + '</u></span>' + (v ? '<button id="prRev" type="button">第 ' + v.no + ' 手' + (L ? '<em>损失 ' + L.toFixed(1) + ' bb</em>' : '<em class="y">决策正确</em>') + '</button>' : '') + '</div>';
+  el.innerHTML = '<div class="prn"><span><b>练习桌</b>　剩余 ' + PRO.dia(-1) + '<u id="prBal" style="text-decoration:none">' + PRO.WALLET.bal() + '</u></span>' + (v ? '<button id="prRev" type="button">第 ' + v.no + ' 手' + (L ? '<em>损失 ' + L.toFixed(1) + ' bb</em>' : '<em class="y">决策正确</em>') + '</button>' : '') + '</div>';
   el.classList.add('on');
   const b = $('#prRev'); if (b) b.onclick = function () { PRO.TRAIN.review(v.rec, v.an, '练习桌 · 第 ' + v.no + ' 手', pracBack); };
 }
