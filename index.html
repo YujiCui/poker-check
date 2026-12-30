@@ -6144,14 +6144,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = globalThis
 
 ;
 /* pro/hu_ui.js */
-/* pro/hu_ui.js — the heads-up pro lobby, the pro's page, the ¥5 unlock, the match summary and the replay verdict (2026-12-12).
+/* pro/hu_ui.js — the heads-up pro lobby, the pro's page, the membership unlock, the match summary and the replay verdict (2026-12-12).
  * Pure rendering on top of PK.HU_PROS (hu/pros_hu.js); the table itself is pro/app.js, which calls these through PRO.HU. */
 (function () {
 'use strict';
 const PK = window.PK, PRO = window.PRO, esc = PRO.esc;
 const HU = PRO.HU = {};
-HU.TRIAL = 10;                       // free hands of a match against each pro before the unlock
-HU.PRICE = 5;
+HU.TRIAL = 10;                       // free hands of a match against each pro; beyond that the pros need a membership
 const LS_UN = 'pkpro_hu_unlock_v1', LS_LOG = 'pkpro_hu_log_v1', LS_PEEK = 'pkpro_hu_peek_v1';
 const MEM = {};
 function get(k) { let v = null; try { v = localStorage.getItem(k); } catch (e) {} if (v == null) v = MEM[k]; try { return v ? JSON.parse(v) : null; } catch (e) { return null; } }
@@ -6183,7 +6182,6 @@ const note = function (t) { return NOTE.reduce(function (r, x) { return r.split(
 HU.byId = function (id) { if (HU.isAuthor(id)) return PK.HU_AUTHOR; if (HU.isCast(id)) { const c = PRO.CAST && PRO.CAST.byId(id.slice(5)); return c ? { id: id, zh: c.zh, type: c.type, depth: c.depth, hands: [] } : null; } return (PK.HU_PROS || []).filter(function (p) { return p.id === id; })[0] || null; };
 HU.all = function () { return !!(PRO.planAll && PRO.planAll()); };          // a membership (pro/app.js) opens every pro
 HU.unlocked = function (id) { if (HU.all() || HU.isAuthor(id) || HU.isCast(id)) return true; const u = get(LS_UN) || {}; return !!u[id]; };
-HU.unlock = function (id, m) { const u = get(LS_UN) || {}; u[id] = { at: Date.now(), m: m }; set(LS_UN, u); };
 /* per pro: free hands used, matches, wins, net bb, replays seen */
 HU.log = function (id) { const L = get(LS_LOG) || {}; return L[id] || { used: 0, m: 0, w: 0, net: 0, rp: {} }; };
 HU.logSet = function (id, o) { const L = get(LS_LOG) || {}; L[id] = o; set(LS_LOG, L); };
@@ -6201,14 +6199,14 @@ HU.lobby = function (el, go) {
   const P = PK.HU_PROS || [], all = HU.all();
   let h = '<div class="r-top"><span class="t">单挑</span><button id="huHome" class="ghost">返回</button></div>' +
     '<section class="huhead"><h1>和职业牌手单挑</h1><p>每位牌手的 AI 依据其公开记录的真实数据和手牌调校：翻前范围与统计数据对齐，翻后倾向以有记录的牌局校准。另设「名局重演」，由你坐在原局对手的位置，复盘真实牌局。</p>' +
-    '<div class="hunote">' + (all ? '会员：' + P.length + ' 位均不限局数，名局全部开放，' + PRO.vipTill() : '每位 ¥' + HU.PRICE + '，永久解锁；会员有效期内 ' + P.length + ' 位全部开放。单挑前 ' + HU.TRIAL + ' 手免费，名局重演首手免费。') + '</div></section>' +
+    '<div class="hunote">' + (all ? '会员：' + P.length + ' 位均不限局数，名局全部开放，' + PRO.vipTill() : '会员专享：开通会员，' + P.length + ' 位全部开放。非会员每位可试玩 ' + HU.TRIAL + ' 手，名局重演首手免费。') + '</div></section>' +
     (all ? '' : '<div class="plans huplans">' + PRO.planBtn('all', false, '月度会员', PRO.vipSub(), PRO.PRICE.all) + '</div>') + '<div class="hulist">';
   P.forEach(function (p) {
     const L = HU.log(p.id), un = HU.unlocked(p.id);
     h += '<button class="hucard" data-id="' + p.id + '">' + photo(p) +
       '<div class="hx"><div class="hn">' + esc(p.zh) + '<small>' + esc(p.en) + '</small></div><div class="hl">' + esc(p.tag) + '</div>' +
       '<div class="hs">' + p.chips.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + '</div></div>' +
-      '<div class="hr">' + (un ? '<span class="ok">已解锁</span>' : '<span class="pr">¥' + HU.PRICE + '</span>') +
+      '<div class="hr">' + (un ? '<span class="ok">已解锁</span>' : '<span class="pr">会员</span>') +
       (L.m ? '<small>' + L.w + ' 胜 ' + (L.m - L.w) + ' 负</small>' : '') + '</div></button>';
   });
   h += '</div><p class="fine" style="text-align:left">AI 仅依据公开记录建模，包括统计数据和有记录的手牌；它不了解牌手在具体手牌中的真实想法，也不会读取你的表情。</p>';
@@ -6229,9 +6227,9 @@ HU.page = function (el, id, go) {
     (L.m ? '<p class="mut" style="margin:8px 0 0;font-size:13px">双方已对战 ' + L.m + ' 局：' + L.w + ' 胜 ' + (L.m - L.w) + ' 负，累计 ' + signBB(L.net) + '</p>' : '') + '</section>';
   h += '<div class="go">';
   if (un || left > 0) h += '<button class="pri" id="huPlay">开始单挑<small>' + (un ? '各 100 bb，直至一方筹码归零' : '免费试玩剩余 ' + left + ' 手') + '</small></button>';
-  else h += '<button class="pri" id="huBuy">¥' + HU.PRICE + ' 解锁 ' + esc(p.zh) + '<small>单挑不限局数 + ' + nRp + ' 手名局重演</small></button>';
+  else h += '<button class="pri" id="huBuy">开通会员解锁<small>¥' + PRO.PRICE.all + ' 一个月 · 全部职业牌手与名局</small></button>';
   if (nRp) h += '<button id="huRp">名局重演<small>' + nRp + ' 手有记录的真实牌局</small></button>';
-  if (!un && (left > 0)) h += '<button id="huBuy">¥' + HU.PRICE + ' 永久解锁<small>不限局数 + 全部名局</small></button>';
+  if (!un && (left > 0)) h += '<button id="huBuy">开通会员解锁<small>不限局数 + 全部名局</small></button>';
   h += '</div>';
   // the data behind the AI: his record, the AI's own numbers in long heads-up runs, and the sources
   h += '<section class="cardx"><h2>AI 依据的真实数据<small>' + esc(p.basisShort) + '</small></h2><div class="hutab"><div class="th"><span></span><span>真实记录</span><span>AI 实测</span></div>';
@@ -6254,14 +6252,10 @@ HU.page = function (el, id, go) {
   el.querySelectorAll('.rpi').forEach(function (b) { b.onclick = function () { if (b.dataset.lock) go.buy(id); else go.replay(id, +b.dataset.i); }; });
 };
 
-/* ---------------------------------------------------------------- the ¥5 unlock (a demonstration, nothing is charged) */
-/* id = one pro (the sheet then offers him alone or the all-in plan), or null for the all-in plan only */
+/* ---------------------------------------------------------------- the membership unlock (a demonstration, nothing is charged) */
+/* pros are not sold one by one: every locked door opens the membership sheet */
 HU.pay = function (id, done) {
-  const p = id ? HU.byId(id) : null; if (!p) { PRO.vip(done); return; }
-  PRO.pay({ title: '解锁 ' + esc(p.zh), plan: 'pro', price: function (k) { return k === 'all' ? PRO.PRICE.all : HU.PRICE; }, done: done,
-    body: function (k) { return '<div class="plans">' + PRO.planBtn('pro', k === 'pro', '单独解锁 ' + esc(p.zh), '单挑不限局数 + ' + p.hands.length + ' 手名局重演 · 永久', HU.PRICE) + PRO.planBtn('all', k === 'all', '月度会员', PRO.vipSub(), PRO.PRICE.all) + '</div>'; },
-    buy: function (k, m) { if (k === 'all') PRO.buyAll(m); else HU.unlock(id, m); },
-    ok: function (k) { return k === 'all' ? PRO.vipOk() : ['已解锁 ' + esc(p.zh), '单挑和名局重演均不再限制次数']; } });
+  PRO.vip(done);
 };
 
 /* ---------------------------------------------------------------- end of a match */
@@ -6286,7 +6280,7 @@ HU.summary = function (el, id, S, recs, why, go) {
   row('翻牌持续下注', pct(X.cbet), pct(A.cbet), pct(Y.cbet));
   row('翻后主动率', pct(X.afq), pct(A.afq), pct(Y.afq));
   h += '</div>' + coach(p, X, Y, n) + '</section>';
-  h += '<div class="go">' + (why === 'trial' ? '<button class="pri" id="huSBuy">¥' + HU.PRICE + ' 解锁并继续<small>永久，不限局数</small></button>' : '<button class="pri" id="huSAgain">再来一局<small>各 100 bb 重新开始</small></button>') +
+  h += '<div class="go">' + (why === 'trial' ? '<button class="pri" id="huSBuy">开通会员并继续<small>全部职业牌手不限局数</small></button>' : '<button class="pri" id="huSAgain">再来一局<small>各 100 bb 重新开始</small></button>') +
     '<button id="huSPage">' + esc(p.zh) + ' 的主页<small>名局重演、数据来源</small></button></div>';
   el.innerHTML = h;
   el.querySelector('#huSBack').onclick = function () { go.pro(id); };
@@ -10684,7 +10678,7 @@ function meTab() {
 /* what a membership gives, next to what everybody has */
 function vipRows() {
   return '<div class="hutab viptab"><div class="th"><span></span><span>非会员</span><span>会员</span></div>' +
-    [['练习桌钻石', '签到每天 ' + PRO.WALLET.FREE, '签到每天 ' + PRO.WALLET.VIP], ['检测报告', '¥' + PRICE.one + ' 一份', '每次提供'], ['职业牌手单挑', '¥' + PRO.HU.PRICE + ' 一位', '全部 ' + (PK.HU_PROS || []).length + ' 位'], ['名局重演', '首手免费', '全部开放']].map(function (r) {
+    [['练习桌钻石', '签到每天 ' + PRO.WALLET.FREE, '签到每天 ' + PRO.WALLET.VIP], ['检测报告', '¥' + PRICE.one + ' 一份', '每次提供'], ['职业牌手单挑', '每位试玩 ' + PRO.HU.TRIAL + ' 手', '全部 ' + (PK.HU_PROS || []).length + ' 位'], ['名局重演', '首手免费', '全部开放']].map(function (r) {
       return '<div><span>' + r[0] + '</span><em>' + r[1] + '</em><em class="y">' + r[2] + '</em></div>'; }).join('') + '</div>';
 }
 function vipCard() {
