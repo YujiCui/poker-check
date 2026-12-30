@@ -2569,6 +2569,8 @@ PK.startHand = function (sess, opts) {
     }
   }
   const deck = opts && opts.deck ? Uint8Array.from(opts.deck) : PK.shuffledDeck(rnd);
+  // the test (sess.boost): more hands worth playing for the hero (drills.js)
+  const w = sess.boost && PK.boostDeal && !(opts && opts.deck) ? PK.boostDeal(deck, sess.heroSeat, rnd) : 0;
   const stacks = opts && opts.stacks ? opts.stacks.slice() : P.map(function (p) { return p.stack; });
   const h = PK.newHand(cfg, sess.btn, stacks, str, deck);
   const types = P.map(function (p) { return p.type; }), tilts = P.map(function (p) { return p.tilt; });
@@ -2580,6 +2582,7 @@ PK.startHand = function (sess, opts) {
                 stats: stats, image: image, deck: Array.from(deck), acts: h.acts, heroSeat: sess.heroSeat, board: null, result: null, events: [],
                 lineup: Array.isArray(sess.lineup) ? 'fixed' : sess.lineup };       // the analyzer's prior over who sits here (2026-12-13)
   if (opts && opts.phase) { rec.phase = opts.phase; rec.drill = opts.drill; }
+  if (w) rec.w = w;
   return { h: h, env: env, rec: rec, script: opts && opts.script ? opts.script.slice() : null, keep: opts && opts.keep ? { stacks: opts.keep, start: stacks.slice() } : null };
 };
 
@@ -2737,6 +2740,9 @@ PK.blankStat = function () {
            tOpp: 0, tBet: 0, rFace: 0, rFold: 0, t2Opp: 0, t2Fold: 0, r3Opp: 0, r3Fold: 0 };
 };
 PK.addStat = function (a, b) { for (const k in b) a[k] = (a[k] || 0) + b[k]; return a; };
+/* a hand dealt with the test's boost counts its preflop figures at rec.w (drills.js PK.boostDeal) */
+PK.PRE_KEYS = ['hands', 'vpip', 'pfr', 'limp', 'tb', 'tbOpp', 'f3Opp', 'f3Fold', 'pfShove', 'vpipHands', 'rfi', 'rfiOpp', 'st', 'stOpp', 'bbOpp', 'bbFold'];
+PK.weighted = function (f, w) { if (!w) return f; const o = Object.assign({}, f); PK.PRE_KEYS.forEach(function (k) { if (o[k]) o[k] *= w; }); return o; };
 
 /* returns an array (one entry per seat) of counters for this hand */
 PK.handFlags = function (rec) {
@@ -2806,7 +2812,9 @@ PK.handRow = function (rec) {
   const late = row.pos === 'CO' || row.pos === 'BTN' || row.pos === 'SB';
   row.stOpp = row.rfiOpp && late ? 1 : 0; row.st = row.stOpp && row.rfi ? 1 : 0;
   row.bbOpp = first && row.pos === 'BB' && r0 === 1 ? 1 : 0; row.bbFold = row.bbOpp && first.t === 'f' ? 1 : 0;
-  return row;
+  if (!rec.w) return row;
+  row.w = rec.w;
+  return PK.weighted(row, rec.w);
 };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = PK;
@@ -3663,7 +3671,7 @@ PK.buildReport = function (recs, ans, cfg, opt) {
   for (let q = 0; q < recs.length; q++) {
     const rec = recs[q], hero = rec.heroSeat, an0 = ans[rec.no], an = an0 && !an0.error ? an0 : null, res = rec.result, fl = PK.handFlags(rec), rb = rec.bb || bb, sc = bb / rb;
     for (let i = 0; i < fl.length; i++) fl[i].net *= sc;       // everything below is counted in chips of the report's own big blind
-    if (!rec.phase || rec.phase === 'reg') PK.addStat(st, fl[hero]);       // the test mode's scripted drills stay out of the frequency table
+    if (!rec.phase || rec.phase === 'reg') PK.addStat(st, PK.weighted(fl[hero], rec.w));       // the test mode's scripted drills stay out of the frequency table
     netBBsum += res.net[hero] / rb;
     R.net += res.net[hero]; R.tips += res.tips[hero];
     let wonAll = 0; for (let i = 0; i < res.won.length; i++) wonAll += res.won[i];
@@ -4066,7 +4074,7 @@ function sumRows(rows, idx) {
   for (let i = 0; i < m; i++) {
     const r = rows[idx ? idx[i] : i];
     for (let k = 0; k < FIELDS.length; k++) { const f = FIELDS[k]; T[f] += r[f] || 0; }
-    T.exp += ZC.posVpip[r.pos] || ZC.posMean;
+    T.exp += (ZC.posVpip[r.pos] || ZC.posMean) * (r.w || 1);
   }
   return T;
 }
@@ -4745,6 +4753,32 @@ PK.makeDrill = function (sess, i, tries) {
   return Object.assign(base, { deck: Array.from(deck), script: [] });
 };
 
+/* ------------------------------------------------------------------ the test deals the hero more hands worth playing (2026-12-30)
+ * The set-up key spots are gone (the player saw the table act for him). Instead, with chance p the hero's two cards are drawn from the playable
+ * pool; the opponents get what is left in the deck and play it as they would. rec.w = natural / test chance of the hand's group, so the
+ * frequencies in the report (voluntarily in the pot, raise rate ...) read as they would from an ordinary deal. */
+PK.BOOST_P = 0.45;
+const playable = function (a, b) {
+  const x = a >> 2, y = b >> 2, hi = Math.max(x, y), lo = Math.min(x, y), s = (a & 3) === (b & 3);
+  if (x === y) return true;
+  const is = function (c) { return lo >= R(c); };
+  if (s) return hi === R('A') || (hi === R('K') && is('9')) || (hi === R('Q') && is('9')) || (hi === R('J') && is('9')) || (hi === R('T') && is('8')) ||
+                (hi - lo === 1 && is('4')) || (hi === R('9') && lo === R('7'));
+  return (hi === R('A') && is('T')) || (hi === R('K') && is('T')) || (hi === R('Q') && is('T')) || (hi === R('J') && is('T'));
+};
+const POOL = [];
+for (let a = 0; a < 52; a++) for (let b = a + 1; b < 52; b++) if (playable(a, b)) POOL.push([a, b]);
+PK.playable = playable;
+PK.BOOST_POOL = POOL.length;
+PK.boostDeal = function (deck, hero, rnd) {
+  const p = PK.BOOST_P, f = POOL.length / 1326;
+  if (rnd() < p) {
+    const c = POOL[Math.floor(rnd() * POOL.length)], swap = rnd() < 0.5;
+    place(deck, 2 * hero, c[swap ? 1 : 0]); place(deck, 2 * hero + 1, c[swap ? 0 : 1]);
+  }
+  return playable(deck[2 * hero], deck[2 * hero + 1]) ? 1 / (p / f + 1 - p) : 1 / (1 - p);
+};
+
 /* phase of the hand about to be dealt: 'reg' | 'spot' | 'fc', and its index inside the drill part */
 /* the plan a test session was started with (sessions from before the change ran 500 + 50 + 20) */
 PK.testPlanOf = function (sess) {
@@ -4772,10 +4806,12 @@ PK.drillReport = function (recs, ans) {
     let x = -1, scripted = 0; for (let q = 0; q < rec.acts.length; q++) { const a = rec.acts[q]; if (a.s === rec.heroSeat) { if (a.sc) scripted++; else { x = q; break; } } }
     const d = an.decisions.filter(function (D2) { return D2.x === x; })[0];
     if (!d) return;
-    const bb = rec.bb || 2, loss = Math.max(0, d.loss || 0) / bb, wrongNow = PK.countedLoss(d);
-    o.loss += wrongNow ? loss : 0; if (wrongNow) o.wrong++;
+    const bb = rec.bb || 2, loss = Math.max(0, d.loss || 0) / bb, counted = PK.countedLoss(d);
+    // a single-choice question (rec.ask) is also wrong when the regular would rarely answer that way: the same 15% line as the deviation share
+    const wrongNow = counted || !!(rec.ask && d.pAct != null && d.pAct < 0.15);
+    o.loss += counted ? loss : 0; if (wrongNow) o.wrong++;
     if (d.actual.t === 'f') { o.folds++; if (!wrongNow) o.foldOk++; } else if (d.actual.t === 'c') { o.calls++; if (!wrongNow) o.callOk++; }
-    o.items.push({ no: rec.no, rec: rec, d: d, loss: wrongNow ? loss : 0 });
+    o.items.push({ no: rec.no, rec: rec, d: d, loss: counted ? loss : 0, wrong: wrongNow });
   });
   Object.keys(out.kinds).forEach(function (k) { out.kinds[k].items.sort(function (a, b) { return b.loss - a.loss; }); });
   return out;
@@ -4919,26 +4955,13 @@ PRO.aimg = function (a, cls) {
   return '<img class="aimg ' + (cls || '') + '" alt="" src="' + src + '">';
 };
 PRO.TOTAL = window.PRO_TOTAL || 75;      // 50 until 2026-12-13: one test's score sd 18 at 50 hands, 15 at 75 (tools/fitM50.json vs fitM75.json)                                                   // calibration tools may set PRO_TOTAL
-PRO.DRILL_N = { vs3: 6, cr: 3, donk: 4, short3: 4, pot3: 3, fcPre: 5, fcPost: 5 };     // 30
+// 2026-12-30: no set-up key spots. Every one of the hands is dealt normally and the player takes every action himself from preflop; he is dealt
+// playable hands more often instead (drills.js PK.boostDeal). PK.makeDrill stays for the training page (pro/train.js).
 // 20 ordinary hands: the 120-hand band multiplier (1.2) held the true mean only 71% of the time; 1.6 gives 82% (tools/objective_score20.json)
 PK.SCORE2.bandK = 1.6;
 // every ability row gets a score: with few decisions it leans on the overall gap (the k = 30 shrinkage), which is still an estimate, never a blank
 PK.SCORE2.minN = 0;
-PRO.WARM = 8;                                                                          // ordinary hands before the first key spot
-(function () {
-  const seq = [], per = {}, ks = PK.DRILL_ORDER.slice();
-  ks.forEach(function (k) { per[k] = 0; });
-  let left = 0; ks.forEach(function (k) { left += PRO.DRILL_N[k]; });
-  // drills.js variants that never deal out (fcPost 4 and 9 put the hero in the small blind) are skipped
-  const J = { fcPost: [0, 1, 2, 3, 5] };
-  while (left > 0) ks.forEach(function (k) { if (per[k] < PRO.DRILL_N[k]) { const n = per[k]++; seq.push({ kind: k, j: J[k] ? J[k][n] : n }); left--; } });
-  PRO.SEQ = seq;
-  PRO.NDRILL = seq.length;
-  // hand index (0-based) -> drill number
-  const slots = {}, span = PRO.TOTAL - PRO.WARM - 2;
-  for (let j = 0; j < seq.length; j++) slots[PRO.WARM + Math.round(j * span / seq.length)] = j;
-  PRO.SLOT = slots;
-})();
+PRO.SEQ = []; PRO.NDRILL = 0; PRO.SLOT = {};
 PK.drillAt = function (i) { return PRO.SEQ[i] || null; };            // makeDrill reads the sequence through this
 PRO.drillFor = function (handIdx) { return PRO.SLOT[handIdx] != null ? PRO.SLOT[handIdx] : null; };
 
@@ -5136,7 +5159,7 @@ function localDate(t) { const d = new Date(t || Date.now()); return d.getFullYea
 
 /* key spots on the same scale as the other abilities: the computer regular gets 89% of them right = 60 before the lift (30 tests x 30 spots, tools/fit50.json, 2026-12-13; 83% on 2026-12-07:
  * rec 84, maniac 81, nit 78, station 77, always call 74, always fold 50) */
-PRO.SPOT_REG = 0.92;          // 75-hand tests, proxy and reg (tools/fitM75.json, 2026-12-16 evening: 0.923)
+PRO.SPOT_REG = 0.8;           // the single-choice questions, the regulars' share right (tools/quiz_cal.js: proxy 0.83, reg 0.77)
 PRO.spotScore = function (ok, n) { return n < 8 ? null : Math.round(PRO.lift(20 + 80 / (1 + Math.exp((PRO.SPOT_REG - ok / n) / 0.1)))); };
 
 /* ---------------------------------------------------------------- the score (2026-12-13, tools/fit50*.js)
@@ -5153,14 +5176,20 @@ PRO.spotScore = function (ok, n) { return n < 8 ? null : Math.round(PRO.lift(20 
 // DATA=fitM75.json ANCH=proxy,reg ANCHOR=82.5 OUT=fitM75_final.json node tools/fit50_final.js
 // 2026-12-16 (evening): a call with one pair against a turn lead is no longer a mistake (analyzer ver 11), which lifted every type by about 2 points; only c0 moved
 // (0.234 -> 0.100) to put the two regulars back on 79.5. A full refit was no better (named types 6.3 off against 6.0). Data before the rule: tools/fitM75_prelead*.json
-PRO.FIT = { c0: 0.1, gap: -1.195, loss: -0.516, spot: 8.592, acc: 0.37, K: 2.2, Lreg: { pre: 17.9, val: 29.4, def: 33, agg: 11.7 } };      // 2026-12-16 (tools/fitM75_final.json)
+// 2026-12-30: no set-up key spots (the player takes every action himself) and playable hands dealt more often. Refitted (tools/fitM75.json,
+// tools/fit50_final.js): the deviation share (decisions the regular would rarely make) replaces the spot share; a test whose share is above
+// quiz.at is followed by single-choice questions (pro/quiz.js). One test's spread fell from 15.9 to 10.1 points, the band from 39 to 22 wide.
+PRO.QUIZ = { at: 0.15, n: 10, w: 3, reg: 0.8 };
+PRO.FIT = { c0: 1.027, gap: -0.225, loss: -0.533, dev: -3.601, acc: 0.000, H: 0.7, Lreg: { pre: 29.7, val: 45, def: 18.9, agg: 17.6 } };      // 2026-12-30 (tools/fitM75_final.json)
 PRO.lift = function (s) { return s <= 60 ? 20 + 1.5 * (s - 20) : 80 + (s - 60) * 16 / 36; };
+/* ok / n: single-choice questions answered right (n = 0: none were asked) */
 PRO.score50 = function (RA, ok, n) {
   const F = PRO.FIT, cl = function (v, a, b) { return Math.max(a, Math.min(b, v)); }, S = function (x) { return 20 + 76 / (1 + Math.exp(-x)); };
-  const z = F.c0 + F.gap * cl(RA.gap100, -150, 300) / 100 + F.loss * Math.min(RA.capped100 || 0, 400) / 100 + F.spot * ((n ? ok / n : 0.8) - 0.8) + F.acc * ((RA.acc == null ? 85 : RA.acc) - 88) / 10;
-  // the 80% band: the gap's standard error (deal or analysis, the larger) through the same formula, widened by K so it held the strategy's mean 81% of the time
-  const se = Math.max(RA.gapSE100 || 0, RA.dealSE100 || 0), h = F.K * Math.abs(F.gap) * Math.sqrt(1.28 * 1.28 * se * se + 8.5 * 8.5) / 100;
-  return { score: Math.round(PRO.lift(S(z))), lo: Math.round(PRO.lift(S(z - h))), hi: Math.round(PRO.lift(S(z + h))), raw: S(z) };
+  const share = RA.nDec ? RA.dev.n / RA.nDec : PRO.QUIZ.at;
+  const z = F.c0 + F.gap * cl(RA.gap100, -150, 300) / 100 + F.loss * Math.min(RA.capped100 || 0, 400) / 100 + F.dev * (share - PRO.QUIZ.at) + F.acc * ((RA.acc == null ? 85 : RA.acc) - 88) / 10 +
+            (n ? PRO.QUIZ.w * (ok / n - PRO.QUIZ.reg) : 0);
+  // the 80% band: a fixed half-width before the curve, which held the strategy's mean 80% of the time
+  return { score: Math.round(PRO.lift(S(z))), lo: Math.round(PRO.lift(S(z - F.H))), hi: Math.round(PRO.lift(S(z + F.H))), raw: S(z) };
 };
 PK.SCORE2.Lreg = PRO.FIT.Lreg;          // the regular's mistakes per 100 hands by ability, over all 50 hands (each row's 60 before the lift is the regular)
 
@@ -5175,12 +5204,14 @@ PRO.build = function (sess, analyses) {
 
 
   // five abilities: the four scored dimensions and the key-spot accuracy
-  const dRecs = recs.filter(function (r) { return !r.drill || r.drill.ok; });
+  // the single-choice questions live in sess.quiz; a test saved before 2026-12-30 still has its set-up spots among the hands
+  const asked = (sess.quiz || []).filter(function (r) { return !r.skip; });
+  const dRecs = asked.length ? asked : recs.filter(function (r) { return !r.drill || r.drill.ok; });
   const dr = PK.drillReport(dRecs, analyses);
   let okN = 0, allN = 0, worst = null;
   const kinds = PK.DRILL_ORDER.filter(function (k) { return dr.kinds[k]; }).map(function (k) {
     const o = dr.kinds[k], byNo = {};
-    o.items.forEach(function (x) { byNo[x.no] = x.loss > 0 ? 0 : 1; });
+    o.items.forEach(function (x) { byNo[x.no] = x.wrong ? 0 : 1; });
     // one pill per spot in the order it was dealt: 1 right, 0 wrong, -1 no graded decision
     const marks = dRecs.filter(function (r) { return r.drill && r.drill.kind === k; }).map(function (r) { return byNo[r.no] != null ? byNo[r.no] : -1; });
     marks.forEach(function (m) { if (m >= 0) { allN++; okN += m; } });
@@ -5190,7 +5221,8 @@ PRO.build = function (sess, analyses) {
   D.peek = recs.filter(function (r) { return r.peek; }).length;          // hands where the hero paid to see the opponents' cards
   D.drill = { ok: okN, n: allN, played: dRecs.filter(function (r) { return r.drill; }).length, pct: allN ? Math.round(100 * okN / allN) : null, kinds: kinds,
               worst: worst ? Object.assign(handOf(worst.x.no, worst.x.d, worst.x.rec, worst.x.loss, cfg), { kindZh: (PRO.SPOT_ZH[worst.kind] || {}).zh }) : null };
-  const sc = PRO.score50(RA, okN, allN);
+  const sc = PRO.score50(RA, asked.length ? okN : 0, asked.length ? allN : 0);
+  D.devRate = RA.nDec ? Math.round(100 * RA.dev.n / RA.nDec) : null;
   D.score = sc.score; D.lo = sc.lo; D.hi = sc.hi; D.rank = PRO.rankOf(sc.score);
   // the animal's skill variant reads the score on the old scale (60 = the regular)
   const fine = P ? PK.fineAnimal(P, Object.assign({}, R, { score: sc.raw })) : null;
@@ -5202,7 +5234,7 @@ PRO.build = function (sess, analyses) {
               alts: pm.alts.map(function (a) { return { id: a.id, zh: a.zh, name: a.name }; }) };
   }
   D.dims = ['pre', 'val', 'def', 'agg'].map(function (k) { const d = RA.dims[k]; return { k: k, zh: { pre: '翻前', val: '价值', def: '防守', agg: '进攻' }[k], full: d.zh, score: d.score2 == null ? null : Math.round(PRO.lift(d.score2)), n: d.n2, loss100: Math.round(d.loss100), over100: Math.round(d.capped100 - PK.SCORE2.Lreg[k]) }; });
-  D.dims.push({ k: 'spot', zh: '关键局面', full: '关键局面的判断', score: PRO.spotScore(okN, allN), loss100: null });
+  if (allN >= 8) D.dims.push({ k: 'spot', zh: '单选题', full: '情景单选题', score: PRO.spotScore(okN, allN) });
 
   // the three biggest leaks, each with its worst hand
   const per100 = RA.analyzed ? 100 / RA.analyzed : 0;
@@ -5236,7 +5268,7 @@ PRO.build = function (sess, analyses) {
     // fewer than 8 chances, or a row read from the key spots (hand-picked holdings: a 3-bet rate from marginal hands, c-bets from 3-bet pots with
     // premiums), gets its number but no verdict against the regular's band: one chance said 「略低」 before 2026-12-13
     const side = s.n < 8 || s.spot ? 'na' : s.flag ? (s.v > s.hi ? 'hi' : 'lo') : v > s.hi ? 'hi2' : v < s.lo ? 'lo2' : 'ok';
-    return { k: s.k, zh: s.zh.replace(/ [A-Z]+$/, ''), v: v, n: s.n, lo: s.lo, hi: s.hi, side: side, msg: s.flag || '', spot: s.spot || 0 };
+    return { k: s.k, zh: s.zh.replace(/ [A-Z]+$/, ''), v: v, n: Math.round(s.n), lo: s.lo, hi: s.hi, side: side, msg: s.flag || '', spot: s.spot || 0 };
   });
 
   // money: the cumulative line of the ordinary hands, luck
@@ -5370,7 +5402,7 @@ function proSection(D) {
 function radar(D) {
   const ds = D.dims, cx = 160, cy = 142, R = 96, n = ds.length;
   const pt = function (i, f) { const a = (-90 + 360 / n * i) * Math.PI / 180; return [cx + R * f * Math.cos(a), cy + R * f * Math.sin(a)]; };
-  let s = '<svg viewBox="-44 0 408 284" role="img" aria-label="五项能力雷达图">';
+  let s = '<svg viewBox="-44 0 408 284" role="img" aria-label="能力雷达图">';
   [0.25, 0.5, 0.75, 1].forEach(function (f) { s += '<polygon points="' + ds.map(function (d, i) { return pt(i, f).join(','); }).join(' ') + '" fill="none" stroke="#2f4a3a" stroke-width="1"/>'; });
   ds.forEach(function (d, i) { const p = pt(i, 1); s += '<line x1="' + cx + '" y1="' + cy + '" x2="' + p[0] + '" y2="' + p[1] + '" stroke="#3b5a46"/>'; });
   s += '<polygon points="' + ds.map(function (d, i) { return pt(i, Math.max(0.04, (d.score || 0) / 100)).join(','); }).join(' ') + '" fill="rgba(217,189,146,0.28)" stroke="#e6c99c" stroke-width="2"/>';
@@ -5395,7 +5427,7 @@ function hollowAgg(D) {
 function abilities(D) {
   const hol = hollowAgg(D), hollow = !!hol;
   const ds = D.dims.filter(function (d) { return d.score != null && !(hollow && d.k === 'agg'); }).slice().sort(function (a, b) { return b.score - a.score; });
-  let h = '<section class="cardx"><h2>五项能力<small>80 分左右是电脑常客的水平</small></h2><div class="radarw"><div>' + radar(D) + '</div><div class="dlist">' +
+  let h = '<section class="cardx"><h2>' + (D.dims.length > 4 ? '五' : '四') + '项能力<small>80 分左右是电脑常客的水平</small></h2><div class="radarw"><div>' + radar(D) + '</div><div class="dlist">' +
     D.dims.map(function (d) { return '<div><span>' + esc(d.full) + (hol && hol.a && d.k === 'agg' ? '<small style="color:var(--mut);font-size:12px"> · 进攻次数少</small>' : '') + '</span><b class="num" style="color:' + colorOf(d.score) + '">' + (d.score == null ? '<small style="font-size:12px;color:var(--mut)">样本少</small>' : d.score) + '</b><i><u style="width:' + (d.score || 0) + '%;background:' + colorOf(d.score) + '"></u></i></div>'; }).join('') + '</div></div>';
   const vs = [];
   if (ds.length >= 2) {
@@ -5410,7 +5442,7 @@ function abilities(D) {
 }
 function handMini(x, label) {
   if (!x) return '';
-  let h = '<div class="hand"><div class="mut">' + (label ? esc(label) + ' · ' : '') + '第 ' + x.no + ' 手 · ' + esc(x.pos) + ' · ' + esc(x.st) + '</div>' +
+  let h = '<div class="hand"><div class="mut">' + (label ? esc(label) + ' · ' : '') + (x.no >= 1000 ? '单选题第 ' + (x.no - 999) + ' 题' : '第 ' + x.no + ' 手') + ' · ' + esc(x.pos) + ' · ' + esc(x.st) + '</div>' +
     '<div class="cs">' + x.hole.map(function (c) { return card(c, 'sm'); }).join('') + (x.board.length ? '<span class="sep"></span>' + x.board.map(function (c) { return card(c, 'sm'); }).join('') : '') +
     (x.made ? '<span class="mut" style="margin-left:6px">' + esc(x.made) + '</span>' : '') + '</div>' +
     '<div class="mv"><span>局面</span><span>' + esc(x.sit) + '</span><span>你</span><span class="bad">' + esc(x.you) + '</span><span>更优</span><span class="good">' + esc(x.better) + '</span>' +
@@ -5421,20 +5453,20 @@ function handMini(x, label) {
 let LINKS = false;        // a finished, unlocked report: rows to work on get a door to the matching drill (pro/train.js)
 function spots(D) {
   const d = D.drill; if (!d.kinds.length) return '';
-  let h = '<section class="cardx"><h2>关键局面<small>' + d.played + ' 手预设的重点局面</small></h2>' +
-    '<div class="big2"><b class="num">' + d.ok + '<span style="font-size:28px;color:var(--mut)"> / ' + d.n + '</span></b><span>手正确' + (d.pct != null ? '，正确率 ' + d.pct + '%（电脑常客约 ' + Math.round(100 * PRO.SPOT_REG) + '%）' : '') + '</span></div><p class="mut" style="font-size:12.5px;margin:6px 0 0">正确率和这些手牌中你的每个决策均计入总分，输赢不计。</p><p class="legend pills"><i class="y"><svg viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3 4.7-5"/></svg></i>正确<i class="n"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg></i>失误<i class="q">·</i>未轮到你决策</p><div class="kinds">';
+  let h = '<section class="cardx"><h2>情景单选题<small>' + (D.devRate != null ? '决策偏离率 ' + D.devRate + '%，加做 ' : '') + d.played + ' 题</small></h2>' +
+    '<div class="big2"><b class="num">' + d.ok + '<span style="font-size:28px;color:var(--mut)"> / ' + d.n + '</span></b><span>题正确' + (d.pct != null ? '，正确率 ' + d.pct + '%（电脑常客约 ' + Math.round(100 * PRO.SPOT_REG) + '%）' : '') + '</span></div><p class="mut" style="font-size:12.5px;margin:6px 0 0">明显亏损，或电脑常客拿同一手牌很少这样做的选择，记为错误。正确率计入总分。</p><p class="legend pills"><i class="y"><svg viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3 4.7-5"/></svg></i>正确<i class="n"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg></i>错误<i class="q">·</i>未轮到你决策</p><div class="kinds">';
   d.kinds.forEach(function (k) {
     h += '<div class="kind"><div class="k">' + esc(k.zh) + '<small>' + esc(k.tip) + '</small></div><div class="pills">' +
-      k.marks.map(function (m) { return m === 1 ? '<i class="y" aria-label="正确"><svg viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3 4.7-5"/></svg></i>' : m === 0 ? '<i class="n" aria-label="失误"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg></i>' : '<i class="q" title="本手未轮到你决策">·</i>'; }).join('') + '</div>' + (LINKS && k.marks.indexOf(0) >= 0 ? PRO.TRAIN.leakLink(k.k) : '') + '</div>';
+      k.marks.map(function (m) { return m === 1 ? '<i class="y" aria-label="正确"><svg viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3 4.7-5"/></svg></i>' : m === 0 ? '<i class="n" aria-label="错误"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg></i>' : '<i class="q" title="本手未轮到你决策">·</i>'; }).join('') + '</div>' + (LINKS && k.marks.indexOf(0) >= 0 ? PRO.TRAIN.leakLink(k.k) : '') + '</div>';
   });
   h += '</div>';
   // the key spots are one part of the headline score: when the two point opposite ways, say why
   const ss = PRO.spotScore(d.ok, d.n);
   if (ss != null && ss >= 80 && D.score < 65) {
     const lk = D.leaks && D.leaks[0];
-    h += '<div class="verdict"><p>你在这些局面的表现不低于电脑常客，但总分为 ' + D.score + '：关键局面正确率只占总分的一部分，更大的权重来自每一步决策与常客的差距' + (D.gap > 0 ? '，你每百手比常客少赢 ' + D.gap + ' bb' : '') + (lk ? '，损失最大的是「' + esc(lk.zh) + '」' : '') + '。</p></div>';
+    h += '<div class="verdict"><p>你在这些局面的表现不低于电脑常客，但总分为 ' + D.score + '：单选题只占总分的一部分，更大的权重来自每一步决策与常客的差距' + (D.gap > 0 ? '，你每百手比常客少赢 ' + D.gap + ' bb' : '') + (lk ? '，损失最大的是「' + esc(lk.zh) + '」' : '') + '。</p></div>';
   } else if (ss != null && ss < 57 && D.score >= 76) {
-    h += '<div class="verdict"><p>关键局面失分较多，但其余决策与常客差距很小，总分仍为 ' + D.score + '。</p></div>';
+    h += '<div class="verdict"><p>单选题失分较多，但其余决策与常客差距很小，总分仍为 ' + D.score + '。</p></div>';
   }
   if (d.worst) h += '<details><summary>损失最大的一手</summary>' + handMini(d.worst, d.worst.kindZh) + '</details>';
   return h + '</section>';
@@ -5462,9 +5494,9 @@ function stats(D) {
 }
 function money(D) {
   const L = D.luck;
-  let h = '<section class="cardx"><h2>本场输赢<small>仅统计 ' + D.reg + ' 手普通牌，不含关键局面</small></h2><div class="big2"><b class="num" style="color:' + (D.netBB >= 0 ? 'var(--jade)' : 'var(--red)') + '">' + signed(D.netBB) + '</b><span>bb</span></div>' +
+  let h = '<section class="cardx"><h2>本场输赢<small>仅统计 ' + D.reg + ' 手' + (D.reg < D.hands ? '普通牌，不含关键局面' : '') + '</small></h2><div class="big2"><b class="num" style="color:' + (D.netBB >= 0 ? 'var(--jade)' : 'var(--red)') + '">' + signed(D.netBB) + '</b><span>bb</span></div>' +
     '<div class="curve"><svg aria-label="累计输赢曲线"></svg></div><div class="luck">';
-  if (L.tier && L.n > 0) h += '<div><div class="ll">运气</div><div class="lt">' + esc(L.tier) + '</div><div class="ll">' + D.hands + ' 手中摊牌 ' + L.n + ' 次（含关键局面），按胜率应赢 ' + L.exp + ' 次，实际赢 ' + L.wins + ' 次' + (L.wins % 1 ? '（平分底池计半次）' : '') + '</div></div>';
+  if (L.tier && L.n > 0) h += '<div><div class="ll">运气</div><div class="lt">' + esc(L.tier) + '</div><div class="ll">' + D.hands + ' 手中摊牌 ' + L.n + ' 次（含全部手牌），按胜率应赢 ' + L.exp + ' 次，实际赢 ' + L.wins + ' 次' + (L.wins % 1 ? '（平分底池计半次）' : '') + '</div></div>';
   else if (L.tier) h += '<div><div class="ll">运气</div><div class="lt">' + esc(L.tier) + '</div><div class="ll">' + D.hands + ' 手中没有翻牌后进入摊牌的手牌，输赢未受发牌影响</div></div>';
   else h += '<div><div class="ll">运气</div><div class="lt">运气平常</div><div class="ll">全下摊牌 ' + L.n + ' 次</div></div>';
   if (L.bad) h += '<div><div class="ll">最不走运的一手 · 第 ' + L.bad.no + ' 手</div><div class="cs" style="display:flex;gap:4px;margin:6px 0">' + L.bad.hole.map(function (c) { return card(c, 'sm'); }).join('') + '</div><div>' + esc(L.bad.st) + (L.bad.ai === false ? '最后一次下注时你有 ' : '全下时你有 ') + L.bad.eq + '% 胜率，输掉 ' + L.bad.pot + ' bb 的底池</div></div>';
@@ -5481,7 +5513,7 @@ function money(D) {
 }
 function method(D) {
   return '<details class="cardx method"><summary>评分方法</summary><ul>' +
-    '<li>' + (D.an || D.hands) + ' 手中你的每个决策（关键局面开头由系统设定的行动除外），均与电脑常客持同一手牌时的打法比较，得出你每百手比他少赢的期望值；再结合关键局面正确率和决策准确率，三项合并折算为分数：与常客打法一致约 80 分，差距越大越接近 20 分，最高 96 分。' + (D.gap != null ? '本场你比他每百手' + (D.gap >= 0 ? '少赢 ' + D.gap : '多赢 ' + (-D.gap)) + ' bb。' : '') + '</li>' +
+    '<li>' + (D.an || D.hands) + ' 手中你的每个决策' + (D.drill && D.drill.played ? '（单选题的题设行动除外）' : '') + '，均与电脑常客持同一手牌时的打法比较，得出你每百手比他少赢的期望值；再结合决策偏离率、失误和决策准确率（加做单选题的，一并计入正确率）折算为分数：与常客打法一致约 80 分，差距越大越接近 20 分，最高 96 分。' + (D.gap != null ? '本场你比他每百手' + (D.gap >= 0 ? '少赢 ' + D.gap : '多赢 ' + (-D.gap)) + ' bb。' : '') + '</li>' +
     '<li>折算公式按真实胜率校准：11 种电脑牌手在同一检测桌各打 200 万手、40 种混合打法各打 40 万手，得出长期胜率，再各做 20 次或 2 次完整检测，使分数高低与长期胜率一致。常客平均 79 分，紧弱型 72 分，娱乐玩家 63 分，疯子 40 分，跟注站 38 分。</li>' +
     '<li>决策准确率（每个决策损失的底池比例，算法参照国际象棋网站 Lichess）也计入分数，权重较小。' + (D.acc != null ? '你本场为 ' + D.acc + '%。' : '') + '</li>' +
     '<li>评分依据每一步决策的质量，与输赢结果无关，摊牌时的运气不影响分数。' + (D.hands || 50) + ' 手样本有限，所以同时给出水平的 80% 置信区间。</li>' +
@@ -5503,7 +5535,7 @@ function drawCurve(D, el, key) {
     const area = d + 'L' + X(n - 1).toFixed(1) + ' ' + Y(0).toFixed(1) + 'L' + X(0).toFixed(1) + ' ' + Y(0).toFixed(1) + 'Z';
     s.innerHTML = g + '<path d="' + area + '" fill="' + col + '" opacity=".12"/><path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="2.2" stroke-linejoin="round"/>' +
       '<circle cx="' + X(n - 1) + '" cy="' + Y(last) + '" r="4" fill="' + col + '"/><text x="' + (X(n - 1) + 8) + '" y="' + (Y(last) + 4) + '" style="fill:' + col + ';font-weight:700">' + signed(Math.round(last * 10) / 10) + '</text>' +
-      '<text x="' + pl + '" y="' + (H - 6) + '">开始</text><text x="' + (W - pr) + '" y="' + (H - 6) + '" text-anchor="end">' + (n - 1) + ' 手普通牌</text>';
+      '<text x="' + pl + '" y="' + (H - 6) + '">开始</text><text x="' + (W - pr) + '" y="' + (H - 6) + '" text-anchor="end">' + (n - 1) + ' 手</text>';
   };
   // one observer per report slot (the real report, the sample): redrawing a slot drops its old observer
   const RO = PRO._curveRO || (PRO._curveRO = {});
@@ -5702,7 +5734,7 @@ PRO.poster = function (D, opts) {
     }
     // three numbers
     const vp = D.stats.filter(function (s) { return s.k === 'vpip'; })[0], pf = D.stats.filter(function (s) { return s.k === 'pfr'; })[0];
-    const nums = [['关键局面', D.drill.n ? D.drill.ok + '/' + D.drill.n : '—'], ['入池率', vp && vp.v != null ? vp.v + '%' : '—'], ['翻前加注', pf && pf.v != null ? pf.v + '%' : '—']];
+    const nums = [['决策准确率', D.acc != null ? D.acc + '%' : '—'], ['入池率', vp && vp.v != null ? vp.v + '%' : '—'], ['翻前加注', pf && pf.v != null ? pf.v + '%' : '—']];
     nums.forEach(function (x, i) {
       ctx.textAlign = 'center';
       let fz = 64; ctx.font = '700 64px ' + NUM; while (fz > 36 && ctx.measureText(x[1]).width > nw - 14) { fz -= 2; ctx.font = '700 ' + fz + 'px ' + NUM; }
@@ -5783,7 +5815,7 @@ PRO.renderGallery = function (el, tab, onBack) {
 (function () {
 'use strict';
 const PRO = window.PRO;
-PRO.SAMPLE = /*SAMPLE-DATA-BEGIN*/{"v":3,"date":"2026-12-01","hands":75,"an":75,"reg":45,"bb":2,"score":52,"lo":39,"hi":70,"rank":{"zh":"业余进阶","c":"#7b742c"},"gap":5,"acc":89,"drill":{"ok":23,"n":29,"played":29,"pct":79,"kinds":[{"k":"vs3","zh":"加注后被 3-bet","tip":"你开池加注，后面有人再加","n":6,"ok":6,"graded":6,"marks":[1,1,1,1,1,1]},{"k":"cr","zh":"持续下注被过牌加注","tip":"翻牌你下注，对手先过牌再加注","n":2,"ok":1,"graded":2,"marks":[0,1]},{"k":"donk","zh":"转牌被抢先下注","tip":"翻牌双方过牌，转牌对手先下注","n":4,"ok":3,"graded":4,"marks":[0,1,1,1]},{"k":"short3","zh":"短码 3-bet","tip":"你开池后，后面 40 bb 的短码再加注或全下","n":4,"ok":4,"graded":4,"marks":[1,1,1,1]},{"k":"pot3","zh":"3-bet 底池先说话","tip":"你在盲注位 3-bet 被跟，翻牌你先行动","n":3,"ok":3,"graded":3,"marks":[1,1,1]},{"k":"fcPre","zh":"翻前跟还是弃","tip":"边缘牌面对一次加注，跟还是弃","n":5,"ok":4,"graded":5,"marks":[1,1,1,1,0]},{"k":"fcPost","zh":"翻后跟还是弃","tip":"翻前跟了加注，翻牌对手持续下注，你的牌不上不下","n":5,"ok":2,"graded":5,"marks":[0,1,0,1,0]}],"worst":{"no":26,"pos":"BTN","st":"翻牌","hole":[49,41],"board":[37,50,31],"made":"顶对 Q 踢脚","sit":"底池 $57，要跟 $16","you":"跟注 $16","better":"加注到 $63","lossBB":2.1,"lines":[{"k":"head","t":"第 26 手　你在 BTN，手牌 A♥ Q♥，筹码 $183","m":0},{"k":"street","t":"翻前","m":0},{"k":"act","t":"Hugo（UTG，大猩猩（疯子）） 弃牌","m":0},{"k":"act","t":"Artie（UTG+1，蛇（剥削型高手）） 弃牌","m":0},{"k":"act","t":"Kirk（UTG+2，狮子（正规常客）） 弃牌","m":0},{"k":"act","t":"Wes（LJ，石头鱼（陷阱型）） 弃牌","m":0},{"k":"act","t":"Hank（HJ，鲸鱼（跟注站）） limp $2","m":0},{"k":"act","t":"Drew（CO，石头鱼（紧弱老头）） 弃牌","m":0},{"k":"hero","t":"你（BTN） 加注到 $10（场景设定，不评分）","m":0},{"k":"act","t":"Russ（SB，鲸鱼（短码娱乐玩家）） 弃牌","m":0},{"k":"act","t":"Rod（BB，鲸鱼（普通娱乐玩家）） 跟注 $8","m":0},{"k":"act","t":"Hank（HJ，鲸鱼（跟注站）） 弃牌","m":0},{"k":"street","t":"翻牌 [J♥ A♦ 9♣]　底池 $23","m":0},{"k":"act","t":"Rod（BB，鲸鱼（普通娱乐玩家）） 过牌","m":0},{"k":"hero","t":"你（BTN） 下注 $9（场景设定，不评分）","m":0},{"k":"act","t":"Rod（BB，鲸鱼（普通娱乐玩家）） 加注到 $25","m":0},{"k":"hero","t":"你（BTN） 跟注 $16","m":1},{"k":"street","t":"转牌 [J♥ A♦ 9♣ K♣]　底池 $73","m":0},{"k":"act","t":"Rod（BB，鲸鱼（普通娱乐玩家）） 下注 $35","m":0},{"k":"hero","t":"你（BTN） 跟注 $35","m":0},{"k":"street","t":"河牌 [J♥ A♦ 9♣ K♣ 6♣]　底池 $143","m":0},{"k":"act","t":"Rod（BB，鲸鱼（普通娱乐玩家）） 过牌","m":0},{"k":"hero","t":"你（BTN） 过牌","m":0},{"k":"show","t":"你（BTN） 亮牌 A♥ Q♥：顶对 Q 踢脚","m":0},{"k":"show","t":"Rod（BB，鲸鱼（普通娱乐玩家）） 亮牌 A♠ Q♦：顶对 Q 踢脚","m":0},{"k":"result","t":"你 赢 $68，Rod 赢 $69　（底池 $143，抽水 $6）","m":0}],"kindZh":"持续下注被过牌加注"}},"animal":{"key":"fatfish","zh":"肥鱼","icon":"🐡","line":"很松、很被动，跟注付出多。","cat":"station","catZh":"跟注站"},"band":{"loose":"松","aggr":"弱","post":null},"pro":{"id":"persson","zh":"埃里克·佩尔松","name":"Eric Persson","sub":"平跟型","known":"Maverick Gaming 首席执行官，直播局里亏损最多的人之一","style":"翻前加注占比是直播常客里最低的，大量平跟入池，翻后和牌桌对话很凶。","sig":"爱 straddle、爱嘴炮。","cat":"station","catZh":"跟注站","catLine":"爱看牌、爱跟，很少主动。","diffs":["入池率比他低 6 个百分点","加注占入池比他低 23 个百分点"],"alts":[]},"dims":[{"k":"pre","zh":"翻前","full":"翻前选牌与加注","score":43,"n":41,"loss100":32,"over100":15},{"k":"val","zh":"价值","full":"价值下注","score":40,"n":57,"loss100":80,"over100":50},{"k":"def","zh":"防守","full":"跟注与弃牌","score":92,"n":29,"loss100":7,"over100":-26},{"k":"agg","zh":"进攻","full":"诈唬与进攻","score":20,"n":14,"loss100":66,"over100":54},{"k":"spot","zh":"关键局面","full":"关键局面的判断","score":46,"loss100":null}],"leaks":[{"cat":"po_miss_raise","zh":"强牌只跟不加","tip":"两对以上被下注时加注，把底池做大。","fix":"强牌面对下注加注拿价值通常更好；对手很凶、或牌面很干燥时，平跟也是常见打法。","n":4,"lossBB":42.1,"per100":56,"dim":"val","hand":{"no":42,"pos":"HJ","st":"河牌","hole":[49,45],"board":[47,33,19,1,23],"made":"顶对 A 踢脚","sit":"底池 $181，要跟 $50","you":"跟注 $50","better":"全下 $225","lossBB":26.8,"lines":[{"k":"head","t":"第 42 手　你在 HJ，手牌 A♥ K♥，筹码 $290","m":0},{"k":"street","t":"翻前","m":0},{"k":"act","t":"Kirk（UTG，狮子（正规常客）） 弃牌","m":0},{"k":"act","t":"Wes（UTG+1，石头鱼（陷阱型）） 弃牌","m":0},{"k":"act","t":"Hank（UTG+2，鲸鱼（跟注站）） 弃牌","m":0},{"k":"act","t":"Theo（LJ，石头鱼（陷阱型）） 弃牌","m":0},{"k":"hero","t":"你（HJ） 加注到 $10（场景设定，不评分）","m":0},{"k":"act","t":"Tony（CO，鲸鱼（短码娱乐玩家）） 弃牌","m":0},{"k":"act","t":"Rod（BTN，鲸鱼（普通娱乐玩家）） 弃牌","m":0},{"k":"act","t":"Hugo（SB，大猩猩（疯子）） 弃牌","m":0},{"k":"act","t":"Artie（BB，蛇（剥削型高手）） 跟注 $8","m":0},{"k":"street","t":"翻牌 [K♣ T♥ 6♣]　底池 $21","m":0},{"k":"act","t":"Artie（BB，蛇（剥削型高手）） 过牌","m":0},{"k":"hero","t":"你（HJ） 下注 $8（场景设定，不评分）","m":0},{"k":"act","t":"Artie（BB，蛇（剥削型高手）） 加注到 $20","m":0},{"k":"hero","t":"你（HJ） 跟注 $12","m":0},{"k":"street","t":"转牌 [K♣ T♥ 6♣ 2♥]　底池 $61","m":0},{"k":"act","t":"Artie（BB，蛇（剥削型高手）） 下注 $35","m":0},{"k":"hero","t":"你（HJ） 跟注 $35","m":0},{"k":"street","t":"河牌 [K♣ T♥ 6♣ 2♥ 7♣]　底池 $131","m":0},{"k":"act","t":"Artie（BB，蛇（剥削型高手）） 下注 $50","m":0},{"k":"hero","t":"你（HJ） 跟注 $50","m":1},{"k":"show","t":"你（HJ） 亮牌 A♥ K♥：顶对 A 踢脚","m":0},{"k":"show","t":"Artie（BB，蛇（剥削型高手）） 亮牌 A♦ K♦：顶对 A 踢脚","m":0},{"k":"result","t":"你 赢 $112，Artie 赢 $113　（底池 $231，抽水 $6）","m":0}]}},{"cat":"po_miss_bluff","zh":"错过可以直接拿下的底池","tip":"对手范围大多是空气时，下注或加注常能直接拿下。","fix":"对手过牌示弱、范围里大多是空气时，下注能直接赢。这一项最依赖对手模型，优先级放最后。","n":3,"lossBB":39.2,"per100":52,"dim":"agg","hand":{"no":32,"pos":"HJ","st":"翻牌","hole":[50,18],"board":[2,13,20],"made":"A 高","sit":"底池 $122，没人下注","you":"过牌","better":"全下 $132","lossBB":19.3,"lines":[{"k":"head","t":"第 32 手　你在 HJ，手牌 A♦ 6♦，筹码 $162","m":0},{"k":"street","t":"翻前","m":0},{"k":"act","t":"Kirk（UTG，狮子（正规常客）） 弃牌","m":0},{"k":"act","t":"Wes（UTG+1，石头鱼（陷阱型）） 弃牌","m":0},{"k":"act","t":"Hank（UTG+2，鲸鱼（跟注站）） 弃牌","m":0},{"k":"act","t":"Drew（LJ，石头鱼（紧弱老头）） limp $2","m":0},{"k":"hero","t":"你（HJ） limp $2","m":0},{"k":"act","t":"Tony（CO，鲸鱼（短码娱乐玩家）） limp $2","m":0},{"k":"act","t":"Rod（BTN，鲸鱼（普通娱乐玩家）） 弃牌","m":0},{"k":"act","t":"Hugo（SB，大猩猩（疯子）） 补齐 $2","m":0},{"k":"act","t":"Artie（BB，蛇（剥削型高手）） 加注到 $30","m":0},{"k":"act","t":"Drew（LJ，石头鱼（紧弱老头）） 跟注 $28","m":0},{"k":"hero","t":"你（HJ） 跟注 $28","m":0},{"k":"act","t":"Tony（CO，鲸鱼（短码娱乐玩家）） 跟注 $28","m":0},{"k":"act","t":"Hugo（SB，大猩猩（疯子）） 弃牌","m":0},{"k":"street","t":"翻牌 [2♦ 5♥ 7♠]　底池 $122","m":0},{"k":"act","t":"Artie（BB，蛇（剥削型高手）） 过牌","m":0},{"k":"act","t":"Drew（LJ，石头鱼（紧弱老头）） 过牌","m":0},{"k":"hero","t":"你（HJ） 过牌","m":1},{"k":"act","t":"Tony（CO，鲸鱼（短码娱乐玩家）） 过牌","m":0},{"k":"street","t":"转牌 [2♦ 5♥ 7♠ K♣]　底池 $122","m":0},{"k":"act","t":"Artie（BB，蛇（剥削型高手）） 全下 $193","m":0},{"k":"act","t":"Drew（LJ，石头鱼（紧弱老头）） 跟注 $134（全下）","m":0},{"k":"hero","t":"你（HJ） 弃牌","m":0},{"k":"act","t":"Tony（CO，鲸鱼（短码娱乐玩家）） 弃牌","m":0},{"k":"street","t":"发完公共牌 [2♦ 5♥ 7♠ K♣ 5♠]","m":0},{"k":"show","t":"Artie（BB，蛇（剥削型高手）） 亮牌 K♦ Q♠：顶对（牌面有对）","m":0},{"k":"show","t":"Drew（LJ，石头鱼（紧弱老头）） 亮牌 K♥ T♥：顶对（牌面有对）","m":0},{"k":"result","t":"Artie 赢 $384　（底池 $390，抽水 $6）","m":0},{"k":"event","t":"Drew 输光离桌，Theo 入座（$160）","m":0}]}},{"cat":"po_miss_value","zh":"漏掉价值下注","tip":"有强牌就下注拿价值，别过牌放过对手。","fix":"有强牌时下注拿价值通常更好；位置外或多人底池时过牌也常见。","n":2,"lossBB":15.8,"per100":21,"dim":"val","hand":{"no":34,"pos":"BTN","st":"翻牌","hole":[35,27],"board":[5,8,34],"made":"顶对 8 踢脚","sit":"底池 $90，没人下注","you":"过牌","better":"下注 $59","lossBB":12.4,"lines":[{"k":"head","t":"第 34 手　你在 BTN，手牌 T♣ 8♣，筹码 $132","m":0},{"k":"street","t":"翻前","m":0},{"k":"act","t":"Hugo（UTG，大猩猩（疯子）） 加注到 $20","m":0},{"k":"act","t":"Artie（UTG+1，蛇（剥削型高手）） 弃牌","m":0},{"k":"act","t":"Kirk（UTG+2，狮子（正规常客）） 弃牌","m":0},{"k":"act","t":"Wes（LJ，石头鱼（陷阱型）） 跟注 $20","m":0},{"k":"act","t":"Hank（HJ，鲸鱼（跟注站）） 跟注 $9（全下）","m":0},{"k":"act","t":"Theo（CO，石头鱼（陷阱型）） 弃牌","m":0},{"k":"hero","t":"你（BTN） 跟注 $20","m":0},{"k":"act","t":"Tony（SB，鲸鱼（短码娱乐玩家）） 弃牌","m":0},{"k":"act","t":"Rod（BB，鲸鱼（普通娱乐玩家）） 跟注 $18","m":0},{"k":"street","t":"翻牌 [3♥ 4♠ T♦]　底池 $90","m":0},{"k":"act","t":"Rod（BB，鲸鱼（普通娱乐玩家）） 过牌","m":0},{"k":"act","t":"Hugo（UTG，大猩猩（疯子）） 过牌","m":0},{"k":"act","t":"Wes（LJ，石头鱼（陷阱型）） 过牌","m":0},{"k":"hero","t":"你（BTN） 过牌","m":1},{"k":"street","t":"转牌 [3♥ 4♠ T♦ T♠]　底池 $90","m":0},{"k":"act","t":"Rod（BB，鲸鱼（普通娱乐玩家）） 过牌","m":0},{"k":"act","t":"Hugo（UTG，大猩猩（疯子）） 过牌","m":0},{"k":"act","t":"Wes（LJ，石头鱼（陷阱型）） 过牌","m":0},{"k":"hero","t":"你（BTN） 下注 $45","m":0},{"k":"act","t":"Rod（BB，鲸鱼（普通娱乐玩家）） 弃牌","m":0},{"k":"act","t":"Hugo（UTG，大猩猩（疯子）） 跟注 $45","m":0},{"k":"act","t":"Wes（LJ，石头鱼（陷阱型）） 跟注 $45","m":0},{"k":"street","t":"河牌 [3♥ 4♠ T♦ T♠ 7♣]　底池 $225","m":0},{"k":"act","t":"Hugo（UTG，大猩猩（疯子）） 过牌","m":0},{"k":"act","t":"Wes（LJ，石头鱼（陷阱型）） 过牌","m":0},{"k":"hero","t":"你（BTN） 全下 $67","m":0},{"k":"act","t":"Hugo（UTG，大猩猩（疯子）） 弃牌","m":0},{"k":"act","t":"Wes（LJ，石头鱼（陷阱型）） 弃牌","m":0},{"k":"show","t":"你（BTN） 亮牌 T♣ 8♣：明三条","m":0},{"k":"show","t":"Hank（HJ，鲸鱼（跟注站）） 亮牌 4♦ 5♥：一对（牌面有对）","m":0},{"k":"result","t":"你 赢 $219　（底池 $225，抽水 $6）","m":0},{"k":"event","t":"Hank 输光，重新买入 $200","m":0}]}}],"leakTotal":185,"stats":[{"k":"vpip","zh":"入池率","v":38,"n":45,"lo":17,"hi":27,"side":"hi2","msg":"","spot":0},{"k":"pfr","zh":"翻前加注率","v":4,"n":45,"lo":11,"hi":20,"side":"lo2","msg":"","spot":0},{"k":"limp","zh":"率先 limp","v":31,"n":45,"lo":0,"hi":6,"side":"hi","msg":"limp 太多：没人加注时要么加注要么弃","spot":0},{"k":"tb","zh":"反加 3-bet","v":0,"n":21,"lo":3,"hi":9,"side":"lo2","msg":"","spot":0},{"k":"cb","zh":"翻牌持续下注","v":0,"n":1,"lo":45,"hi":80,"side":"na","msg":"","spot":0},{"k":"fc","zh":"面对持续下注弃牌","v":50,"n":2,"lo":35,"hi":60,"side":"na","msg":"","spot":0},{"k":"wtsd","zh":"看到翻牌后去摊牌","v":22,"n":9,"lo":24,"hi":38,"side":"lo2","msg":"","spot":0},{"k":"wsd","zh":"摊牌胜率","v":50,"n":2,"lo":46,"hi":62,"side":"na","msg":"","spot":0},{"k":"afq","zh":"翻后进攻频率","v":29,"n":14,"lo":35,"hi":58,"side":"lo2","msg":"","spot":0}],"curve":[-1,-1,-1,-2,-2.5,-4.5,-4.5,-4.5,-4.5,-4.5,-4.5,-4.5,-4.5,-5,-5,-8.5,-8.5,-8.5,-9.5,-19,-34,42.5,42.5,46,46,45,45,45,45,44.5,42.5,40.5,28,27,26,25,24.5,24.5,24.5,23.5,22.5,22.5,22.5,34.5,9.5],"netBB":9.5,"luck":{"tier":"运气平常","z":0.3,"n":12,"exp":5.9,"wins":6,"bad":null,"suck":null},"opps":{"best":{"name":"Wes","zh":"石头鱼（陷阱型）","net":18,"hands":45},"worst":{"name":"Ned","zh":"大猩猩（疯子）","net":-23,"hands":15}}}/*SAMPLE-DATA-END*/;
+PRO.SAMPLE = /*SAMPLE-DATA-BEGIN*/{"v":3,"date":"2026-12-01","hands":75,"an":75,"reg":75,"bb":2,"score":55,"lo":40,"hi":74,"rank":{"zh":"业余进阶","c":"#7b742c"},"gap":13,"acc":83,"peek":0,"drill":{"ok":7,"n":10,"played":10,"pct":70,"kinds":[{"k":"vs3","zh":"加注后被 3-bet","tip":"你开池加注，后位对手再加注","n":2,"ok":1,"graded":2,"marks":[0,1]},{"k":"cr","zh":"持续下注被过牌加注","tip":"翻牌你下注，对手先过牌再加注","n":1,"ok":0,"graded":1,"marks":[0]},{"k":"donk","zh":"转牌被领先下注","tip":"翻牌双方过牌，转牌对手先下注","n":1,"ok":1,"graded":1,"marks":[1]},{"k":"short3","zh":"短码 3-bet","tip":"你开池后，后面 40 bb 的短码再加注或全下","n":1,"ok":1,"graded":1,"marks":[1]},{"k":"pot3","zh":"3-bet 底池率先行动","tip":"你在盲注位 3-bet 被跟，翻牌你先行动","n":1,"ok":0,"graded":1,"marks":[0]},{"k":"fcPre","zh":"翻前跟注或弃牌","tip":"边缘牌面对一次加注，选择跟注或弃牌","n":2,"ok":2,"graded":2,"marks":[1,1]},{"k":"fcPost","zh":"翻后跟注或弃牌","tip":"翻前跟了加注，翻牌对手持续下注，你持中等牌力","n":2,"ok":2,"graded":2,"marks":[1,1]}],"worst":{"no":1002,"pos":"CO","st":"翻牌","hole":[50,41],"board":[49,42,27],"made":"两对","sit":"底池 $49，需跟注 $12","you":"跟注 $12","better":"加注到 $50","lossBB":2.5,"lines":[{"k":"head","t":"第 1002 手　你在 CO，手牌 A♦ Q♥，筹码 $200","m":0},{"k":"street","t":"翻前","m":0},{"k":"act","t":"Chen（UTG，鲸鱼（普通娱乐玩家）） 弃牌","m":0},{"k":"act","t":"Tariq（UTG+1，蛇（剥削型高手）） 弃牌","m":0},{"k":"act","t":"Gino（UTG+2，石头鱼（陷阱型）） 弃牌","m":0},{"k":"act","t":"Raj（LJ，石头鱼（紧弱型）） 弃牌","m":0},{"k":"act","t":"Jay（HJ，鲸鱼（跟注站）） 弃牌","m":0},{"k":"hero","t":"你（CO） 加注到 $10（场景设定，不评分）","m":0},{"k":"act","t":"Tony（BTN，大猩猩（疯子）） 弃牌","m":0},{"k":"act","t":"Frank（SB，鲸鱼（短码娱乐玩家）） 弃牌","m":0},{"k":"act","t":"Ivan（BB，狮子（正规常客）） 跟注 $8","m":0},{"k":"street","t":"翻牌 [A♥ Q♦ 8♣]　底池 $21","m":0},{"k":"act","t":"Ivan（BB，狮子（正规常客）） 过牌","m":0},{"k":"hero","t":"你（CO） 下注 $8（场景设定，不评分）","m":0},{"k":"act","t":"Ivan（BB，狮子（正规常客）） 加注到 $20","m":0},{"k":"hero","t":"你（CO） 跟注 $12","m":1},{"k":"street","t":"转牌 [A♥ Q♦ 8♣ A♠]　底池 $61","m":0},{"k":"act","t":"Ivan（BB，狮子（正规常客）） 下注 $30","m":0},{"k":"hero","t":"你（CO） 加注到 $80（场景设定，不评分）","m":0},{"k":"act","t":"Ivan（BB，狮子（正规常客）） 跟注 $50","m":0},{"k":"street","t":"河牌 [A♥ Q♦ 8♣ A♠ 4♣]　底池 $221","m":0},{"k":"act","t":"Ivan（BB，狮子（正规常客）） 过牌","m":0},{"k":"hero","t":"你（CO） 全下 $90（场景设定，不评分）","m":0},{"k":"act","t":"Ivan（BB，狮子（正规常客）） 跟注 $90（全下）","m":0},{"k":"show","t":"你（CO） 亮牌 A♦ Q♥：葫芦","m":0},{"k":"show","t":"Ivan（BB，狮子（正规常客）） 亮牌 A♣ J♥：明三条","m":0},{"k":"result","t":"你 赢 $395　（底池 $401，抽水 $6）","m":0},{"k":"event","t":"Ivan 输光，重新买入 $200","m":0}],"kindZh":"持续下注被过牌加注"}},"devRate":29,"animal":{"key":"fish","zh":"鱼","icon":"🐟","line":"偏松偏被动，跟注多、加注少。","cat":"station","catZh":"跟注站"},"band":{"loose":"松","aggr":"弱","post":"粘人型"},"pro":{"id":"persson","zh":"埃里克·佩尔松","name":"Eric Persson","sub":"平跟型","known":"Maverick Gaming 首席执行官，直播局里亏损最多的人之一","style":"翻前加注占比为直播常客中最低，大量平跟入池，翻后进攻和牌桌对话强势。","sig":"常用 straddle，牌桌言语强势。","cat":"station","catZh":"跟注站","catLine":"偏好看牌和跟注，很少主动进攻。","diffs":["入池率比他低 14 个百分点","加注占入池比他低 17 个百分点","翻后进攻比他低 20 个百分点"],"alts":[]},"dims":[{"k":"pre","zh":"翻前","full":"翻前选牌与加注","score":82,"n":54,"loss100":27,"over100":-3},{"k":"val","zh":"价值","full":"价值下注","score":38,"n":88,"loss100":91,"over100":46},{"k":"def","zh":"防守","full":"跟注与弃牌","score":28,"n":38,"loss100":52,"over100":33},{"k":"agg","zh":"进攻","full":"诈唬与进攻","score":67,"n":21,"loss100":19,"over100":1},{"k":"spot","zh":"单选题","full":"情景单选题","score":52}],"leaks":[{"cat":"po_size_small","zh":"下注尺度偏小","tip":"适当加大下注尺度：本桌对手的跟注意愿受尺度影响较小。","fix":"模型里对手的跟注对尺度不敏感，所以大尺度收得更多。对尺度敏感的对手，小尺度也合理。","n":9,"lossBB":54.4,"per100":73,"dim":"val","hand":{"no":15,"pos":"BB","st":"河牌","hole":[37,50],"board":[15,48,44,39,5],"made":"两对","sit":"底池 $111，无人下注","you":"下注 $45","better":"全下 $123","lossBB":9,"lines":[{"k":"head","t":"第 15 手　你在 BB，手牌 J♥ A♦，筹码 $173","m":0},{"k":"street","t":"翻前","m":0},{"k":"act","t":"Omar（UTG，狮子（正规常客）） 弃牌","m":0},{"k":"act","t":"Sully（UTG+1，鲸鱼（跟注站）） 弃牌","m":0},{"k":"act","t":"Stan（UTG+2，大猩猩（疯子）） 弃牌","m":0},{"k":"act","t":"Zack（LJ，石头鱼（陷阱型）） limp $2","m":0},{"k":"act","t":"Raj（HJ，蛇（剥削型高手）） 弃牌","m":0},{"k":"act","t":"Luis（CO，鲸鱼（普通娱乐玩家）） 加注到 $10","m":0},{"k":"act","t":"Dave（BTN，石头鱼（紧弱型）） 弃牌","m":0},{"k":"act","t":"Vinny（SB，大猩猩（疯子）） 弃牌","m":0},{"k":"hero","t":"你（BB） 跟注 $8","m":0},{"k":"act","t":"Zack（LJ，石头鱼（陷阱型）） 跟注 $8","m":0},{"k":"street","t":"翻牌 [5♣ A♠ K♠]　底池 $31","m":0},{"k":"hero","t":"你（BB） 下注 $20","m":0},{"k":"act","t":"Zack（LJ，石头鱼（陷阱型）） 弃牌","m":0},{"k":"act","t":"Luis（CO，鲸鱼（普通娱乐玩家）） 跟注 $20","m":0},{"k":"street","t":"转牌 [5♣ A♠ K♠ J♣]　底池 $71","m":0},{"k":"hero","t":"你（BB） 下注 $20","m":0},{"k":"act","t":"Luis（CO，鲸鱼（普通娱乐玩家）） 跟注 $20","m":0},{"k":"street","t":"河牌 [5♣ A♠ K♠ J♣ 3♥]　底池 $111","m":0},{"k":"hero","t":"你（BB） 下注 $45","m":1},{"k":"act","t":"Luis（CO，鲸鱼（普通娱乐玩家）） 跟注 $45","m":0},{"k":"show","t":"你（BB） 亮牌 J♥ A♦：两对","m":0},{"k":"show","t":"Luis（CO，鲸鱼（普通娱乐玩家）） 亮牌 A♣ T♠：顶对 T 踢脚","m":0},{"k":"result","t":"你 赢 $195　（底池 $201，抽水 $6）","m":0}]}},{"cat":"po_call_river","zh":"河牌跟注过宽","tip":"这类对手河牌很少诈唬，中等牌力弃牌更优；对诈唬频繁的对手不适用。","fix":"模型里这类对手河牌大注诈唬少，所以弃掉中等牌力的 EV 更高。这是对人群的剥削判断，不是理论结论：对会诈唬的对手不成立。","n":1,"lossBB":36.3,"per100":48,"dim":"def","hand":{"no":46,"pos":"HJ","st":"河牌","hole":[7,4],"board":[2,34,43,50,48],"made":"口袋对（牌面有对）","sit":"底池 $167，需跟注 $94","you":"跟注 $94","better":"弃牌","lossBB":36.3,"lines":[{"k":"head","t":"第 46 手　你在 HJ，手牌 3♣ 3♠，筹码 $194","m":0},{"k":"street","t":"翻前","m":0},{"k":"act","t":"Chen（UTG，石头鱼（陷阱型）） 弃牌","m":0},{"k":"act","t":"Luis（UTG+1，鲸鱼（普通娱乐玩家）） 弃牌","m":0},{"k":"act","t":"Dave（UTG+2，石头鱼（紧弱型）） 弃牌","m":0},{"k":"act","t":"Vinny（LJ，大猩猩（疯子）） 加注到 $15","m":0},{"k":"hero","t":"你（HJ） 跟注 $15","m":0},{"k":"act","t":"Omar（CO，狮子（正规常客）） 弃牌","m":0},{"k":"act","t":"Rod（BTN，石头鱼（紧弱型）） 弃牌","m":0},{"k":"act","t":"Ivan（SB，上头玩家） 弃牌","m":0},{"k":"act","t":"Zack（BB，石头鱼（陷阱型）） 弃牌","m":0},{"k":"street","t":"翻牌 [2♦ T♦ Q♣]　底池 $33","m":0},{"k":"act","t":"Vinny（LJ，大猩猩（疯子）） 下注 $20","m":0},{"k":"hero","t":"你（HJ） 跟注 $20","m":0},{"k":"street","t":"转牌 [2♦ T♦ Q♣ A♦]　底池 $73","m":0},{"k":"act","t":"Vinny（LJ，大猩猩（疯子）） 过牌","m":0},{"k":"hero","t":"你（HJ） 过牌","m":0},{"k":"street","t":"河牌 [2♦ T♦ Q♣ A♦ A♠]　底池 $73","m":0},{"k":"act","t":"Vinny（LJ，大猩猩（疯子）） 全下 $94","m":0},{"k":"hero","t":"你（HJ） 跟注 $94","m":1},{"k":"show","t":"你（HJ） 亮牌 3♣ 3♠：口袋对（牌面有对）","m":0},{"k":"show","t":"Vinny（LJ，大猩猩（疯子）） 亮牌 4♥ A♥：明三条","m":0},{"k":"result","t":"Vinny 赢 $255　（底池 $261，抽水 $6）","m":0}]}},{"cat":"pf_flat","zh":"应再加注的牌选择平跟","tip":"牌比加注者的范围强很多时，应 3-bet，不要平跟。","fix":"对手的范围比你的牌弱很多时用反加拿价值，尤其是对松的加注者。平跟会让后面的人便宜进池。","n":2,"lossBB":12.9,"per100":17,"dim":"pre","hand":{"no":38,"pos":"LJ","st":"翻前","hole":[33,35],"board":[],"made":"","sit":"底池 $149，需跟注 $146","you":"跟注 $146","better":"全下 $236","lossBB":11.7,"lines":[{"k":"head","t":"第 38 手　你在 LJ，手牌 T♥ T♣，筹码 $236","m":0},{"k":"street","t":"翻前","m":0},{"k":"act","t":"Luis（UTG，鲸鱼（普通娱乐玩家）） 弃牌","m":0},{"k":"act","t":"Dave（UTG+1，石头鱼（紧弱型）） 弃牌","m":0},{"k":"act","t":"Vinny（UTG+2，大猩猩（疯子）） 全下 $146","m":0},{"k":"hero","t":"你（LJ） 跟注 $146","m":1},{"k":"act","t":"Omar（HJ，狮子（正规常客）） 弃牌","m":0},{"k":"act","t":"Sully（CO，鲸鱼（跟注站）） 跟注 $146","m":0},{"k":"act","t":"Stan（BTN，大猩猩（疯子）） 跟注 $146","m":0},{"k":"act","t":"Zack（SB，石头鱼（陷阱型）） 弃牌","m":0},{"k":"act","t":"Chen（BB，石头鱼（陷阱型）） 跟注 $111（全下）","m":0},{"k":"street","t":"翻牌 [4♦ 5♠ K♣]　底池 $698","m":0},{"k":"hero","t":"你（LJ） 过牌","m":0},{"k":"act","t":"Sully（CO，鲸鱼（跟注站）） 过牌","m":0},{"k":"act","t":"Stan（BTN，大猩猩（疯子）） 过牌","m":0},{"k":"street","t":"转牌 [4♦ 5♠ K♣ 7♥]　底池 $698","m":0},{"k":"hero","t":"你（LJ） 过牌","m":0},{"k":"act","t":"Sully（CO，鲸鱼（跟注站）） 过牌","m":0},{"k":"act","t":"Stan（BTN，大猩猩（疯子）） 过牌","m":0},{"k":"street","t":"河牌 [4♦ 5♠ K♣ 7♥ 2♣]　底池 $698","m":0},{"k":"hero","t":"你（LJ） 过牌","m":0},{"k":"act","t":"Sully（CO，鲸鱼（跟注站）） 过牌","m":0},{"k":"act","t":"Stan（BTN，大猩猩（疯子）） 过牌","m":0},{"k":"show","t":"你（LJ） 亮牌 T♥ T♣：口袋对（小于顶张）","m":0},{"k":"show","t":"Sully（CO，鲸鱼（跟注站）） 亮牌 8♥ 7♠：中对 8 踢脚","m":0},{"k":"show","t":"Stan（BTN，大猩猩（疯子）） 亮牌 J♦ 6♥：未成牌","m":0},{"k":"show","t":"Chen（BB，石头鱼（陷阱型）） 亮牌 Q♣ K♥：顶对 Q 踢脚","m":0},{"k":"show","t":"Vinny（UTG+2，大猩猩（疯子）） 亮牌 8♦ K♦：顶对 8 踢脚","m":0},{"k":"result","t":"Chen 赢 $560，Vinny 赢 $132　（底池 $698，抽水 $6）","m":0}]}}],"leakTotal":189,"stats":[{"k":"vpip","zh":"入池率","v":28,"n":76,"lo":17,"hi":27,"side":"hi2","msg":"","spot":0},{"k":"pfr","zh":"翻前加注率","v":5,"n":76,"lo":11,"hi":20,"side":"lo","msg":"翻前加注太少，进池方式偏被动","spot":0},{"k":"limp","zh":"率先 limp","v":14,"n":76,"lo":0,"hi":6,"side":"hi","msg":"limp 太多：没人加注时要么加注要么弃","spot":0},{"k":"tb","zh":"反加 3-bet","v":0,"n":33,"lo":3,"hi":9,"side":"lo2","msg":"","spot":0},{"k":"cb","zh":"翻牌持续下注","v":100,"n":3,"lo":45,"hi":80,"side":"na","msg":"","spot":0},{"k":"fc","zh":"面对持续下注弃牌","v":18,"n":11,"lo":35,"hi":60,"side":"lo2","msg":"","spot":0},{"k":"wtsd","zh":"看到翻牌后去摊牌","v":63,"n":38,"lo":24,"hi":38,"side":"hi","msg":"去摊牌太多：在用弱牌跟到底","spot":0},{"k":"wsd","zh":"摊牌胜率","v":50,"n":24,"lo":46,"hi":62,"side":"ok","msg":"","spot":0},{"k":"afq","zh":"翻后进攻频率","v":34,"n":61,"lo":35,"hi":58,"side":"lo2","msg":"","spot":0}],"curve":[0,-30,7.5,2,2,-21.5,-22,-22,-22,-22,-23,-12.5,-12.5,-13.5,36,66,13.5,13.5,12.5,11.5,6.5,6.5,5.5,-93.5,-87.5,-77,-77,-77,-77,-37.5,-37.5,-41.5,14,13.5,40.5,18,18,-55,-53.5,-53.5,-53.5,-54.5,-100,-103,-103,-167.5,-167.5,-200,-210,-173.5,-186,-186.5,-186.5,-187.5,-222.5,-222.5,-178,-186.5,-186.5,-166,-166.5,-166.5,-174,-105.5,-101,-99.5,-99.5,-98,-99,-99.5,-70,-70,-74,-74,-74],"netBB":-74,"luck":{"tier":"非酋","z":-1.6,"n":24,"exp":14.3,"wins":12,"bad":{"no":6,"eq":80,"pot":44,"st":"转牌","ai":false,"hole":[7,44]},"suck":null},"opps":{"best":{"name":"Zack","zh":"石头鱼（陷阱型）","net":59,"hands":75},"worst":{"name":"Vinny","zh":"大猩猩（疯子）","net":-127,"hands":63}}}/*SAMPLE-DATA-END*/;
 
 const CSS =
   '.samplecard { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; min-height: 64px; margin-top: 10px; padding: 10px 14px; text-align: left; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }' +
@@ -7912,7 +7944,7 @@ function histAdd(D, at) {
 T.onTest = function (D, sess, analyses) {
   seedHist(); histAdd(D, Date.now());
   const b = book(), id = TB().repId(D), seed = sess.seed % 100000; let n = 0;
-  sess.recs.forEach(function (r) { const an = analyses[r.no]; if (an && !an.error && !(r.drill && !r.drill.ok)) n += addMistakes(b, r, an, seed, id); });
+  sess.recs.concat(sess.quiz || []).forEach(function (r) { const an = analyses[r.no]; if (an && !an.error && !(r.drill && !r.drill.ok) && !r.skip) n += addMistakes(b, r, an, seed, id); });
   if (n) bookSave(b);
   return n;
 };
@@ -8224,7 +8256,7 @@ T.me = function (el, badge, links) {
   h += '<section class="cardx"><h2>检测分数<small>竖条为 80% 区间</small></h2>' + (H.length ? '<p class="tread" id="tRS" aria-live="polite"></p><div class="tch" id="tCS"></div>' : '<p style="margin:0">完成首次检测后，在此显示分数走势。</p>') + '</section>';
   if (N > 1) {
     const w = T.swing(N, S, Q), lo = w.mean - w.half, hi = w.mean + w.half;
-    h += '<section class="cardx"><h2>实际输赢<small>' + N + ' 手普通牌，关键局面不计</small></h2><div class="big2"><b class="num" style="color:var(--ink)">' + sg(w.mean) + '</b><span>bb / 100 手，合计 ' + sg(S, 1) + ' bb</span></div><div class="tch" id="tCW"></div>' +
+    h += '<section class="cardx"><h2>实际输赢<small>' + N + ' 手</small></h2><div class="big2"><b class="num" style="color:var(--ink)">' + sg(w.mean) + '</b><span>bb / 100 手，合计 ' + sg(S, 1) + ' bb</span></div><div class="tch" id="tCW"></div>' +
       '<p class="tnote">' + N + ' 手样本的波动较大：单手标准差约 ' + w.sd.toFixed(0) + ' bb，按此手数，长期胜率的 95% 置信区间为 ' + sg(lo) + ' 到 ' + sg(hi) + ' bb / 100 手' + (lo < 0 && hi > 0 ? '，尚无法判断长期盈亏' : '') + '。误差缩小到 ±10 约需 ' + (Math.round(w.need / 1000) / 10).toFixed(1).replace(/\.0$/, '') + ' 万手。水平评估请以上方分数为准。</p></section>';
   }
   const pr = TB().pracLog();
@@ -9422,7 +9454,7 @@ const $ = function (s) { return document.querySelector(s); };
 const TOUCH = window.matchMedia ? matchMedia('(hover: none)').matches : false;
 const WX = /MicroMessenger/i.test(navigator.userAgent || '');
 const KEYS = ['pre', 'val', 'def', 'agg', 'spot'];          // 对应 D.dims 里的 k；报告里没有的项（现在没有 spot）在卡上不画
-const ZH = { pre: '翻前选牌与加注', val: '价值下注', def: '跟注与弃牌', agg: '诈唬与进攻', spot: '关键局面的判断' };
+const ZH = { pre: '翻前选牌与加注', val: '价值下注', def: '跟注与弃牌', agg: '诈唬与进攻', spot: '情景单选题' };
 const MAX_RANGE = 45;                                        // 区间宽于这个数不印在卡上（报告里照常写）：75 手的正常区间约 30–40 宽，乱打的会到 70 以上
 
 /* ---------------------------------------------------------------- 成绩卡：只含公开信息，进出都过白名单 */
@@ -9633,6 +9665,150 @@ S.KEYS = KEYS; S.ZH = ZH; S.MAX_RANGE = MAX_RANGE; S.normalize = normalize; S.fr
 })();
 
 ;
+/* pro/quiz.js */
+/* pro/quiz.js — 情景单选题 (PRO.ASK). Since 2026-12-30 the test sets up no key spots at the table: the player takes every action of every
+ * hand himself. When he leaves the regular's line often (deviation share above PRO.QUIZ.at), PRO.QUIZ.n single-choice questions on the key
+ * situations follow the last hand. A question states the situation as text; nothing is played for him at the table. */
+(function () {
+'use strict';
+const PK = window.PK, PRO = window.PRO, esc = PRO.esc, card = PRO.cardHTML, Q = PRO.QUIZ;
+const $ = function (s) { return document.querySelector(s); };
+const ST = ['翻前', '翻牌', '转牌', '河牌'];
+const KINDS = ['vs3', 'fcPre', 'cr', 'fcPost', 'donk', 'vs3', 'short3', 'fcPre', 'pot3', 'fcPost'];
+const ASK = PRO.ASK = {};
+
+/* the deviation share of the hands played so far (needs their analyses) */
+ASK.share = function (sess, analyses) { const R = PK.buildReport(sess.recs, analyses, sess.cfg, { drills: true }); return R.nDec ? R.dev.n / R.nDec : 0; };
+ASK.done = function (sess) { return (sess.quiz || []).length; };
+ASK.need = function (sess, analyses) {
+  if (ASK.done(sess) >= Q.n) return false;
+  if (sess.quizShare == null) sess.quizShare = ASK.share(sess, analyses);
+  return sess.quizShare > Q.at;
+};
+
+/* question i of this test: a table of its own, so the test's table is left alone; the same test always gets the same question */
+function build(sess, i) {
+  const seed = (Math.imul(sess.seed >>> 0, 31) + 7919 * (i + 1)) >>> 0, cfg = PK.stakeCfg('1/2', 100, PRO.TOTAL); cfg.hands = PRO.TOTAL;
+  const at = PK.drillAt;
+  for (let k = 0; k < 40; k++) {
+    const t = PK.newSession({ cfg: cfg, lineup: 'mixed', seed: (seed + 1009 * k) >>> 0 });
+    t.heroStraddle = false; t.heroAutoTop = false; t.fees = 0;
+    if (PRO.CASTUI) PRO.CASTUI.nameSeats(t);
+    let d = null;
+    PK.drillAt = function () { return { kind: KINDS[(i + Math.floor(k / 8)) % KINDS.length], j: (seed >>> 8) + i + k }; };     // no deal fits: other variants, then the next kind
+    try { d = PK.makeDrill(t, 0, 6000); } catch (e) { d = null; } finally { PK.drillAt = at; }
+    if (!d || !d.drill.ok) continue;
+    const cur = PK.startHand(t, d);
+    let g = 0; while (!cur.h.done && cur.script.length && g++ < 100) { if (!PK.scriptNext(cur)) break; }
+    if (!cur.h.done && cur.h.toAct === t.heroSeat) return { sess: t, cur: cur };
+  }
+  return null;
+}
+
+/* the answers offered: fold / check / call and one or two sizes */
+function options(h) {
+  const L = PK.legal(h), out = [], seen = {};
+  const raise = function (to) {
+    to = Math.max(L.minTo, Math.min(L.maxTo, Math.round(to))); if (to >= 0.8 * L.maxTo) to = L.maxTo;
+    if (seen[to]) return; seen[to] = 1;
+    out.push({ t: 'r', to: to, zh: to === L.maxTo ? '全下 ' + to : (h.curBet === 0 ? '下注 ' : '加注到 ') + to });
+  };
+  if (L.toCall > 0) { out.push({ t: 'f', zh: '弃牌' }); out.push({ t: 'c', zh: '跟注 ' + L.toCall }); }
+  else out.push({ t: 'x', zh: '过牌' });
+  if (L.canRaise) {
+    if (L.toCall === 0) { raise(h.pot / 3); raise(h.pot * 0.75); }
+    else if (h.st === 0) { raise(h.curBet * (h.pfRaises >= 2 ? 2.3 : 3)); raise(L.maxTo); }
+    else raise(h.curBet * 3);
+  }
+  return out;
+}
+
+/* the chips each opponent still in the hand has behind: the answer depends on them */
+function rivals(cur) {
+  const h = cur.h, rec = cur.rec, n = rec.stacks.length;
+  return h.seats.map(function (p, s) { return s === rec.heroSeat || p.folded || !rec.acts.some(function (a) { return a.s === s; }) ? '' : PK.posName({ n: n, btn: rec.btn }, s) + ' ' + p.stack; }).filter(Boolean).join('，') || '—';
+}
+
+/* what happened before the player's turn, street by street */
+function story(cur) {
+  const h = cur.h, rec = cur.rec, n = rec.stacks.length, hero = rec.heroSeat, lines = [[], [], [], []];
+  const who = function (s) { return s === hero ? '你' : PK.posName({ n: n, btn: rec.btn }, s) + ' ' + PK.TYPE_META[rec.types[s]].zh; };
+  let bet = h.cfg.bb, st = 0;
+  rec.acts.forEach(function (a) {
+    if (a.st !== st) { st = a.st; bet = 0; }
+    let t;
+    if (a.t === 'f') { if (a.st === 0 && a.s !== hero) return; t = '弃牌'; }
+    else if (a.t === 'x') t = '过牌';
+    else if (a.t === 'c') t = a.st === 0 && bet === h.cfg.bb ? 'limp' : '跟注';
+    else { t = (bet === 0 ? '下注 ' : '加注到 ') + a.to; bet = a.to; }
+    lines[a.st].push(who(a.s) + ' ' + t);
+  });
+  return lines.map(function (l, k) {
+    if (k > h.st) return '';
+    const board = k ? '<span class="qb">' + h.board.slice(0, k + 2).map(card).join('') + '</span>' : '';
+    return '<div class="qst"><b>' + ST[k] + '</b>' + board + '<p>' + (l.length ? esc(l.join('，')) : '轮到你') + '</p></div>';
+  }).join('');
+}
+
+function answer(sess, q, o, i) {
+  const cur = q.cur, h = cur.h, t = q.sess;
+  PK.act(h, o.t, o.to, 'h');
+  // the rest of the hand is played out unseen; only the answer is graded (the hero's later actions carry sc)
+  const rnd = PK.rng((sess.seed + 101 * (i + 1)) >>> 0);
+  let g = 0;
+  while (!h.done && g++ < 300) {
+    const mine = h.toAct === t.heroSeat, p = PK.pick(PK.botDist(h, h.toAct, cur.env), rnd);
+    PK.act(h, p.t, p.to, p.k);
+    if (mine) h.acts[h.acts.length - 1].sc = 1;
+  }
+  const rec = PK.finishHand(t, cur); rec.no = 1000 + i; rec.ask = 1; rec.hud = false; rec.shown = false;
+  (sess.quiz || (sess.quiz = [])).push(rec);
+  return rec;
+}
+
+/* the whole run: intro, one question at a time, then io.done(). io.saved(rec) keeps each answer (a reload goes on at the next question) */
+ASK.run = function (sess, el, io) {
+  const head = function (extra) { return '<div class="qz">' + (PRO.BRAND ? PRO.BRAND.head() : '') + extra + '</div>'; };
+  const exits = '<div class="wx"><button id="wHome">返回首页</button></div>';
+  const wireExit = function () { const b = el.querySelector('#wHome'); if (b) b.onclick = io.home; };
+  const ask = function () {
+    const i = ASK.done(sess);
+    if (i >= Q.n) { io.done(); return; }
+    el.innerHTML = head('<h2>正在出题…</h2>') + exits; wireExit();
+    setTimeout(function () {
+      if (!io.alive()) return;
+      const q = build(sess, i);
+      if (!q) { (sess.quiz || (sess.quiz = [])).push({ no: 1000 + i, skip: 1, acts: [], heroSeat: 0 }); io.saved(null); ask(); return; }     // no deal fitted: the question is left out
+      const h = q.cur.h, me = h.seats[q.sess.heroSeat], opts = options(h), pos = PK.posName(h, q.sess.heroSeat);
+      el.innerHTML = head('<p class="qn">情景单选题 ' + (i + 1) + ' / ' + Q.n + '</p>' +
+        '<div class="qme"><div class="qcards">' + card(me.h1) + card(me.h2) + '</div><div>你在 <b>' + pos + '</b><br>剩余筹码 <b>' + me.stack + '</b>　底池 <b>' + h.pot + '</b><br><span>盲注 1/2　对手剩余：' + rivals(q.cur) + '</span></div></div>' +
+        story(q.cur) + '<h3>这时你怎么做？</h3><div class="qopts">' + opts.map(function (o, k) { return '<button type="button" data-k="' + k + '">' + esc(o.zh) + '</button>'; }).join('') + '</div>') + exits;
+      wireExit(); el.scrollTop = 0; if (el.parentNode) el.parentNode.scrollTop = 0;
+      let taken = false;
+      el.querySelectorAll('.qopts button').forEach(function (b) {
+        b.onclick = function () {
+          if (taken) return; taken = true; b.classList.add('on');
+          setTimeout(function () { if (!io.alive()) return; io.saved(answer(sess, q, opts[+b.dataset.k], i)); ask(); }, 220);
+        };
+      });
+    }, 40);
+  };
+  if (ASK.done(sess)) { ask(); return; }
+  el.innerHTML = head('<h2>加做 ' + Q.n + ' 道情景单选题</h2><p class="mut">' + PRO.TOTAL + ' 手已打完。你有 ' + Math.round(100 * sess.quizShare) + '% 的决策与电脑常客的常规打法不同，超过 ' + Math.round(100 * Q.at) + '% 时加做单选题，答题结果计入总分。</p>' +
+    '<p class="mut">每题只有一次作答机会。</p><button class="pri paybtn" id="qGo">开始答题</button>') + exits;
+  wireExit();
+  el.querySelector('#qGo').onclick = ask;
+};
+
+ASK.build = build; ASK.answer = answer; ASK.options = options;      // also used by pro/tools/make_sample.js
+const CSS = '.qz{max-width:520px;margin:0 auto;padding:18px 4px;text-align:left}.qz h2{margin:14px 0 8px;font-size:21px}.qz h3{font-size:17px;margin:16px 0 8px}.qz .qn{color:var(--brass);font-weight:700;margin:8px 0 10px}' +
+  '.qme{display:flex;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}.qme span{color:var(--mut);font-size:13px}.qcards,.qb{display:flex;gap:6px;flex:none}' +
+  '.qst{margin:12px 0 0;border-left:3px solid var(--line);padding:0 0 0 10px}.qst>b{font-size:13px;color:var(--mut)}.qst p{margin:4px 0 0;font-size:14.5px;line-height:1.7}.qst .qb{margin:6px 0 2px}' +
+  '.qopts{display:grid;gap:8px}.qopts button{min-height:52px;font-size:16px;font-weight:700;text-align:left;padding:0 16px}.qopts button.on{border-color:var(--brass);background:var(--panel2);color:var(--brass)}';
+if (typeof document !== 'undefined') (function () { const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); })();
+})();
+
+;
 /* pro/app.js */
 /* pro/app.js — the paid edition: unlock, one 50-hand test, the report, the poster, the gallery.
  * The table code follows ui.js (hand flow, rendering, background analysis) without its options, portal and history. */
@@ -9755,7 +9931,7 @@ function newTest() {
   stopTimer(); lsDel(LS_SESS);
   const cfg = PK.stakeCfg('1/2', 100, PRO.TOTAL); cfg.hands = PRO.TOTAL;
   sess = PK.newSession({ cfg: cfg, lineup: 'mixed' });
-  sess.heroStraddle = false; sess.heroAutoTop = false; sess.fees = 0; sess.started = Date.now(); sess.pro = 1; sess.resumes = 0;
+  sess.heroStraddle = false; sess.heroAutoTop = false; sess.fees = 0; sess.started = Date.now(); sess.pro = 1; sess.boost = 1; sess.resumes = 0;
   resetAnalysis();
   initWorkers(); snapshot(); save(); show(null); startHand();
 }
@@ -9776,6 +9952,7 @@ function restore(key) {
   sess.handNo = sess.recs.length;
   if (!sess.image.aggro) sess.image.aggro = 0;
   sess.resumes = (sess.resumes || 0) + 1;
+  if (!key) sess.boost = 1;                    // a test saved before 2026-12-30 goes on under the current dealing
   for (let k = 0; k < 7 * sess.resumes; k++) sess.rnd();         // a fresh deal, not the one that was left
   resetAnalysis();
   const an = d.analyses || {};
@@ -9787,7 +9964,7 @@ function resume() {
   stopTimer();
   if (!restore()) { newTest(); return; }
   initWorkers(); save();
-  sess.recs.forEach(function (r) { if (!analyses[r.no]) queue.push(r); });
+  everyRec().forEach(function (r) { if (!analyses[r.no]) queue.push(r); });
   pump(); show(null);
   if (sess.recs.length >= PRO.TOTAL) openWait(); else startHand();
 }
@@ -9830,7 +10007,7 @@ function onAnalysis(m) {
   if (!bad) { analyses[m.no] = m.result; delete failed[m.no]; }
   else if (!failed[m.no]) {
     failed[m.no] = 1;
-    const rec = sess.recs.filter(function (r) { return r.no === m.no; })[0], s = sess;
+    const rec = everyRec().filter(function (r) { return r.no === m.no; })[0], s = sess;
     if (rec) setTimeout(function () {
       if (sess !== s) return;
       let r = null; try { r = PK.analyzeHand(rec, sess.cfg, { seed: sess.seed % 100000 }); } catch (e) { r = null; }
@@ -9842,7 +10019,9 @@ function onAnalysis(m) {
   saveSoon();
   if (waiting) tickWait();
 }
-function pendingCount() { let k = 0; sess.recs.forEach(function (r) { if (!analyses[r.no] && failed[r.no] !== 2) k++; }); return k; }
+/* the hands of the test plus the single-choice questions already answered (pro/quiz.js): all of them are analysed */
+function everyRec() { return sess.quiz ? sess.recs.concat(sess.quiz.filter(function (r) { return !r.skip; })) : sess.recs; }
+function pendingCount() { let k = 0; everyRec().forEach(function (r) { if (!analyses[r.no] && failed[r.no] !== 2) k++; }); return k; }
 
 /* ---------------------------------------------------------------- hand flow */
 function stopTimer() { if (timer) { clearTimeout(timer); timer = null; } }
@@ -9851,45 +10030,25 @@ function startHand() {
   if (sess.hu) { huDeal(); return; }
   if (sess.prac) { pracDeal(); return; }
   if (sess.recs.length >= PRO.TOTAL) { openWait(); return; }
-  const j = PRO.drillFor(sess.recs.length);
-  if (j == null) { deal(null); return; }
-  // a key spot: finding a deal that reaches it can take a moment, so say so first
-  state = 'setup'; $('#info').textContent = '正在布置关键局面…';
-  ['#bFold', '#bCall', '#raisebox'].forEach(function (s) { vis(s, false); }); $('#bNext').style.display = 'none'; sizing(false);
-  timer = setTimeout(function () {
-    timer = null;
-    let dr = null; const s0 = sess.seed;
-    sess.seed = (s0 + 7919 * (sess.resumes || 0)) >>> 0;              // after a reload the spot is dealt anew
-    try { dr = PK.makeDrill(sess, j, 30000); } catch (e) { dr = null; } finally { sess.seed = s0; }
-    // a spot that could not be set up is played as an ordinary hand, never graded as a key spot
-    if (dr && !(dr.drill && dr.drill.ok)) dr = null;
-    deal(dr, j);
-  }, 40);
+  deal();
 }
-function deal(drill, j) {
+function deal() {
   const hot = sess.players.map(function (p) { return p.hot; });
   if (!sess.hu && PRO.CASTUI) PRO.CASTUI.nameSeats(sess);              // every seat shows the regular whose game it plays
-  cur = PK.startHand(sess, drill); cur.hot = hot;
+  cur = PK.startHand(sess, null); cur.hot = hot;
   cur.rec.hud = false; cur.rec.shown = false;
   if (sess.hu && sess.rpPending) { cur.rp = sess.rpPending; sess.rpPending = null; }
-  if (sess.hu) huNote(); else if (sess.prac) pracNote(); else spotNote(drill ? cur.rec.drill : null, j);
+  if (sess.hu) huNote(); else if (sess.prac) pracNote(); else $('#spot').classList.remove('on');
   say = {}; sayStreet = 0; state = 'play';
   if (cur.h.strSeat >= 0) say[cur.h.strSeat] = { text: 'straddle $' + sess.cfg.straddleAmt, agg: true };
   if (castOn()) PRO.CASTUI.T.deal(cur);
   PRO.LIVE.deal(cur); render(); step();
 }
-function spotNote(d, j) {
-  const el = $('#spot');
-  if (!d) { el.classList.remove('on'); return; }
-  const z = PRO.SPOT_ZH[d.kind] || { zh: d.zh };
-  el.innerHTML = '<b>关键局面 ' + (j + 1) + ' / ' + PRO.NDRILL + ' · ' + esc(z.zh) + '</b><span class="m"> · 不计输赢</span>　你在 ' + esc(d.pos) + '，手牌 ' + esc(d.hand) + (d.depth ? '，对手筹码约 ' + d.depth + ' bb' : '') + '。<span class="more">此前的行动由系统设定，从你的决策开始评分，本手不计输赢。</span>';
-  el.classList.add('on');
-}
 function heroScriptedNow() { return !!(cur.script && cur.script.length && cur.script[0].s === sess.heroSeat && cur.h.toAct === sess.heroSeat); }
 function applyHeroScript() { const h = cur.h, b = snap(), n0 = h.acts.length; PK.scriptNext(cur); const a = h.acts[n0]; noteAction(sess.heroSeat, a.t, a.to, a.put, a.ai, b); }
 let pend = null, skipping = false, boardSeen = 0;        // the action a seat is thinking about; true while the rest of a folded hand is dealt at once
-/* 快速过牌: after folding it deals the rest at once. Before the hero's turn it gives the hand up too: checks when that is free, folds to a bet.
- * Not on drills, replays or a key spot of the test, where the hero's decision is the point of the hand. */
+/* 快速过牌: after folding it deals the rest at once. Before the hero's turn it gives the hand up too (checks when free, folds to a bet), and only
+ * on the second tap (skipHand). That is the player's own order, never something the system does on its own. Not on drills or replays. */
 function canSkip() {
   if (!cur || state !== 'play' || cur.h.done) return false;
   return cur.h.seats[sess.heroSeat].folded || !(sess.train || sess.replay || (cur.script && cur.script.length));
@@ -10143,7 +10302,7 @@ function renderBar() {
 function handNet() {
   const r = cur.h.result; if (!r) return '';
   const v = r.net[sess.heroSeat], t = v > 0 ? '净赢 $' + v : v < 0 ? '净输 $' + (-v) : '持平';
-  return '<b class="' + (v > 0 ? 'pos' : v < 0 ? 'neg' : '') + '">本手' + t + '</b>' + (cur.rec.phase && cur.rec.phase !== 'reg' && !sess.train ? '（关键局面，不计入总输赢）' : '') + '　';
+  return '<b class="' + (v > 0 ? 'pos' : v < 0 ? 'neg' : '') + '">本手' + t + '</b>' + '　';
 }
 function setRaiseLabel() {
   if (!cur || cur.h.done) return;
@@ -10364,10 +10523,10 @@ function testTab() {
       '<li><b>水平分数</b><span>100 分制，常客约 79 分</span></li>' +
       '<li><b>牌手动物</b><span>15 种打法风格，识别你的类型</span></li>' +
       '<li><b>最接近的职业牌手</b><span>从 54 位职业牌手中匹配</span></li>' +
-      '<li><b>30 个关键局面</b><span>被 3-bet、被过牌加注、短码 3-bet 等</span></li>' +
+      '<li><b>四项能力</b><span>翻前、价值、防守、进攻</span></li>' +
       '<li><b>三项改进重点</b><span>每项附一手你的实战牌例</span></li>' +
       '<li><b>海报和图鉴</b><span>一键生成分享图，动物和牌手收入图鉴</span></li></ol>';
-  h += '<h3 class="sech">测试流程</h3><div class="steps"><div><i>1</i><span>1/2 现场桌，九人，买入 100 个大盲。对手是各种类型的电脑牌手。' + (pd ? '' : '对局免费。') + '</span></div><div><i>2</i><span>标有「关键局面」的手牌，此前的行动由系统设定，从你的决策开始评分，本手不计输赢。</span></div><div><i>3</i><span>' + (TOUCH ? '点底部按钮行动；加注时先点「加注…」选择尺度，再确认。' : 'F 弃牌、C 跟注或过牌、R 加注，1–6 选下注尺度，空格发下一手。') + '</span></div>' +
+  h += '<h3 class="sech">测试流程</h3><div class="steps"><div><i>1</i><span>1/2 现场桌，九人，买入 100 个大盲。对手是各种类型的电脑牌手。' + (pd ? '' : '对局免费。') + '</span></div><div><i>2</i><span>每一手从翻前起都由你自己行动。为了让每次检测有足够多可打的局面，好牌出现得比实战多；入池率、加注率等已按实战比例折算。你的决策和常客差别较大时，打完后加做 ' + PRO.QUIZ.n + ' 道情景单选题。</span></div><div><i>3</i><span>' + (TOUCH ? '点底部按钮行动；加注时先点「加注…」选择尺度，再确认。' : 'F 弃牌、C 跟注或过牌、R 加注，1–6 选下注尺度，空格发下一手。') + '</span></div>' +
     (pd ? '' : '<div><i>4</i><span style="font-size:12.5px">' + PRO.TOTAL + ' 手完成后生成报告：¥' + PRICE.one + ' 解锁本次报告，¥' + PRICE.all + ' 开通一个月会员，有效期内每次检测均提供完整报告。本场输赢可免费查看。</span></div>') + '</div>';
   el.innerHTML = h;
   const c = $('#sCont'); if (c) c.onclick = resume;
@@ -10392,10 +10551,9 @@ function showReport(D) {
     '<li><b>牌手动物</b><span>已从 15 种风格中识别你的类型</span></li>' +
     '<li><b>最接近的职业牌手</b><span>' + (D.pro ? '已从 54 位中匹配' : '本次未匹配到') + '</span></li>' +
     '<li><b>改进重点</b><span>' + (nl ? '发现 ' + nl + ' 项，每项附一手你的实战牌例' : '未发现明显漏洞') + '</span></li>' +
-    '<li><b>关键局面</b><span>' + (D.drill && D.drill.n ? D.drill.n + ' 手已逐一判定' : '已评分') + '</span></li>' +
-    '<li><b>五项能力</b><span>翻前、价值、防守、进攻、关键局面</span></li>' +
+    (D.drill && D.drill.n ? '<li><b>五项能力</b><span>翻前、价值、防守、进攻、单选题</span></li>' : '<li><b>四项能力</b><span>翻前、价值、防守、进攻</span></li>') +
     '<li><b>分享海报</b><span>一键生成</span></li></ul>' +
-    '<section class="cardx"><h2>本场输赢<small>免费查看 · 仅统计 ' + D.reg + ' 手普通牌</small></h2><div class="big2"><b class="num" style="color:' + (net >= 0 ? 'var(--jade)' : 'var(--red)') + '">' + (net > 0 ? '+' : net < 0 ? '−' : '') + Math.abs(net) + '</b><span>bb</span></div>' +
+    '<section class="cardx"><h2>本场输赢<small>免费查看 · 仅统计 ' + D.reg + ' 手</small></h2><div class="big2"><b class="num" style="color:' + (net >= 0 ? 'var(--jade)' : 'var(--red)') + '">' + (net > 0 ? '+' : net < 0 ? '−' : '') + Math.abs(net) + '</b><span>bb</span></div>' +
     '<p class="mut" style="margin:6px 0 0;font-size:13px">输赢受运气影响，分数仅评估每一步决策的质量。</p></section>' +
     '<div class="plans">' + planPair(null) + '</div></div>';
   $('#rHome').onclick = showStart;
@@ -10440,7 +10598,7 @@ function openWait() {
   $('#reportBody').innerHTML = '<div class="waitbox">' + PRO.BRAND.head() + '<div class="big">🃏</div><h2 style="margin:16px 0 4px">正在生成报告</h2><p class="mut" id="wTxt" style="margin:0"></p><div class="wb"><i id="wBar"></i></div>' + waitExits() + '</div>';
   bindWaitExits();
   const busy = function (no) { return queue.some(function (q) { return q.no === no; }) || workers.some(function (w) { return w.rec && w.rec.no === no; }); };
-  sess.recs.forEach(function (r) { if (!analyses[r.no] && failed[r.no] !== 2 && !busy(r.no)) queue.push(r); });
+  everyRec().forEach(function (r) { if (!analyses[r.no] && failed[r.no] !== 2 && !busy(r.no)) queue.push(r); });
   watchN = -1; watchAt = 0; clearInterval(watch);
   watch = setInterval(function () {
     if (!waiting || !sess) { clearInterval(watch); return; }
@@ -10453,17 +10611,17 @@ function openWait() {
       workers.forEach(function (s) { if (s.rec) queue.unshift(s.rec); try { s.w.terminate(); } catch (e) {} });
       workers = []; useWorker = false; pump(); return;
     }
-    sess.recs.forEach(function (r) { if (!analyses[r.no] && failed[r.no] !== 2) failed[r.no] = 2; });
+    everyRec().forEach(function (r) { if (!analyses[r.no] && failed[r.no] !== 2) failed[r.no] = 2; });
     tickWait();
   }, 2000);
   pump(); tickWait();
 }
 function tickWait() {
   if (!waiting) return;
-  const pend = pendingCount(), done = sess.recs.length - pend;
+  const all = everyRec().length, pend = pendingCount(), done = all - pend;
   const t = $('#wTxt'), b = $('#wBar');
-  if (t) t.textContent = pend ? '正在分析剩余 ' + pend + ' 手，已完成 ' + done + ' / ' + sess.recs.length : '分析完成';
-  if (b) b.style.width = (100 * done / sess.recs.length) + '%';
+  if (t) t.textContent = pend ? '正在分析剩余 ' + pend + ' 手，已完成 ' + done + ' / ' + all : '分析完成';
+  if (b) b.style.width = (100 * done / all) + '%';
   if (pend) return;
   waiting = false; clearInterval(watch);
   // with most hands unanalysed there is no honest score: keep the hands and let the player try again
@@ -10472,6 +10630,7 @@ function tickWait() {
     $('#reportBody').innerHTML = '<div class="waitbox"><h2>分析未完成</h2><p class="mut">对局记录已保存，点「重试」继续分析。</p><button class="pri paybtn" id="wRetry" style="margin:14px 0">重试</button>' + waitExits() + '</div>';
     bindWaitExits(); $('#wRetry').onclick = openWait; return;
   }
+  if (PRO.ASK.need(sess, analyses)) { runQuiz(); return; }
   let D;
   try { D = PRO.build(sess, analyses); } catch (e) { $('#reportBody').innerHTML = '<div class="waitbox"><h2>报告生成失败</h2><p class="mut">' + esc(String(e && e.message || e)) + '</p>' + waitExits() + '</div>'; bindWaitExits(); return; }
   if (PRO.CASTUI) D.tbl = PRO.CASTUI.tableOf(sess);          // who sat here, for the section 「这桌人是谁」
@@ -10480,6 +10639,18 @@ function tickWait() {
   lsSet(LS_LAST, { D: D });            // kept in memory too if storage refuses it
   lsDel(LS_SESS); sess = null; cur = null; state = 'idle';
   showReport(D);
+}
+/* after the last hand: the single-choice questions (pro/quiz.js), then the report */
+let askTok = 0;
+function runQuiz() {
+  const s = sess, tok = ++askTok;
+  snapshot(); save();
+  PRO.ASK.run(s, $('#reportBody'), {
+    alive: function () { return tok === askTok && sess === s; },
+    saved: function (rec) { if (rec) { queue.push(rec); pump(); } snapshot(); save(); },
+    done: function () { openWait(); },
+    home: function () { askTok++; save(); showStart(); }
+  });
 }
 function waitExits() { return '<div class="wx"><button id="wHome">返回首页</button><button id="wRedo">放弃本次，重新开始</button></div>'; }
 function bindWaitExits() {
@@ -10696,15 +10867,13 @@ function chalTab(el) {
   let h = '<section class="huhead"><h1>单挑训练</h1><p>与训练 AI 一对一对局。每手双方均从 100 bb 开始，完成规定手数后，累计净赢筹码即为获胜。免费参与。</p></section>';
   h += opt('fun', '50 手，快速体验。', '');
   h += opt('ult', '1000 手，长样本可大幅降低运气的影响。可中途暂停，下次继续；放弃计为失败。', '完成 1000 手且累计净赢筹码，奖励俱乐部免费门票 5 张，在「闯关」页领取，每位玩家限领一次。' + (PRO.QUEST._state().got.au ? '你已领取该奖励，再次获胜仅记录战绩。' : ''));
-  
-  h += '<details class="cardx lr-src"><summary>训练 AI 的决策方法</summary><ul class="pts" style="margin:0;padding-left:18px;font-size:14px">' +
+    h += '<details class="cardx lr-src"><summary>训练 AI 的决策方法</summary><ul class="pts" style="margin:0;padding-left:18px;font-size:14px">' +
     '<li><b>翻前：单挑标准频率。</b>小盲开池约 78%、limp 约 10%；大盲面对 2.5 bb 开池防守约 68%、3-bet 约 13%，按牌力排序取范围。</li>' +
     '<li><b>翻后：逐项计算期望值。</b>根据你本手的下注路线做贝叶斯推断，估计你的手牌范围，再对每个选项各模拟 160 到 480 次，选择期望值最高的一项。</li>' +
     '<li><b>针对你的打法调整。</b>统计你在本局面对小、中、大注的弃牌率和下注加注频率，用最接近的打法模型估计你的范围；样本较少时向常规打法收敛。</li>' +
     '<li><b>最低防守频率。</b>河牌面对下注，若手牌属于自身范围中必须跟注的部分（弃牌超过 b /(p + b) 会让任何两张牌都能诈唬获利），则跟注；除非对你的打法已有充分判断，且跟注明显亏损。</li>' +
     '<li><b>翻后基础参数</b>（持续下注、价值下注门槛、诈唬频率、下注尺度）采用坐标上升法针对八种打法调优，再由上述计算微调。</li></ul></details>';
   el.innerHTML = h;
-  
 
   el.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { const id = CHAL[b.dataset.go].id; if (restore(huKey(id, true))) { sess.replay = null; show(null); startHand(); } else chalStart(b.dataset.go); }; });
   el.querySelectorAll('[data-new]').forEach(function (b) { b.onclick = function () {
