@@ -1035,6 +1035,25 @@ button.pri { background: #d9b66a; border-color: #c9a352; color: #1d1608; }
 #top .brand::before { content: ""; display: inline-block; width: 22px; height: 22px; margin-right: 6px; vertical-align: -5px; background: var(--lgm) center / contain no-repeat; }
 #spot .prn > span::before { content: ""; display: inline-block; width: 20px; height: 20px; margin-right: 6px; vertical-align: -4px; background: var(--lgm) center / contain no-repeat; }
 </style>
+<style id="ui-tidy">
+/* locked doors say what opens them, inside a border */
+.lk-tag { display: inline-block; font-size: 12px; font-weight: 700; line-height: 1.2; color: var(--brass); border: 1px solid var(--brass); border-radius: 999px; padding: 5px 10px; white-space: nowrap; }
+.rpi > span.lk-tag { font-size: 12px; }
+.trows em:not(:empty) { font-style: normal; font-weight: 700; color: var(--brass); border: 1px solid var(--brass); border-radius: 999px; padding: 5px 12px; white-space: nowrap; }
+.trows button:disabled em:empty { border: 0; }
+/* entry tiles without a second line: the title sits level with its icon */
+.thome button.feat > b:last-child { grid-row: 1 / 3; align-self: center; }
+/* the sliding banner reads as a door: title on the left, arrow on the right */
+.promo-card, .dg .promo-card { flex-direction: row; align-items: center; justify-content: space-between; }
+.promo-card::after { content: "\203A"; font-size: 24px; line-height: 1; color: var(--brass); }
+/* locked gallery pictures stay visible as silhouettes */
+.gi.lock img, .gsheetimg.lock .aimg { filter: grayscale(1) brightness(.7) opacity(.4); }
+/* a locked pro's tag sits under his chips, so the name column keeps its width */
+.hucard .hr.low { grid-column: 2 / -1; justify-self: start; justify-items: start; }
+.rpi > div { flex: 1 1 0; min-width: 0; }
+.rpi > span.lk-tag { flex: none; }
+.gi.lock .e { filter: none; }
+</style>
 </head>
 <body>
 <div id="top">
@@ -6206,7 +6225,7 @@ HU.lobby = function (el, go) {
     h += '<button class="hucard" data-id="' + p.id + '">' + photo(p) +
       '<div class="hx"><div class="hn">' + esc(p.zh) + '<small>' + esc(p.en) + '</small></div><div class="hl">' + esc(p.tag) + '</div>' +
       '<div class="hs">' + p.chips.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + '</div></div>' +
-      '<div class="hr">' + (un ? '<span class="ok">已解锁</span>' : '<span class="pr">会员</span>') +
+      '<div class="hr' + (un ? '' : ' low') + '">' + (un ? '<span class="ok">已解锁</span>' : '<span class="lk-tag">开通会员解锁</span>') +
       (L.m ? '<small>' + L.w + ' 胜 ' + (L.m - L.w) + ' 负</small>' : '') + '</div></button>';
   });
   h += '</div><p class="fine" style="text-align:left">AI 仅依据公开记录建模，包括统计数据和有记录的手牌；它不了解牌手在具体手牌中的真实想法，也不会读取你的表情。</p>';
@@ -6240,7 +6259,7 @@ HU.page = function (el, id, go) {
     h += '<section class="cardx" id="huRpList"><h2>名局重演<small>' + (un ? '全部开放' : '首手免费') + '</small></h2><div class="rplist">';
     p.hands.forEach(function (x, i) {
       const free = un || i === 0, seen = L.rp && L.rp[x.key];
-      h += '<button class="rpi" data-i="' + i + '"' + (free ? '' : ' data-lock="1"') + '><div><b>' + esc(x.title) + '</b><small>' + esc(x.sub) + '</small></div><span>' + (free ? (seen ? '重新开始' : '开始') : '🔒') + '</span></button>';
+      h += '<button class="rpi" data-i="' + i + '"' + (free ? '' : ' data-lock="1"') + '><div><b>' + esc(x.title) + '</b><small>' + esc(x.sub) + '</small></div>' + (free ? '<span>' + (seen ? '重新开始' : '开始') + '</span>' : '<span class="lk-tag">开通会员解锁</span>') + '</button>';
     });
     h += '</div></section>';
   }
@@ -10624,7 +10643,7 @@ function openTab(k) { markTab(k); showStart(); }
 PRO.goTab = function (k) { showStart(); tabAt(k, true); };
 /* ---------- a 3-card sliding banner above the tab bar, the same on every tab: 挑战职牌 / Discern GTO 检测 / 翻前 GTO */
 const PROMO = [
-  { ad: 'hu', t: '挑战职牌', s: function () { return '单挑 ' + (PK.HU_PROS || []).length + ' 位职业牌手，真实数据校准'; } },
+  { ad: 'hu', t: '挑战职业牌手', s: function () { return '单挑 ' + (PK.HU_PROS || []).length + ' 位职业牌手，真实数据校准'; } },
   { ad: 'test', t: 'Discern GTO 检测', s: function () { return PRO.TOTAL + ' 手真实对局，测出你的水平分数'; } },
   { ad: 'gto', t: '翻前均衡策略 GTO', s: function () { return '全位置全局面近似解，查漏补缺'; } }
 ];
@@ -10678,7 +10697,7 @@ function meTab() {
 /* what a membership gives, next to what everybody has */
 function vipRows() {
   return '<div class="hutab viptab"><div class="th"><span></span><span>非会员</span><span>会员</span></div>' +
-    [['练习桌钻石', '签到每天 ' + PRO.WALLET.FREE, '签到每天 ' + PRO.WALLET.VIP], ['检测报告', '¥' + PRICE.one + ' 一份', '每次提供'], ['职业牌手单挑', '每位试玩 ' + PRO.HU.TRIAL + ' 手', '全部 ' + (PK.HU_PROS || []).length + ' 位'], ['名局重演', '首手免费', '全部开放']].map(function (r) {
+    [['每日签到钻石', PRO.WALLET.FREE, PRO.WALLET.VIP], ['检测报告', '¥' + PRICE.one + ' 一份', '每次提供'], ['职业牌手单挑', '试玩 ' + PRO.HU.TRIAL + ' 手', '全部 ' + (PK.HU_PROS || []).length + ' 位'], ['名局重演', '首手免费', '全部开放']].map(function (r) {
       return '<div><span>' + r[0] + '</span><em>' + r[1] + '</em><em class="y">' + r[2] + '</em></div>'; }).join('') + '</div>';
 }
 function vipCard() {
