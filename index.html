@@ -10722,8 +10722,8 @@ function testTab() {
       '<li><b>四项能力</b><span>翻前、价值、防守、进攻</span></li>' +
       '<li><b>三项改进重点</b><span>每项附一手你的实战牌例</span></li>' +
       '<li><b>海报和图鉴</b><span>一键生成分享图，动物和牌手收入图鉴</span></li></ol>';
-  h += '<h3 class="sech">测试流程</h3><div class="steps"><div><i>1</i><span>1/2 现场桌，九人，买入 100 个大盲。对手是各种类型的电脑牌手。' + (pd ? '' : '对局免费。') + '</span></div><div><i>2</i><span>每一手从翻前起都由你自己行动。为了让每次检测有足够多可打的局面，好牌出现得比实战多；入池率、加注率等已按实战比例折算。你的决策和常客差别较大时，打完后加做 ' + PRO.QUIZ.n + ' 道情景单选题。</span></div><div><i>3</i><span>' + (TOUCH ? '点底部按钮行动；加注时先点「加注…」选择尺度，再确认。' : 'F 弃牌、C 跟注或过牌、R 加注，1–6 选下注尺度，空格发下一手。') + '</span></div>' +
-    (pd ? '' : '<div><i>4</i><span style="font-size:12.5px">' + PRO.TOTAL + ' 手完成后生成报告：¥' + PRICE.one + ' 解锁本次报告，¥' + PRICE.all + ' 开通一个月会员，有效期内每次检测均提供完整报告。本场输赢可免费查看。</span></div>') + '</div>';
+  h += '<h3 class="sech">测试流程</h3><div class="steps"><div><i>1</i><span>1/2 现场桌，九人，买入 100 个大盲。对手是各种类型的电脑牌手。' + (pd ? '' : '对局免费。') + '</span></div><div><i>2</i><span>每一手从翻前起都由你自己行动。为了让每次检测有足够多可打的局面，好牌出现得比实战多；入池率、加注率等已按实战比例折算。你的决策和常客差别较大时，打完后加做 ' + PRO.QUIZ.n + ' 道情景单选题。</span></div>' + (TOUCH ? '<div><i>3</i><span>点底部按钮行动；加注时先点「加注…」选择尺度，再确认。</span></div>' : '') +    // keyboard keys are not mentioned: the players are on phones (2026-12-30 comment)
+    (pd ? '' : '<div><i>' + (TOUCH ? 4 : 3) + '</i><span style="font-size:12.5px">' + PRO.TOTAL + ' 手完成后生成报告：¥' + PRICE.one + ' 解锁本次报告，¥' + PRICE.all + ' 开通一个月会员，有效期内每次检测均提供完整报告。本场输赢可免费查看。</span></div>') + '</div>';
   el.innerHTML = h;
   const c = $('#sCont'); if (c) c.onclick = resume;
   const n = $('#sNew'); if (n) n.onclick = function () {
