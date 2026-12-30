@@ -5529,7 +5529,7 @@ PRO.renderReport = function (el, D, opts) {
   if (D.peek && !opts.sample) h += '<p class="mut" style="font-size:13px;margin:0 0 10px">有 ' + D.peek + ' 手偷看过对手底牌，这几手的决定带着额外信息，分数可能偏高，仅供参考。</p>';
   if (D.failed) h += '<p class="mut" style="font-size:13px;margin:0 0 10px">有 ' + D.failed + ' 手未能完成分析，不计入评分，输赢仍计入。</p>';
   h += playerCard(D) + proSection(D) + abilities(D) + spots(D) + fixes(D) + stats(D) + money(D) + (PRO.CASTUI && !opts.sample ? PRO.CASTUI.tableReveal(D) : '') + method(D);
-  if (!opts.sample) h += '<div class="ract"><button class="pri" id="rPoster">生成海报</button><button id="rGal">我的图鉴</button><button id="rAgain">重新检测</button></div>';
+  if (!opts.sample) h += '<div class="ract"><button class="pri" id="rPoster">分享成绩</button><button id="rGal">我的图鉴</button><button id="rAgain">重新检测</button></div>';
   el.innerHTML = h;
   drawCurve(D, el, opts.sample ? 'sample' : 'report');
 };
@@ -9406,6 +9406,233 @@ P.show = function (go, after) {
 })();
 
 ;
+/* pro/share.js */
+/* pro/share.js — 成绩分享：分享面板（海报、系统分享、复制链接）和朋友点开链接后看到的成绩卡。
+ *
+ * 链接形如 PRO.SHARE_URL#s=88&a=eagle&lo=80&hi=94&n=75&p=88.92.85.70.-，# 后面的内容不会发给服务器，也不会让页面重新加载。
+ * 点开链接的人只看到一张成绩卡：分数、动物、区间、各项能力，没有牌局明细。参数谁都能改，所以只认白名单：
+ * 动物必须是 PK.FINE 里有的键，数字只收 0–100 的整数，页面上不显示任何自由文字。参数格式与小程序版（mini/app/lib/share.js）相同。
+ *
+ * 自成一体，自带样式。成绩卡要先于宣传海报弹出，所以这个文件排在 promo.js 之后、app.js 之前，并包住 PRO.PROMO.show。
+ * 报告页的「分享成绩」按钮由 app.js 调 PRO.SHARE.open(D)。 */
+(function () {
+'use strict';
+const PK = window.PK, PRO = window.PRO, S = PRO.SHARE = {};
+const $ = function (s) { return document.querySelector(s); };
+const TOUCH = window.matchMedia ? matchMedia('(hover: none)').matches : false;
+const WX = /MicroMessenger/i.test(navigator.userAgent || '');
+const KEYS = ['pre', 'val', 'def', 'agg', 'spot'];          // 对应 D.dims 里的 k；报告里没有的项（现在没有 spot）在卡上不画
+const ZH = { pre: '翻前选牌与加注', val: '价值下注', def: '跟注与弃牌', agg: '诈唬与进攻', spot: '关键局面的判断' };
+const MAX_RANGE = 45;                                        // 区间宽于这个数不印在卡上（报告里照常写）：75 手的正常区间约 30–40 宽，乱打的会到 70 以上
+
+/* ---------------------------------------------------------------- 成绩卡：只含公开信息，进出都过白名单 */
+function num(v, lo, hi) {
+  if (v == null || !/^\d{1,3}$/.test(String(v))) return null;
+  const n = +v; return n >= lo && n <= hi ? n : null;
+}
+function rankColor(s) { return PRO.BRAND && PRO.BRAND.rank ? PRO.BRAND.rank(s) : PRO.rankOf(s).c; }
+function dimColor(v) { return v >= 80 ? '#79d3a6' : v >= 50 ? '#e3c778' : '#ee8578'; }
+
+/* raw: { s, a, lo, hi, n, p: [各项能力的数或 null] }，值可以是数字或字符串；通不过校验就返回 null */
+function normalize(r) {
+  const s = num(r.s, 0, 100); if (s == null) return null;
+  const f = r.a && Object.prototype.hasOwnProperty.call(PK.FINE, r.a) ? PK.FINE[r.a] : null;
+  const lo = num(r.lo, 0, 100), hi = num(r.hi, 0, 100), sane = lo != null && hi != null && lo <= s && s <= hi;
+  return {
+    s: s, rank: { zh: PRO.rankOf(s).zh, c: rankColor(s) },
+    animal: f ? { key: r.a, zh: f.zh, icon: f.icon, line: f.line } : null,
+    lo: sane ? lo : null, hi: sane ? hi : null, range: sane && hi - lo <= MAX_RANGE,
+    n: num(r.n, 1, 999) || PRO.TOTAL,
+    dims: KEYS.map(function (k, i) { return { k: k, zh: ZH[k], v: r.p && r.p[i] != null ? num(r.p[i], 0, 100) : null }; })
+  };
+}
+function fromReport(D) {
+  if (!D || D.score == null) return null;
+  const rd = function (v) { return v == null ? null : Math.round(v); };
+  return normalize({
+    s: rd(D.score), a: D.animal && D.animal.key, lo: rd(D.lo), hi: rd(D.hi), n: D.hands,
+    p: KEYS.map(function (k) { const x = (D.dims || []).filter(function (d) { return d.k === k; })[0]; return x ? rd(x.score) : null; })
+  });
+}
+function toHash(c) {
+  return 's=' + c.s + (c.animal ? '&a=' + c.animal.key : '') + (c.lo != null ? '&lo=' + c.lo + '&hi=' + c.hi : '') + '&n=' + c.n +
+    '&p=' + c.dims.map(function (d) { return d.v == null ? '-' : d.v; }).join('.');
+}
+function fromHash(h) {
+  h = String(h || '').replace(/^#/, ''); if (!/^s=\d/.test(h)) return null;
+  const q = Object.create(null);
+  h.split('&').forEach(function (kv) { const i = kv.indexOf('='); if (i > 0) q[kv.slice(0, i)] = kv.slice(i + 1); });
+  const p = typeof q.p === 'string' ? q.p.split('.') : [];
+  return normalize({ s: q.s, a: q.a, lo: q.lo, hi: q.hi, n: q.n, p: KEYS.map(function (k, i) { return p[i] === undefined ? null : p[i]; }) });
+}
+function link(c) { return PRO.SHARE_URL + '#' + toHash(c); }
+function title(c) { return 'Discern GTO · ' + (c.animal ? c.animal.zh + ' ' : '') + c.s + ' 分，你敢来比比吗？'; }
+
+/* ---------------------------------------------------------------- 样式 */
+const CSS = [
+  '.shimg { width: auto; max-width: 100%; max-height: calc(100vh - 330px); max-height: calc(100dvh - 330px); margin: 0 auto; }',
+  '.shbtns { display: grid; gap: 10px; margin-top: 12px; }',
+  '.shbtns.two { grid-template-columns: 1fr 1fr; }',
+  '.shbtns button { min-height: 50px; font-size: 16px; }',
+  '#shMsg:empty { display: none; }',
+  '.shlink { width: 100%; margin-top: 10px; padding: 10px 12px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font: 14px/1.4 system-ui, sans-serif; }',
+  '#shareLanding { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(3,10,7,.78); animation: slIn .22s ease-out; }',
+  '@keyframes slIn { from { opacity: 0 } }',
+  '#shareLanding .sl-box { position: relative; width: min(340px, 100%); max-height: 100%; display: flex; }',
+  '#shareLanding .sl-card { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 24px 22px 20px; border: 1px solid rgba(217,189,146,.6); border-radius: 22px; background: radial-gradient(90% 40% at 50% 14%, #2c5a42 0%, rgba(44,90,66,0) 70%), linear-gradient(180deg, #153224 0%, #0a1c13 100%); color: #f2e8d5; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,.55), inset 0 0 0 5px #0f261b, inset 0 0 0 6px rgba(217,189,146,.28); }',
+  '#shareLanding .sl-brand { font: 700 12px/1 var(--num, sans-serif); letter-spacing: .42em; text-indent: .42em; color: #d9bd92; }',
+  '#shareLanding .sl-from { font-size: 13px; color: #cfc3a6; margin-bottom: 4px; }',
+  '#shareLanding .sl-pic { display: block; width: 92px; height: 92px; }',
+  '#shareLanding .sl-pic .aimg { width: 100%; height: 100%; }',
+  '#shareLanding .sl-name { font-size: 30px; font-weight: 900; line-height: 1.15; letter-spacing: .06em; text-indent: .06em; color: #f2e8d5; }',
+  '#shareLanding .sl-line { font-size: 13px; line-height: 1.55; color: #ded3bc; }',
+  '#shareLanding .sl-score { display: block; margin-top: 4px; line-height: 1; }',
+  '#shareLanding .sl-score b { font: 700 76px/1 var(--num, sans-serif); }',
+  '#shareLanding .sl-score i { font: 600 20px var(--num, sans-serif); font-style: normal; color: rgba(242,232,213,.45); padding-left: 4px; }',
+  '#shareLanding .sl-rank { display: inline-block; padding: 3px 16px; border: 1.5px solid currentColor; border-radius: 99px; font-size: 16px; font-weight: 800; }',
+  '#shareLanding .sl-range { font-size: 12.5px; color: #cfc3a6; }',
+  '#shareLanding .sl-dims { align-self: stretch; margin-top: 8px; padding-top: 10px; border-top: 1px solid rgba(217,189,146,.3); text-align: left; }',
+  '#shareLanding .sl-dh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }',
+  '#shareLanding .sl-dh b { font-size: 13.5px; color: #e9d2a8; }',
+  '#shareLanding .sl-dh small { font-size: 11.5px; color: #b9ac90; }',
+  '#shareLanding .sl-d { display: grid; grid-template-columns: 7.2em 1fr 2.2em; align-items: center; gap: 8px; padding: 3px 0; font-size: 12.5px; color: #ded3bc; }',
+  '#shareLanding .sl-d i { display: block; height: 6px; border-radius: 3px; background: rgba(0,0,0,.32); overflow: hidden; }',
+  '#shareLanding .sl-d u { display: block; height: 100%; border-radius: 3px; }',
+  '#shareLanding .sl-d b { font-size: 15px; text-align: right; }',
+  '#shareLanding .sl-go { align-self: stretch; flex: none; min-height: 50px; margin-top: 12px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 14px; background: linear-gradient(180deg, #e3c995, #b89862); color: #17140d; font: inherit; font-size: 17px; font-weight: 800; box-shadow: 0 8px 20px rgba(0,0,0,.35); cursor: pointer; }',
+  '#shareLanding .sl-fine { font-size: 11.5px; color: #b9ac90; }',
+  '#shareLanding .sl-x { position: absolute; top: -8px; right: -8px; width: 44px; height: 44px; min-width: 44px; padding: 0; border-radius: 50%; border: 1px solid rgba(217,189,146,.7); background: #0f261b; color: #f2e8d5; display: flex; align-items: center; justify-content: center; cursor: pointer; }',
+  '#shareLanding .sl-x svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }'
+].join('\n');
+function css() { if (document.getElementById('shCss')) return; const s = document.createElement('style'); s.id = 'shCss'; s.textContent = CSS; document.head.appendChild(s); }
+
+/* ---------------------------------------------------------------- 分享面板：海报 + 系统分享 + 复制链接 */
+let openTok = 0, keep = null;
+function fileOf(url) {                                        // 海报是 data URI；直接解码，不走 fetch（嵌在别的页面里时 fetch 可能被拦）
+  try {
+    const m = /^data:([^;,]+);base64,(.*)$/.exec(url); if (!m) return null;
+    const bin = atob(m[2]), a = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+    return new File([a], 'discern-gto.jpg', { type: m[1] });
+  } catch (e) { return null; }
+}
+function canSend(file) {
+  try { return !!file && typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] }); } catch (e) { return false; }
+}
+function legacyCopy(t) {
+  const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', '');
+  ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px';
+  document.body.appendChild(ta); ta.focus(); ta.select();
+  try { ta.setSelectionRange(0, t.length); } catch (e) {}
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+  ta.remove(); return ok;
+}
+function copyText(t) {
+  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).then(function () { return true; }, function () { return legacyCopy(t); });
+  return Promise.resolve(legacyCopy(t));
+}
+/* 面板开着的时候把页面标题和地址换成成绩的：在微信里点右上角「···」发送本页，带出去的就是这份成绩。面板关掉就还原 */
+function keepOnPage(ttl, lk) {
+  if (keep) return;
+  const t0 = document.title, sheet = document.getElementById('sheet');
+  try { history.replaceState(null, '', location.pathname + location.search + '#' + lk.split('#')[1]); } catch (e) { return; }
+  document.title = ttl;
+  const mo = new MutationObserver(function () {
+    if (sheet.classList.contains('on')) return;
+    mo.disconnect(); keep = null; document.title = t0;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  });
+  mo.observe(sheet, { attributes: true, attributeFilter: ['class'] }); keep = mo;
+}
+S.open = function (D) {
+  css();
+  const c = fromReport(D), lk = c ? link(c) : PRO.SHARE_URL, ttl = c ? title(c) : 'Discern GTO', tok = ++openTok, sheet = document.getElementById('sheet');
+  const head = '<h3>分享成绩<button data-close>关闭</button></h3>';
+  PRO.sheet(head + '<div class="spin"></div>');
+  if (c) keepOnPage(ttl, lk);
+  const live = function () { return tok === openTok && sheet.classList.contains('on'); };
+  const draw = function (url) {
+    if (!live()) return;
+    const file = url ? fileOf(url) : null, send = canSend(file);
+    PRO.sheet(head + (url ? '<img class="postimg shimg" alt="检测海报"><p class="fine">' + (TOUCH ? '长按图片，保存后发朋友圈或发给好友' : '右键点击图片，另存为') + '</p>'
+                          : '<p>当前浏览器不支持生成海报，但可以复制链接发给朋友。</p>') +
+      '<div class="shbtns' + (send ? ' two' : '') + '">' + (send ? '<button type="button" class="pri" id="shSend">发给好友</button>' : '') +
+      '<button type="button" id="shCopy"' + (send ? '' : ' class="pri"') + '>复制成绩链接</button></div>' +
+      '<p class="fine" id="shMsg"></p>' +
+      '<p class="fine">朋友点开链接，只会看到分数、动物和各项能力，不含牌局明细。</p>' +
+      (WX && c ? '<p class="fine">在微信里也可以点右上角「···」，把本页发给好友或朋友圈。</p>' : ''));
+    if (url) $('#sheetBox .shimg').src = url;
+    const msg = function (t) { const m = $('#shMsg'); if (m) m.textContent = t; };
+    const cp = $('#shCopy'), sd = $('#shSend');
+    cp.onclick = function () {
+      copyText(lk).then(function (ok) {
+        if (!ok) {                                            // 浏览器不让写剪贴板：把链接摆出来，长按复制
+          if (!$('#sheetBox .shlink')) { const i = document.createElement('input'); i.className = 'shlink'; i.readOnly = true; i.value = lk; i.onfocus = function () { i.select(); }; cp.parentNode.insertAdjacentElement('afterend', i); }
+          msg('没能自动复制，长按下面的链接复制。'); return;
+        }
+        const t = cp.textContent; cp.textContent = '已复制'; setTimeout(function () { if (cp.isConnected) cp.textContent = t; }, 1600);
+      });
+    };
+    if (sd) sd.onclick = function () {
+      navigator.share({ files: [file], title: ttl, text: ttl + '\n' + lk }).catch(function (e) { if (!e || e.name !== 'AbortError') msg('这个浏览器没能打开系统分享，请长按图片保存，或复制链接。'); });
+    };
+  };
+  PRO.poster(D).then(draw, function () { draw(null); });
+};
+
+/* ---------------------------------------------------------------- 朋友点开链接：落地成绩卡 */
+let pending = fromHash(location.hash), landEl = null;
+function landClose(after) {
+  if (landEl) landEl.remove(); landEl = null; document.removeEventListener('keydown', landKey);
+  try { if (/^#s=\d/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  if (after) after();
+}
+let landAfter = null;
+function landKey(e) { if (e.key === 'Escape') landClose(landAfter); }
+function cardHtml(c) {
+  const rows = c.dims.filter(function (d) { return d.v != null; });
+  return '<div class="sl-box"><div class="sl-card">' +
+    '<span class="sl-brand">DISCERN GTO</span><span class="sl-from">朋友的成绩 · ' + c.n + ' 手</span>' +
+    '<span class="sl-pic">' + (c.animal ? PRO.aimg(c.animal.key) : (PRO.BRAND && PRO.BRAND.m ? '<img class="aimg" alt="" src="' + PRO.BRAND.m + '">' : '')) + '</span>' +
+    (c.animal ? '<b class="sl-name">' + PRO.esc(c.animal.zh) + '</b><span class="sl-line">' + PRO.esc(c.animal.line) + '</span>' : '') +
+    '<span class="sl-score"><b style="color:' + c.rank.c + '">' + c.s + '</b><i>/100</i></span>' +
+    '<span class="sl-rank" style="color:' + c.rank.c + '">' + PRO.esc(c.rank.zh) + '</span>' +
+    (c.range ? '<span class="sl-range">真实水平八成在 ' + c.lo + '–' + c.hi + '</span>' : '') +
+    (rows.length ? '<div class="sl-dims"><div class="sl-dh"><b>' + (rows.length === 4 ? '四项能力' : rows.length === 5 ? '五项能力' : '各项能力') + '</b><small>80 分左右是电脑常客的水平</small></div>' +
+      rows.map(function (d) { return '<div class="sl-d"><span>' + PRO.esc(d.zh) + '</span><i><u style="width:' + d.v + '%;background:' + dimColor(d.v) + '"></u></i><b class="num" style="color:' + dimColor(d.v) + '">' + d.v + '</b></div>'; }).join('') + '</div>' : '') +
+    '<button type="button" class="sl-go">我也测一测</button><span class="sl-fine">打 ' + PRO.TOTAL + ' 手，测出你的分数和牌手动物</span></div>' +
+    '<button type="button" class="sl-x" aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
+}
+/* go(): 点了「我也测一测」；after(): 叉掉了。返回 true 表示卡正开着，调用方要把自己的弹窗压后 */
+function landing(c, go, after) {
+  if (landEl) return true;
+  css(); landAfter = after || null;
+  landEl = document.createElement('div'); landEl.id = 'shareLanding'; landEl.setAttribute('role', 'dialog'); landEl.setAttribute('aria-modal', 'true'); landEl.setAttribute('aria-label', '朋友的成绩');
+  landEl.innerHTML = cardHtml(c); document.body.appendChild(landEl);
+  landEl.querySelector('.sl-go').onclick = function () { landClose(go); };
+  landEl.querySelector('.sl-x').onclick = function () { landClose(after); };
+  document.addEventListener('keydown', landKey);
+  return true;
+}
+function idle() { const st = $('#start'), sh = $('#sheet'); return !window.PK_DEMO && st && st.classList.contains('on') && !(sh && sh.classList.contains('on')); }
+/* 开应用时先弹朋友的成绩卡，再轮到宣传海报和签到 */
+if (PRO.PROMO && PRO.PROMO.show) {
+  const orig = PRO.PROMO.show;
+  PRO.PROMO.show = function (go, after) {
+    if (landEl) return true;
+    if (pending && idle()) { const c = pending; pending = null; return landing(c, go, after); }
+    return orig.call(PRO.PROMO, go, after);
+  };
+}
+window.addEventListener('hashchange', function () {            // 应用开着的时候又点了一个成绩链接
+  const c = fromHash(location.hash);
+  if (c && idle() && !landEl) landing(c, function () { if (PRO.goTab) PRO.goTab('test'); }, null);
+});
+
+S.KEYS = KEYS; S.ZH = ZH; S.MAX_RANGE = MAX_RANGE; S.normalize = normalize; S.fromReport = fromReport; S.fromHash = fromHash; S.toHash = toHash; S.link = link; S.title = title; S.landing = landing;
+})();
+
+;
 /* pro/app.js */
 /* pro/app.js — the paid edition: unlock, one 50-hand test, the report, the poster, the gallery.
  * The table code follows ui.js (hand flow, rendering, background analysis) without its options, portal and history. */
@@ -10275,6 +10502,7 @@ function openReport(D, fresh) {
   $('#rGal').onclick = function () { const y = $('#report').scrollTop; openGallery('a', function () { openReport(D, null); $('#report').scrollTop = y; }); };
   const g2 = $('#rGal2'); if (g2) g2.onclick = $('#rGal').onclick;
   $('#rPoster').onclick = function () {
+    if (PRO.SHARE) { PRO.SHARE.open(D); return; }          // pro/share.js: the poster, the system share sheet and a link to the score card; the code below is the fallback
     PRO.sheet('<h3>分享海报<button data-close>关闭</button></h3><div class="spin"></div>');
     PRO.poster(D).then(function (url) {
       PRO.sheet('<h3>分享海报<button data-close>关闭</button></h3><img class="postimg" alt="检测海报"><p class="fine">' + (TOUCH ? '长按图片，保存或分享' : '右键点击图片，另存为') + '</p>');
