@@ -8765,6 +8765,179 @@ PRO.LEARN = [
   ['i10', '按筹码算是赚的跟注，按奖励算可能是亏的。', T, [F], '这正是泡沫期要收紧跟注的原因。', 'psicm', '']
 ] }
 ];
+/* ---------------------------------------------------------------- the advanced track: same rule, one published point per question */
+const G = 'https://blog.gtowizard.com/', PN = 'https://www.pokernews.com/', PL = 'https://www.pokerlistings.com/', WP = 'https://en.wikipedia.org/wiki/', DC = 'https://www.deucescracked.com/blog/';
+Object.assign(PRO.LEARN_SRC, {
+  gmdf: ['MDF & Alpha', 'Tombos21，GTO Wizard Blog', G + 'mdf-alpha/'],
+  dcmdf: ['Minimum Defense Frequency in Poker', 'DeucesCracked 编辑部', DC + 'poker-minimum-defense-frequency-mdf-explained-2026'],
+  ptmdf: ['Introduction to minimum defense frequency', 'Poker Trainer', 'https://pokertrainer.se/introduction-to-minimum-defense-frequency/'],
+  geqr: ['Equity Realization', 'Andrew Brokos，GTO Wizard Blog', G + 'equity-realization/'],
+  pseqr: ['Which hands over or under realise equity?', 'Barry Carter，PokerStrategy.com', 'https://www.pokerstrategy.com/news/content/Which-hands-over-or-under-realise-equity_131327/'],
+  gblk: ['Understanding Blockers in Poker', 'GTO Wizard Blog', G + 'understanding-blockers-in-poker/'],
+  pna5: ['Why Do the Pros Love Ace-Five Suited?', 'Calum Grant / GTO Wizard，PokerNews', PN + 'strategy/why-do-the-pros-love-ace-five-suited-47439.htm'],
+  pn3b: ['Polarized or Linear? The Three-Betting Decision', 'Jonathan Little，PokerNews', PN + 'strategy/the-three-betting-decision-most-players-never-make-52292.htm'],
+  dcpol: ['Polarized vs Merged Ranges in Poker', 'DeucesCracked 编辑部', DC + 'polarized-vs-merged-ranges-poker-betting-guide-2026'],
+  gcbet: ['The Mechanics of C-Bet Sizing', 'Barry Carter，GTO Wizard Blog', G + 'the-mechanics-of-c-bet-sizing/'],
+  griv: ['Principles of River Play', 'Andrew Brokos，GTO Wizard Blog', G + 'principles-of-river-play/'],
+  pnob: ['Overbetting the River Against Capped Ranges', 'Carlos Welch，PokerNews', PN + 'strategy/overbetting-the-river-against-capped-ranges-29141.htm'],
+  wmix: ['Strategy (game theory)：Mixed strategy', 'Wikipedia（CC BY-SA）', WP + 'Strategy_(game_theory)'],
+  wblf: ['Bluff (poker)', 'Wikipedia（CC BY-SA）', WP + 'Bluff_(poker)'],
+  wcr: ['Check-raise', 'Wikipedia（CC BY-SA）', WP + 'Check-raise'],
+  wslow: ['Slow play', 'Wikipedia（CC BY-SA）', WP + 'Slow_play'],
+  pnsq: ['10 More Hold\u2019em Tips: Making the Squeeze Play', 'PokerNews 编辑部', PN + 'strategy/10-more-hold-em-tips-making-the-squeeze-play-25501.htm'],
+  plsq: ['10 Essential Moves: The Squeeze Play', 'Arved Klöhn，PokerListings', PL + '10-essential-texas-hold-em-moves-the-squeeze-play'],
+  pnfl: ['10 More Hold\u2019em Tips: The Float Play', 'PokerNews 编辑部', PN + 'strategy/10-more-hold-em-tips-the-float-play-25532.htm'],
+  plfl: ['Floating the Flop', 'Arved Klöhn，PokerListings', PL + 'poker-strategies/texas-holdem/10-more-essential-holdem-moves-floating-the-flop'],
+  pnlr: ['Should You Ever Limp-Reraise?', 'PokerNews 编辑部', PN + 'strategy/10-more-hold-em-tips-should-you-ever-limp-reraise-25574.htm'],
+  pllr: ['The Limp Re-Raise', 'Arved Klöhn，PokerListings', PL + '10-more-essential-hold-em-moves-the-limp-re-raise'],
+  pnlp: ['A Preflop Question: Is Limping Lame?', 'Steve Selbrede，PokerNews', PN + 'strategy/a-preflop-question-is-limping-lame-27755.htm'],
+  pnls: ['Three Ways to Respond Versus a Table Full of Limpers', 'Avery Wilson，PokerNews', PN + 'strategy/three-ways-to-respond-versus-a-table-full-of-limpers-26839.htm'],
+  pnspr: ['Stack-to-Pot Ratio (SPR)', 'PokerNews 术语表', PN + 'pokerterms/stack-to-pot-ratio.htm'],
+  dcspr: ['Poker SPR Guide', 'Scott Jones，DeucesCracked', DC + 'poker-spr-stack-to-pot-ratio-strategy-guide-2026']
+});
+const Q = (id, q, right, wrong, why, src) => [id, q, right, wrong, why, src, ''];
+const adv = (t, note, q) => PRO.LEARN.push({ t: t, note: note, adv: 1, q: q });
+
+adv('赔率与诈唬盈亏点', '“纯诈唬”指被跟注就必输的下注。', [
+  Q('od1', '底池 100，对手下注 75。你跟注至少要有多少胜率才不亏？', '30%', ['25%', '37.5%', '43%'], '75 ÷（100 + 75 + 75）= 30%。', 'wpo'),
+  Q('od2', '底池 100，对手只下注 25。跟注至少需要多少胜率？', '16.7%', ['20%', '25%', '12.5%'], '25 ÷（100 + 25 + 25）≈ 16.7%。', 'wpo'),
+  Q('od3', '纯诈唬下半个底池，对手至少弃牌多少你才不亏？', '33.3%', ['25%', '50%', '66.7%'], '下注 ÷（底池 + 下注）= 50 ÷ 150。', 'dcmdf'),
+  Q('od4', '纯诈唬下 1.25 倍底池的超池注，盈亏点弃牌率是多少？', '55.6%', ['44.4%', '50%', '62.5%'], '125 ÷（100 + 125）≈ 55.6%。', 'gmdf'),
+  Q('od5', '底池 100，你超池下注 125 纯诈唬，对手跟注 40%。这次下注的期望是多少？', '+10', ['-10', '+25', '0'], '60% × 100 − 40% × 125 = +10：对手弃得比盈亏点多。', 'gmdf'),
+  Q('od6', '底池 100，对手下注 60，你纯诈唬加注到 200。对手弃牌多少你才不亏？', '55.6%', ['37.5%', '50%', '66.7%'], '冒 200 赢 160：200 ÷ 360 ≈ 55.6%。', 'gmdf'),
+  Q('od7', '算加注诈唬的盈亏点，通用的算法是？', '冒的钱 ÷（冒的钱 + 能赢的钱）', ['加注额 ÷ 原底池', '对手下注额 ÷ 底池', '固定按 50%'], '“下注 ÷（底池 + 下注）”只适用于第一次下注。', 'gmdf'),
+  Q('od8', '河牌下 1 个底池，对手只剩抓诈唬牌。平衡的下注范围里，价值与诈唬约为？', '2 : 1', ['1 : 1', '3 : 1', '4 : 1'], '对手跟注要赢 1/3，所以诈唬占三分之一。', 'dcpol'),
+  Q('od9', '同样的河牌局面，下半个底池。价值与诈唬约为？', '3 : 1', ['1 : 1', '2 : 1', '5 : 1'], '对手跟注要赢 25%，所以诈唬占四分之一。', 'dcpol'),
+  Q('od10', '河牌下 75% 底池，平衡范围里诈唬最多约占下注组合的？', '30%', ['20%', '43%', '50%'], '占比等于对手跟注所需胜率：75 ÷ 250。', 'dcpol'),
+  Q('od11', '河牌下注越大，平衡范围里诈唬的占比应当？', '越高', ['越低', '不变', '与尺度无关'], '注越大，对手需要的胜率越高，可以配的诈唬也越多。', 'dcpol')
+]);
+
+adv('防守频率（MDF）', 'MDF 是理论基准，前提是对手的诈唬牌完全没有胜率。', [
+  Q('df1', '最小防守频率（MDF）指什么？', '面对下注至少继续多少，对手才不能用任意牌诈唬获利', ['自己下注的频率', '摊牌能赢的概率', '拿到强牌的频率'], '继续得比它少，对手拿任何两张下注都赚钱。', 'gmdf'),
+  Q('df2', 'MDF 的公式是？', '底池 ÷（底池 + 下注额）', ['下注额 ÷（底池 + 下注额）', '下注额 ÷ 底池', '跟注额 ÷ 最终底池'], '下注额 ÷（底池 + 下注额）是对手的诈唬盈亏点。', 'gmdf'),
+  Q('df3', '对手下注 1/3 底池，MDF 是多少？', '75%', ['67%', '80%', '33%'], '3 ÷ 4 = 75%。', 'dcmdf'),
+  Q('df4', '对手下注半个底池，MDF 是多少？', '66.7%', ['50%', '75%', '33.3%'], '100 ÷ 150。', 'dcmdf'),
+  Q('df5', '对手下注 2 倍底池，MDF 是多少？', '33.3%', ['50%', '40%', '25%'], '100 ÷ 300。', 'dcmdf'),
+  Q('df6', 'MDF 和对手的诈唬盈亏点（alpha）是什么关系？', '两者相加等于 100%', ['两者永远相等', '两者相乘等于 100%', '没有关系'], 'MDF = 1 − alpha。', 'gmdf'),
+  Q('df7', '面对下注时的加注，算不算在防守频率里？', '算', ['不算', '只有全下算', '只在翻前算'], '加注也是继续玩下去。', 'dcmdf'),
+  Q('df8', 'MDF 假设对手的诈唬牌没有任何胜率。', T, [F], '诈唬牌有胜率时，MDF 就不再精确。', 'gmdf'),
+  Q('df9', '对手河牌拿来诈唬的牌，过牌本来也能赢一部分。比起 MDF，你应当？', '跟得更少', ['跟得更多', '完全按 MDF', '一律加注'], '他为诈唬放弃了摊牌机会，要你弃得更多才划算，你可以多弃一些。', 'gmdf'),
+  Q('df10', '对手这种下注几乎全是价值牌。合理的调整是？', '弃得比 MDF 多', ['严格按 MDF 跟', '跟得更宽', '一律全下'], 'MDF 防的是诈唬；他不诈唬，就不用守那么宽。', 'gmdf'),
+  Q('df11', 'MDF 的假设在哪条街最接近成立？', '河牌', ['翻前', '翻牌', '转牌'], '河牌之后没有牌可发，诈唬牌无法再改进。', 'ptmdf')
+]);
+
+adv('权益兑现率（EQR）', '权益就是胜率；兑现率说的是这份胜率最后能拿回多少。', [
+  Q('eq1', '权益兑现率（EQR）是怎么定义的？', '实际期望占底池的比例 ÷ 原始胜率', ['胜率 × 底池赔率', '补牌数 × 4', '下注次数 ÷ 手数'], '同样的胜率，打得好坏和位置会决定实际拿到多少。', 'geqr'),
+  Q('eq2', '底池 10BB，你胜率 40%，兑现率 80%。期望是多少？', '3.2BB', ['4BB', '5BB', '3.6BB'], '40% × 80% × 10 = 3.2。', 'geqr'),
+  Q('eq3', '底池 100，你胜率 40%，实际期望 30。兑现率是多少？', '75%', ['133%', '70%', '30%'], '30 ÷ 40 = 75%。', 'geqr'),
+  Q('eq4', '某手牌兑现率 120%，意思是？', '拿到的比原始胜率对应的份额多', ['胜率是 120%', '这手牌必胜', '只能下注不能过牌'], '高于 100% 叫超额兑现。', 'geqr'),
+  Q('eq5', '同一手牌，没有位置时兑现率通常会？', '更低', ['更高', '一样', '翻倍'], '先行动的人掌握的信息少，最后一个决定权在对手。', 'geqr'),
+  Q('eq6', 'K♦Q♦ 和 KQo 相比，兑现率通常？', 'K♦Q♦ 更高', ['KQo 更高', '两者一样', '只在翻前不同'], '同花能做成更强的牌，也更容易继续打。', 'pseqr'),
+  Q('eq7', '你持 AA（胜率 88%），底池 100，下注后对手弃牌。你拿到的相当于自己权益的？', '约 114%', ['88%', '100%', '约 186%'], '拿走 100，而原本的份额是 88：100 ÷ 88。', 'geqr'),
+  Q('eq8', '哪类牌最容易大幅兑现不足？', '中等强度的牌', ['坚果牌', '最强的对子', '同花强听牌'], '中等牌常被下注逼走，又很难做成大牌。', 'geqr'),
+  Q('eq9', '胜率相同的两手牌，期望一定相同。', F, [T], '兑现率不同，期望就不同。', 'geqr')
+]);
+
+adv('范围：极化、线性、封顶', '范围指一个人在当前行动线下可能拿着的全部手牌。', [
+  Q('rg1', '极化范围是什么样的？', '很强的牌加诈唬，中等牌很少', ['几乎全是中等牌', '所有起手牌', '只有坚果牌'], '两头有，中间少。', 'dcpol'),
+  Q('rg2', '线性（合并）的 3bet 范围是怎么构成的？', '最好的牌加上不错的牌，从上往下取', ['最强的牌加最弱的垃圾牌', '只取对子', '随机挑选'], '中间没有空档。', 'pn3b'),
+  Q('rg3', '按 Jonathan Little 的讲法，极化 3bet 里的诈唬牌应取自？', '刚好排在跟注范围之下的牌', ['AJo、KJs 这类中等牌', '最差的垃圾牌', '超强对子'], '中等牌留着跟注，比拿去诈唬更值。', 'pn3b'),
+  Q('rg4', '按 Jonathan Little 的建议，翻后会没有位置（尤其在盲位）时，3bet 更倾向？', '线性范围', ['极化范围', '只拿诈唬牌', '从不 3bet'], '没位置时不想让中等牌带进一个难打的跟注底池。', 'pn3b'),
+  Q('rg5', '对手的范围“封顶”是什么意思？', '几乎拿不到最强的那几类牌', ['只剩坚果牌', '范围特别宽', '下注额有上限'], '他的行动线排除了大牌。', 'pnob'),
+  Q('rg6', '什么时候最适合河牌超池下注？', '对手范围封顶，而你能有坚果牌', ['对手坚果很多', '你只有中等牌想看摊牌', '多人底池里什么都没有'], '对手接不住大注，你再配上合适的诈唬。', 'pnob'),
+  Q('rg7', '按 GTO Wizard 的归纳，范围优势主要影响什么？', '下注频率', ['下注尺度', '座位顺序', '补牌数量'], '整体胜率占优，可以更常下注。', 'gcbet'),
+  Q('rg8', '坚果优势主要影响什么？', '下注尺度', ['下注频率', '翻前座次', '盲注级别'], '最强牌占优，才敢下得大。', 'gcbet'),
+  Q('rg9', '你的下注范围里混进很多中等牌，整体尺度应当？', '下调', ['上调', '不变', '改成全下'], '中等牌下大注会很难受，连带强牌也只能用小一点的尺度。', 'gcbet'),
+  Q('rg10', '面对平衡的极化下注，中等强度的抓诈唬牌通常？', '跟和弃的期望差不多', ['一定要跟', '一定要弃', '应该加注'], '所以“他可能在诈唬”本身不算跟注理由。', 'griv')
+]);
+
+adv('下注尺度与河牌', '以下按理论打法；面对打法有明显漏洞的人可以偏离。', [
+  Q('bt1', '河牌你下注后对手只能跟或弃。要算价值下注，被跟时赢的概率要？', '超过 50%', ['超过 33%', '超过 75%', '只要大于 0'], '被跟时输多赢少，这一注就是在送钱。', 'griv'),
+  Q('bt2', '合并范围（大量“不错但非顶级”的牌）通常配什么尺度？', '较小的注', ['超池', '全下', '越大越好'], '小注让更多差牌能跟。', 'dcpol'),
+  Q('bt3', '极化范围通常配什么尺度？', '较大的注', ['最小下注', '固定 1/4 底池', '只过牌'], '强牌要价值，诈唬要弃牌率。', 'dcpol'),
+  Q('bt4', '按 GTO Wizard 的归纳，牌面极干或极湿时，持续下注尺度比中等湿润面？', '更小', ['更大', '一样', '一律超池'], '坚果优势在中等湿润面最明显，尺度也最大。', 'gcbet'),
+  Q('bt5', '没有位置时下一个很小的“阻挡注”，目的之一是？', '让对手难以下更大的注', ['让对手把所有牌都弃掉', '减少抽水', '提高自己的胜率'], '范围构造得当时，小注可以压住对手的大注。', 'griv'),
+  Q('bt6', '拿着坚果牌却下小注，合理的理由是？', '引对手加注全下', ['怕自己输', '规则限制', '让对手免费看牌'], '这是“不用最大尺度”的几个例外之一。', 'griv'),
+  Q('bt7', '“对手可能在诈唬”单凭这一点就足以跟注。', F, [T], '面对平衡的下注，还要看你的牌挡住了什么。', 'griv'),
+  Q('bt8', 'GTO Wizard 的一个河牌例子（85% 底池）里，大盲挑抓诈唬牌更看重什么？', '阻断牌效应', ['牌力排名', '花色颜色', '座位号'], '几手抓诈唬牌牌力相近时，挡住什么更要紧。', 'griv')
+]);
+
+adv('频率与混合策略', '均衡打法常常让同一手牌按一定比例做不同动作。', [
+  Q('mx1', '混合策略指什么？', '同一局面按概率分配几种动作', ['每次都做同一个动作', '随机下任意金额', '凭感觉决定'], '比例固定，单次结果随机。', 'wmix'),
+  Q('mx2', '均衡里某手牌有时跟、有时弃，说明两种动作的期望？', '相等', ['跟注更高', '弃牌更高', '无法比较'], '有一边更高，就应当一直选那一边。', 'wmix'),
+  Q('mx3', '底池 100，对手河牌下 100，其中三分之一是诈唬。你的牌只赢诈唬，跟注期望是？', '0', ['+33', '-33', '+100'], '1/3 × 200 − 2/3 × 100 = 0。', 'dcpol'),
+  Q('mx4', '同样下 100 进 100，但他的下注里只有 20% 是诈唬。跟注期望是？', '-40', ['0', '+40', '-20'], '20% × 200 − 80% × 100 = −40。', 'dcpol'),
+  Q('mx5', '同样下 100 进 100，他的下注里一半是诈唬。跟注期望是？', '+50', ['0', '-50', '+100'], '50% × 200 − 50% × 100 = +50。', 'dcpol'),
+  Q('mx6', '对手面对下注弃牌远多于 MDF。最赚钱的调整是？', '多诈唬', ['少诈唬', '维持原样', '只打价值牌'], '他弃得超过盈亏点，每次诈唬都在赚。', 'gmdf'),
+  Q('mx7', '对手按均衡防守时，河牌的纯诈唬牌下注和放弃，期望大致相同。', T, [F], '按这个比例诈唬，是为了让对手占不到便宜。', 'wblf')
+]);
+
+adv('阻断牌', '你看得见的牌，对手就拿不到。', [
+  Q('bk1', '阻断牌（blocker）指什么？', '你看得见的牌减少了对手某些组合', ['阻止对手下注的小注', '一定赢的牌', '已经弃掉的底牌'], '也叫移牌效应。', 'gblk'),
+  Q('bk2', 'AK 一共 16 个组合。你手里有一张 A，对手的 AK 还剩几个？', '12', ['16', '8', '9'], '3 张 A × 4 张 K。', 'gblk'),
+  Q('bk3', '你手里有一张 A，对手能拿到 AA 的组合有几个？', '3', ['6', '4', '1'], '剩 3 张 A，两两组合是 3。', 'gblk'),
+  Q('bk4', '公共牌有一张 A 和一张 K，你手里没有 A、K。对手的 AK 还有几个组合？', '9', ['16', '12', '6'], '3 张 A × 3 张 K。', 'gblk'),
+  Q('bk5', '65 同花一共 4 个组合。你手里有一张 5，对手最多还剩几个？', '3', ['4', '2', '1'], '你那张 5 的花色对应的组合没了。', 'pna5'),
+  Q('bk6', '阻断效应什么时候影响最大？', '对手范围很窄时', ['对手范围极宽时', '翻前发牌时', '人数很多的底池'], '可选组合少，少掉几个就很要紧。', 'gblk'),
+  Q('bk7', '河牌抓诈唬时，理想的手牌应当？', '挡住他的价值牌，不挡他的诈唬牌', ['挡住他的诈唬牌', '两类都挡', '什么都不挡最好'], '这样他是诈唬的比例就升高了。', 'gblk'),
+  Q('bk8', '河牌挑牌去诈唬时，理想的手牌应当？', '挡住他会跟注的牌', ['挡住他会弃的牌', '任意牌都一样', '挡住自己的价值牌'], '他能跟的组合少了，弃牌率就高。', 'gblk')
+]);
+
+adv('位置', '按有盲注、有庄位按钮的德州扑克。', [
+  Q('ps1', '“有位置”是什么意思？', '在对手之后行动', ['在对手之前行动', '坐在庄位左边', '筹码比对手多'], '后行动的一方看得到对手先做了什么。', 'wpos'),
+  Q('ps2', '翻后如果按钮还在局内，他的行动顺序是？', '最后', ['最先', '第二', '由荷官指定'], '按钮是翻后最好的位置。', 'wpos'),
+  Q('ps3', '多人桌翻后，仍在局内的谁最先行动？', '从小盲起往左数，第一位还在局内的人', ['永远是枪口', '永远是按钮', '开池的人'], '小盲在局内时，就是小盲先行动。', 'wpos'),
+  Q('ps4', '长期平均来看，亏得最多的位置通常是？', '大盲', ['按钮', '关煞位', '枪口'], '每圈被迫投入一个大盲，翻后还常常没位置。', 'wpos'),
+  Q('ps5', '单挑时，翻前谁先行动？', '庄位（同时是小盲）', ['大盲', '轮流', '筹码多的人'], '单挑的庄家下小盲，翻前先行动。', 'tda'),
+  Q('ps6', '单挑时，翻牌以后谁后行动？', '庄位（同时是小盲）', ['大盲', '翻前加注的人', '筹码少的人'], '所以单挑的庄位翻后有位置。', 'tda'),
+  Q('ps7', '按钮开到 2.5BB，小盲弃牌。大盲只看赔率，跟注需要约多少胜率？', '27%', ['40%', '37.5%', '50%'], '补 1.5 争 5.5：1.5 ÷ 5.5 ≈ 27%。没位置的兑现率折扣要另外考虑。', 'wpo')
+]);
+
+adv('挤压（squeeze）', '前面一人开池、至少一人跟注，轮到你再加注。', [
+  Q('sq1', '哪种情况才叫挤压？', '有人开池、有人跟注后你再加注', ['开池后无人跟，你直接 3bet', '跛入后直接全下', '河牌下超池'], '夹在中间的人受两面压力。', 'pnsq'),
+  Q('sq2', '最适合挤压的开池者是？', '开得宽、面对再加注肯弃牌的人', ['只开超强牌的人', '从来不弃牌的人', '已经全下的人'], '开池者弃不掉，挤压就失去意义。', 'pnsq'),
+  Q('sq3', '中间的跟注者最好是什么情况？', '范围里没有什么超强牌', ['刚刚拿 AA 慢打', '从不弃牌', '身后全下了'], '强牌通常会自己加注，平跟多半是投机牌。', 'pnsq'),
+  Q('sq4', '在盲位挤压（翻后没位置），尺度应当？', '下得大', ['最小加注', '和开池一样大', '越小越好'], '下小了，等于给两个人很好的跟注赔率。', 'pnsq'),
+  Q('sq5', '挤压的首要目标是？', '让对手弃牌', ['便宜看翻牌', '做大多人底池', '试探对手底牌'], '尺度和选位都围绕弃牌率。', 'pnsq'),
+  Q('sq6', '挤压时，身后还没行动的人越少越好。', T, [F], '人越少，撞上强牌的可能越小。', 'plsq'),
+  Q('sq7', '你刚挤压过一次，紧接着又来一次，效果通常？', '变差', ['更好', '一样', '必定成功'], '对手会怀疑你的牌，更愿意反击。', 'pnsq'),
+  Q('sq8', '开池者弃牌 60%，跟注者弃牌 70%，两者独立。两人都弃的概率是？', '42%', ['65%', '70%', '60%'], '0.6 × 0.7 = 0.42。多一个人，弃牌率就打折。', 'pnsq'),
+  Q('sq9', '盲注 0.5/1，一人开到 3、一人跟，你在按钮挤到 13。不计被跟后的胜率，两人都弃多少次才不亏？', '约 63%', ['50%', '约 37%', '75%'], '冒 13 赢 7.5：13 ÷ 20.5 ≈ 63%。', 'gmdf')
+]);
+
+adv('跛入与跛入再加注', '跛入（limp）指翻前只跟大盲。', [
+  Q('lp1', '跛入再加注（limp-reraise）是什么？', '先跛入，被加注后再加注', ['翻后先过牌再加注', '跟注开池后再跟注', '直接开池加注'], '两步都发生在翻前。', 'pllr'),
+  Q('lp2', '跛入再加注最常见的用法是？', '前位拿超强牌', ['按钮拿垃圾牌', '大盲拿任意牌', '河牌用诈唬牌'], '指望后面有人加注。', 'pnlr'),
+  Q('lp3', '只用超强牌做跛入再加注，问题是？', '等于告诉别人你的牌', ['没有任何问题', '违反规则', '底池赔率变差'], '留心的对手会直接弃掉。', 'pnlr'),
+  Q('lp4', '后位为什么不太推荐跛入再加注？', '身后能加注的人太少', ['规则不允许', '抽水更高', '牌更差'], '没人加注，强牌就只赢个小底池或多人看翻牌。', 'pnlr'),
+  Q('lp5', '常用的隔离尺度：标准开池 3BB，前面有两个跛入者，加到多少？', '5BB', ['3BB', '4BB', '8BB'], '每多一个跛入者加 1BB。', 'pnls'),
+  Q('lp6', '拿强牌面对好几个跛入者加注，目的是？', '隔离到尽量少的对手', ['让大家一起看翻牌', '省筹码', '展示牌力'], '强对子在单挑里更好打。', 'pnls'),
+  Q('lp7', '你身后 5 人，每人加注概率 6%（独立）。你跛入后没人加注的概率约？', '73%', ['94%', '50%', '30%'], '0.94 的 5 次方 ≈ 0.73。', 'pnlp'),
+  Q('lp8', 'PokerNews 引用一份线上强手数据：率先跛入整体上会？', '拉低收益', ['提高收益', '没有影响', '只在按钮位赚钱'], '该数据来自线上小级别现金桌。', 'pnlp')
+]);
+
+adv('浮跟、过牌加注、慢打、半诈唬', '几种常见的翻后打法。', [
+  Q('ft1', '浮跟（float）是什么？', '翻后拿弱牌跟注，准备后面街再诈唬', ['拿强牌慢打', '翻前跛入', '过牌后弃牌'], '这一跟买的是后面下注的机会。', 'pnfl'),
+  Q('ft2', '哪种条件最适合浮跟？', '你有位置，对手翻后肯弃牌', ['没位置对上跟注站', '多人底池对上爱加注的人', '任何时候都适合'], '后面要靠他弃牌赚钱。', 'pnfl'),
+  Q('ft3', '对跟注站（什么都跟的人）浮跟，好不好？', '不好', ['很好', '和对别人一样', '只要下得小就好'], '他不弃牌，后续诈唬没有收益。', 'plfl'),
+  Q('ft4', '过牌加注指什么？', '先过牌，对手下注后再加注', ['下注后被加注再跟注', '过牌后弃牌', '翻前直接加注'], '要分两步完成。', 'wcr'),
+  Q('ft5', '慢打（slow play）指什么？', '拿强牌却打得很弱', ['拿弱牌打得很凶', '故意拖延时间', '每手都过牌'], '目的是留住对手。', 'wslow'),
+  Q('ft6', '按 Sklansky，慢打的前提之一是？', '你的牌非常强', ['你的牌中等偏弱', '底池已经很大', '对手很容易反超'], '牌不够强，免费牌会害到自己。', 'wslow'),
+  Q('ft7', '底池已经很大时，按 Sklansky 的条件，还适合慢打吗？', '不适合', ['更适合', '和底池无关', '必须慢打'], '大底池应优先把它拿下。', 'wslow'),
+  Q('ft8', '总爱慢打设陷阱，会带来什么代价？', '你的诈唬更难让人相信', ['每手少发一张牌', '底池赔率变差', '不能再加注'], '对手不再把你的示弱和强势当真。', 'wslow'),
+  Q('ft9', '半诈唬指什么？', '现在多半落后、但有机会改进时下注', ['毫无机会时下注', '拿坚果时下注', '下半个底池的注'], '既可能当场赢下，也可能后面成牌。', 'wblf')
+]);
+
+adv('筹码底池比（SPR）', 'SPR 按翻牌圈开始时的底池和有效后手计算。', [
+  Q('sp1', 'SPR 的算法是？', '有效后手 ÷ 底池', ['底池 ÷ 有效后手', '两人筹码之和 ÷ 底池', '下注额 ÷ 底池'], '有效后手取双方较少的一方。', 'pnspr'),
+  Q('sp2', '底池 100，两人后手分别是 150 和 200。SPR 是？', '1.5', ['2', '3.5', '0.67'], '150 ÷ 100。', 'pnspr'),
+  Q('sp3', '各 100BB。按钮开 2.5BB，大盲跟，小盲弃。翻牌 SPR 约？', '18', ['40', '9', '4'], '97.5 ÷ 5.5 ≈ 17.7。', 'pnspr'),
+  Q('sp4', '各 100BB。按钮开 2.5BB，大盲 3bet 到 11BB，按钮跟，小盲弃。翻牌 SPR 约？', '4', ['18', '9', '1.5'], '89 ÷ 22.5 ≈ 4。', 'dcspr'),
+  Q('sp5', '翻前 3bet 被跟，翻牌 SPR 会比单次加注底池？', '更低', ['更高', '一样', '变成 0'], '底池大了、后手少了。', 'dcspr'),
+  Q('sp6', 'SPR 很低（比如 2）时，拿顶对强踢脚通常？', '更愿意打光', ['应当一律弃牌', '只能过牌', '和深码处理一样'], '后手浅，顶对已经够强，后面能多输的筹码有限。', 'dcspr'),
+  Q('sp7', 'SPR 很高时，哪类牌相对更值钱？', '能做成坚果的投机牌', ['单张高牌', '弱踢脚的一对', '任意两张'], '深码时成了大牌能赢很多。', 'dcspr'),
+  Q('sp8', 'SPR 为 2，翻牌下一个底池注被跟注。转牌 SPR 约？', '0.33', ['1', '2', '0.5'], '后手只剩原底池的 1 倍，底池变成 3 倍。', 'pnspr')
+]);
 })();
 
 ;
@@ -8788,6 +8961,7 @@ css.textContent = '.lr-top{display:flex;align-items:center;gap:16px}.lr-flame{wi
   '.lr-n{font:700 52px/1 var(--num);color:var(--ink)}.lr-n small{font:600 15px/1 inherit;margin-left:6px;color:var(--mut)}.lr-say{margin:6px 0 0;font-size:14px;color:var(--mut)}' +
   '.lr-week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:14px 0 0;text-align:center;font-size:12px;color:var(--mut)}.lr-week i{display:flex;align-items:center;justify-content:center;width:30px;height:30px;margin:0 auto 4px;border-radius:50%;border:1px solid var(--line);font-style:normal}.lr-week i.on{background:#f08a2c;border-color:#f08a2c;color:#1c1005;font-weight:800}.lr-week .now i{box-shadow:0 0 0 2px var(--brass)}' +
   '.lr-unit{margin:22px 0 6px;padding:14px 16px;border-radius:16px;background:var(--panel2);border:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}.lr-unit b{font-size:17px;color:var(--brass)}.lr-unit span{font:700 18px/1 var(--num);color:var(--mut)}.lr-note{margin:4px 2px 0;font-size:12.5px;color:var(--mut)}' +
+  '.lr-track{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0 0}.lr-track button{min-height:56px;font-size:17px;font-weight:800;line-height:1.3}.lr-track button small{display:block;font-size:12px;font-weight:600;color:var(--mut)}.lr-track button[aria-pressed=true]{border-color:var(--brass);box-shadow:inset 0 0 0 1px var(--brass);color:var(--brass)}' +
   '.lr-path{display:flex;flex-direction:column;align-items:center;gap:14px;padding:12px 0 4px}.lr-path button{width:68px;height:62px;min-height:62px;border-radius:50%;padding:0;font-size:24px;font-weight:800;border:0;background:var(--panel2);color:var(--mut);box-shadow:0 6px 0 rgba(0,0,0,.35)}' +
   '.lr-path button.done{background:var(--brass);color:#17140e}.lr-path button.next{background:var(--jade);color:#07190f;box-shadow:0 6px 0 rgba(0,0,0,.35),0 0 0 6px rgba(121,211,166,.22)}.lr-path button:disabled{opacity:.55}.lr-path button:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.35)}' +
   '.lr-bar{display:flex;align-items:center;gap:10px;margin:0 0 16px}.lr-bar button{min-width:44px;min-height:44px;padding:0;font-size:20px}.lr-bar u{flex:1;height:12px;border-radius:9px;background:var(--panel2);overflow:hidden;text-decoration:none}.lr-bar u i{display:block;height:100%;background:var(--jade);border-radius:9px;transition:width .35s}' +
@@ -8801,7 +8975,7 @@ document.head.appendChild(css);
 const flame = function (lit) {
   return '<svg class="lr-flame ' + (lit ? 'lit' : 'off') + '" viewBox="0 0 64 78" aria-hidden="true"><path class="o" d="M33 2c3 13 22 22 25 42 3 19-10 32-26 32S4 65 6 47c1-10 7-16 10-23 2 5 4 9 8 11C22 22 25 10 33 2z"/><path class="i" d="M33 36c4 8 13 12 13 23 0 9-6 14-14 14s-14-6-13-15c1-6 5-9 7-13 1 3 3 5 5 6-1-6 0-11 2-15z"/></svg>';
 };
-const load = function () { let v = null; try { v = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} v = v || {}; return { d: v.d || {}, done: v.done || [], w: (v.w || []).filter(function (id) { return BY[id]; }) }; };
+const load = function () { let v = null; try { v = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} v = v || {}; return { t: v.t === 'adv' ? 'adv' : 'base', d: v.d || {}, done: v.done || [], w: (v.w || []).filter(function (id) { return BY[id]; }) }; };
 const save = function (v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} };
 const dayKey = function (back) { const n = new Date(), d = new Date(n.getFullYear(), n.getMonth(), n.getDate() - (back || 0)); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 /* days in a row with a finished lesson; today still counts as open until it is over */
@@ -8811,14 +8985,22 @@ const shuffle = function (a) { a = a.slice(); for (let i = a.length - 1; i > 0; 
 /* ---------------------------------------------------------------- the path */
 let root = null;
 const isDone = function (v, L) { return v.done.indexOf(L.id) >= 0; };
-function nextLesson(v) { return LESSONS.filter(function (L) { return !isDone(v, L); })[0] || null; }
+const inTrack = function (v, u) { return !!u.adv === (v.t === 'adv'); };
+function nextLesson(v) { return LESSONS.filter(function (L) { return inTrack(v, PRO.LEARN[L.u]) && !isDone(v, L); })[0] || null; }
+function anyFive(v) { return shuffle(PRO.LEARN.filter(function (u) { return inTrack(v, u); }).reduce(function (a, u) { return a.concat(u.q); }, [])).slice(0, SIZE); }
+function track(v, t, name) {
+  const list = LESSONS.filter(function (L) { return !!PRO.LEARN[L.u].adv === (t === 'adv'); });
+  return '<button data-t="' + t + '" aria-pressed="' + (v.t === t) + '">' + name + '<small>' + list.filter(function (L) { return isDone(v, L); }).length + ' / ' + list.length + ' 课</small></button>';
+}
 function render(el) {
   root = el;
   const v = load(), today = v.d[dayKey(0)] || 0, n = streak(v), next = nextLesson(v), wd = ['日', '一', '二', '三', '四', '五', '六'];
   let week = ''; for (let k = 6; k >= 0; k--) { const on = v.d[dayKey(k)], d = new Date(); d.setDate(d.getDate() - k); week += '<span class="' + (k ? '' : 'now') + '"><i class="' + (on ? 'on' : '') + '">' + (on ? '✓' : '') + '</i>' + wd[d.getDay()] + '</span>'; }
   let h = '<section class="cardx"><div class="lr-top">' + flame(today > 0) + '<div><div class="lr-n">' + n + '<small>天连胜</small></div><p class="lr-say">' + (today ? '今天已点亮，学了 ' + today + ' 课' : '完成 1 课（5 题左右）点亮今天的火花') + '</p></div></div><div class="lr-week">' + week + '</div>' +
     '<button class="pri lr-go" data-start>' + (today ? '再学一课' : '开始今天的课') + '</button>' + (v.w.length ? '<button class="lr-go" data-review style="margin-top:8px">错题复习 · ' + v.w.length + ' 题</button>' : '') + '</section>';
+  h += '<div class="lr-track">' + track(v, 'base', '基础') + track(v, 'adv', '进阶') + '</div>';
   PRO.LEARN.forEach(function (u, ui) {
+    if (!inTrack(v, u)) return;
     const list = LESSONS.filter(function (L) { return L.u === ui; }), did = list.filter(function (L) { return isDone(v, L); }).length;
     let open = true;
     h += '<div class="lr-unit"><b>' + esc(u.t) + '</b><span>' + did + ' / ' + list.length + '</span></div>' + (u.note ? '<p class="lr-note">' + esc(u.note) + '</p>' : '') + '<div class="lr-path">' + list.map(function (L) {
@@ -8832,7 +9014,8 @@ function render(el) {
     const s = PRO.LEARN_SRC[k]; return '<li><a href="' + s[2] + '" target="_blank" rel="noopener">' + esc(s[0]) + '</a><br>' + esc(s[1]) + ' · ' + used[k] + ' 题</li>';
   }).join('') + '</ul></details>';
   el.innerHTML = h;
-  el.querySelector('[data-start]').onclick = function () { const L = nextLesson(load()); L ? lesson(L.q, L) : lesson(shuffle(Object.keys(BY)).slice(0, SIZE).map(function (k) { return BY[k]; })); };
+  el.querySelector('[data-start]').onclick = function () { const s = load(), L = nextLesson(s); L ? lesson(L.q, L) : lesson(anyFive(s)); };
+  el.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { const s = load(); s.t = b.dataset.t; save(s); render(el); }; });
   const rv = el.querySelector('[data-review]'); if (rv) rv.onclick = function () { lesson(shuffle(load().w).slice(0, SIZE).map(function (k) { return BY[k]; }), null, true); };
   el.querySelectorAll('[data-l]').forEach(function (b) { b.onclick = function () { const L = LESSONS[+b.dataset.l]; lesson(L.q, L); }; });
 }
